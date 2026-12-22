@@ -1,0 +1,22 @@
+{
+  "name": "muethai-sign-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Real-time webcam sign language translator using MediaPipe Hand Landmarker and a modular KNN engine ready for Rust/Wasm.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.18"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vite": "^6.2.2",
+    "vitest": "^3.0.9"
+  }
+}
