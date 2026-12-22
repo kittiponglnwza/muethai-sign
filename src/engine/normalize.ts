@@ -1,19 +1,17 @@
-import { FEATURE_LENGTH, Handedness, LANDMARK_COUNT, Point3D } from './types';
+import { FEATURE_LENGTH, LANDMARK_COUNT, Point3D } from './types';
 
 const EPSILON = 1e-6;
 
 /**
- * Normalizes 21 MediaPipe hand landmarks into a 63-float feature vector:
- * 1. Translate so the wrist (index 0) is at the origin (0, 0, 0).
- * 2. Mirror X for left hands so Left and Right hands share one canonical space.
- * 3. Scale by the maximum Euclidean radius from the wrist so all values stay in [-1, 1].
+ * Normalizes 21 MediaPipe hand landmarks into a 42-float (2D x, y) feature vector:
+ * 1. Translate so the wrist (index 0) sits at (0, 0).
+ * 2. Canonicalize horizontal palm orientation (flip X if index MCP is left of pinky MCP)
+ *    so Left and Right hands and mirrored webcams map into the exact same space.
+ * 3. Divide all coordinates by the maximum absolute coordinate so values lie in [-1, 1].
  *
- * Pure math with flat Float32Array output — designed for 1:1 swap to Rust/Wasm later.
+ * Matches standard MediaPipe ASL keypoint datasets and stays 1:1 portable to Rust/Wasm.
  */
-export function normalizeLandmarks(
-  landmarks: readonly Point3D[],
-  handedness: Handedness = 'Right',
-): Float32Array {
+export function normalizeLandmarks(landmarks: readonly Point3D[]): Float32Array {
   if (landmarks.length !== LANDMARK_COUNT) {
     throw new Error(
       `Expected ${LANDMARK_COUNT} hand landmarks, received ${landmarks.length}.`,
@@ -21,29 +19,29 @@ export function normalizeLandmarks(
   }
 
   const wrist = landmarks[0];
-  const mirrorSign = handedness === 'Left' ? -1 : 1;
-  const output = new Float32Array(FEATURE_LENGTH);
+  const indexMcpDx = landmarks[5].x - wrist.x;
+  const pinkyMcpDx = landmarks[17].x - wrist.x;
+  const flipX = indexMcpDx < pinkyMcpDx ? -1 : 1;
 
-  let maxRadius = 0;
+  const output = new Float32Array(FEATURE_LENGTH);
+  let maxAbs = 0;
 
   for (let i = 0; i < LANDMARK_COUNT; i++) {
     const pt = landmarks[i];
-    const dx = (pt.x - wrist.x) * mirrorSign;
+    const dx = (pt.x - wrist.x) * flipX;
     const dy = pt.y - wrist.y;
-    const dz = pt.z - wrist.z;
 
-    const offset = i * 3;
+    const offset = i * 2;
     output[offset] = dx;
     output[offset + 1] = dy;
-    output[offset + 2] = dz;
 
-    const radius = Math.hypot(dx, dy, dz);
-    if (radius > maxRadius) {
-      maxRadius = radius;
-    }
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+    if (absX > maxAbs) maxAbs = absX;
+    if (absY > maxAbs) maxAbs = absY;
   }
 
-  const scale = maxRadius > EPSILON ? maxRadius : 1;
+  const scale = maxAbs > EPSILON ? maxAbs : 1;
   for (let i = 0; i < FEATURE_LENGTH; i++) {
     output[i] /= scale;
   }

@@ -1,17 +1,13 @@
-# MueThai Sign Lab
+# MueThai Sign
 
-Real-time, 100% client-side hand sign translator built with **TypeScript**, **Vite**, and **MediaPipe Hand Landmarker** — architected with an isolated KNN engine (`src/engine/`) that can be swapped to **Rust / WebAssembly** later without changing any UI code.
+Real-time, client-side dual-hand sign language tutor and translator built with **TypeScript**, **Vite**, and **MediaPipe Hand Landmarker** — architected with an isolated KNN engine (`src/engine/`) ready to swap to **Rust / WebAssembly** later.
 
-## Features
+## What Works Out of the Box
 
-- **On-device hand tracking**: Uses MediaPipe Hand Landmarker (`21` 3D hand landmarks) directly in the browser; no video ever leaves your machine.
-- **Scale, position & handedness invariant features**: Translates wrist to origin `(0, 0, 0)`, mirrors Left hands into a canonical Right-hand frame, and normalizes by max Euclidean radius into a flat `Float32Array(63)`.
-- **Distance-weighted KNN + Uncertain rejection**: Configurable `k`, Euclidean distance threshold (returns `Uncertain` for unknown hand poses), and a `None` resting-hand class.
-- **Temporal stability smoothing**: Requires a steady sign (~0.9s default) with short-jitter tolerance before appending to the live transcript.
-- **Built-in Dataset Collector & Evaluator**:
-  - Default English ASL static presets (`A, B, C, L, O, V, W, Y, None`) plus custom sign labels (supports Thai or English).
-  - Single-frame or 25-frame burst capture saved automatically in `localStorage`.
-  - JSON export/import and built-in **Leave-One-Person-Out / Leave-One-Out** cross-validation with Accuracy, per-class F1, and Confusion Matrix.
+- **Dual-hand tracking (up to 2 hands / 10 fingers)**: Renders both Left (`L`) and Right (`R`) hand skeletons simultaneously on-device with no video leaving the browser.
+- **Guided Practice Mode (starts immediately)**: 8 interactive starter lessons starting with **01 สวัสดีครับ (Hello)**, plus Good, OK, I Love You, V, B, L, and Y — with vector hand reference plates, real-time 5-finger status indicators, and Thai coaching hints.
+- **Built-in Standard ASL Dataset (213 samples, 12 static letters)**: Pre-loaded MediaPipe landmark dataset for `A, B, C, D, F, I, L, O, U, V, W, Y` (~92.5% Leave-One-Out KNN accuracy) derived from the Apache-2.0 ASL keypoint dataset (`mecartin/saigai`, with corrected D/E labeling and horizontal palm canonicalization).
+- **Custom Thai / English Capture & Evaluation**: Record additional custom signs (single frame or 25-frame burst), export/import JSON, and run Leave-One-Person-Out or Leave-One-Out cross-validation with per-class F1 and a Confusion Matrix.
 
 ## Quick Start
 
@@ -20,29 +16,13 @@ npm install
 npm run dev
 ```
 
-Open the local URL in your browser, allow webcam access, record a few signs in **Collect & Evaluate**, and switch to **Translate**.
-
 ## Scripts
 
-- `npm run dev` — Start Vite dev server
-- `npm run test` — Run unit tests for normalization, KNN, evaluation, and temporal smoothing
+- `npm run dev` — Start Vite development server
+- `npm run test` — Run unit tests (`src/engine/__tests__/`)
 - `npm run build` — Type-check and build production bundle to `dist/`
 
-## Project Structure
+## Attribution
 
-```text
-src/
-├── engine/              # Pure math & ML layer (swap-ready for Rust/Wasm)
-│   ├── types.ts         # ISignClassifier interface & shared data types
-│   ├── normalize.ts     # 21 landmarks -> Float32Array(63)
-│   ├── knn.ts           # Distance-weighted KNN + LOPO/LOO evaluator
-│   ├── smoother.ts      # Temporal stability filter
-│   ├── presets.ts       # Default ASL static sign presets
-│   └── __tests__/       # Vitest unit tests
-├── vision/
-│   └── handTracker.ts   # MediaPipe HandLandmarker + canvas skeleton renderer
-├── storage/
-│   └── datasetStore.ts  # localStorage persistence + JSON import/export
-├── main.ts              # Application controller
-└── style.css            # Studio dark theme UI
-```
+- Standard ASL landmark samples derived from `mecartin/saigai` under the Apache License 2.0.
+- UI design follows the `unslop` craft principles by Damir Sokolovsky (`@heydamir`, CC BY 4.0).

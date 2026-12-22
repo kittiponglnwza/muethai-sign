@@ -7,7 +7,7 @@ export interface Point3D {
 export type Handedness = 'Left' | 'Right';
 
 export const LANDMARK_COUNT = 21;
-export const FEATURE_LENGTH = LANDMARK_COUNT * 3;
+export const FEATURE_LENGTH = LANDMARK_COUNT * 2;
 export const NONE_LABEL = 'None';
 
 export interface SignSample {
@@ -17,6 +17,7 @@ export interface SignSample {
   volunteerId: string;
   handedness: Handedness;
   createdAt: number;
+  source?: 'standard' | 'custom';
 }
 
 export interface SignPreset {

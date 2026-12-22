@@ -1,24 +1,28 @@
 import {
   DEFAULT_ASL_PRESETS,
   FEATURE_LENGTH,
+  getStandardAslSamples,
   Handedness,
   SignPreset,
   SignSample,
 } from '../engine';
 
-const STORAGE_KEY_SAMPLES = 'muethai_sign_samples_v1';
-const STORAGE_KEY_LABELS = 'muethai_sign_labels_v1';
+const STORAGE_KEY_CUSTOM_SAMPLES = 'muethai_custom_samples_v2';
+const STORAGE_KEY_LABELS = 'muethai_sign_labels_v2';
+const STORAGE_KEY_USE_STANDARD = 'muethai_use_standard_asl_v2';
 
 export interface ExportedDataset {
-  version: 1;
+  version: 2;
   exportedAt: string;
   labels: SignPreset[];
   samples: SignSample[];
 }
 
 export class DatasetStore {
-  private samples: SignSample[] = [];
+  private standardSamples: SignSample[] = getStandardAslSamples();
+  private customSamples: SignSample[] = [];
   private labels: SignPreset[] = [...DEFAULT_ASL_PRESETS];
+  private includeStandard = true;
 
   constructor() {
     this.load();
@@ -26,6 +30,11 @@ export class DatasetStore {
 
   private load(): void {
     try {
+      const rawUseStd = localStorage.getItem(STORAGE_KEY_USE_STANDARD);
+      if (rawUseStd !== null) {
+        this.includeStandard = rawUseStd === 'true';
+      }
+
       const rawLabels = localStorage.getItem(STORAGE_KEY_LABELS);
       if (rawLabels) {
         const parsed = JSON.parse(rawLabels) as SignPreset[];
@@ -33,11 +42,12 @@ export class DatasetStore {
           this.labels = parsed;
         }
       }
-      const rawSamples = localStorage.getItem(STORAGE_KEY_SAMPLES);
+
+      const rawSamples = localStorage.getItem(STORAGE_KEY_CUSTOM_SAMPLES);
       if (rawSamples) {
         const parsed = JSON.parse(rawSamples) as SignSample[];
         if (Array.isArray(parsed)) {
-          this.samples = parsed.filter(
+          this.customSamples = parsed.filter(
             (s) =>
               typeof s?.label === 'string' &&
               Array.isArray(s?.features) &&
@@ -46,35 +56,75 @@ export class DatasetStore {
         }
       }
     } catch {
-      this.samples = [];
+      this.customSamples = [];
       this.labels = [...DEFAULT_ASL_PRESETS];
+      this.includeStandard = true;
     }
   }
 
   private save(): void {
     try {
-      localStorage.setItem(STORAGE_KEY_SAMPLES, JSON.stringify(this.samples));
+      localStorage.setItem(
+        STORAGE_KEY_CUSTOM_SAMPLES,
+        JSON.stringify(this.customSamples),
+      );
       localStorage.setItem(STORAGE_KEY_LABELS, JSON.stringify(this.labels));
+      localStorage.setItem(
+        STORAGE_KEY_USE_STANDARD,
+        String(this.includeStandard),
+      );
     } catch {
-      // Ignore storage quota errors cleanly
+      // Ignore storage quota errors
     }
   }
 
+  isStandardEnabled(): boolean {
+    return this.includeStandard;
+  }
+
+  setStandardEnabled(enabled: boolean): void {
+    this.includeStandard = enabled;
+    this.save();
+  }
+
+  getStandardCount(): number {
+    return this.standardSamples.length;
+  }
+
+  getCustomCount(): number {
+    return this.customSamples.length;
+  }
+
   getSamples(): SignSample[] {
-    return this.samples;
+    return this.includeStandard
+      ? [...this.standardSamples, ...this.customSamples]
+      : [...this.customSamples];
+  }
+
+  getCustomSamples(): SignSample[] {
+    return this.customSamples;
   }
 
   getLabels(): SignPreset[] {
     return this.labels;
   }
 
-  getSampleCountByLabel(): Map<string, number> {
-    const counts = new Map<string, number>();
+  getSampleCountByLabel(): Map<string, { standard: number; custom: number }> {
+    const counts = new Map<string, { standard: number; custom: number }>();
     for (const preset of this.labels) {
-      counts.set(preset.label, 0);
+      counts.set(preset.label, { standard: 0, custom: 0 });
     }
-    for (const s of this.samples) {
-      counts.set(s.label, (counts.get(s.label) ?? 0) + 1);
+    if (this.includeStandard) {
+      for (const s of this.standardSamples) {
+        const entry = counts.get(s.label) ?? { standard: 0, custom: 0 };
+        entry.standard++;
+        counts.set(s.label, entry);
+      }
+    }
+    for (const s of this.customSamples) {
+      const entry = counts.get(s.label) ?? { standard: 0, custom: 0 };
+      entry.custom++;
+      counts.set(s.label, entry);
     }
     return counts;
   }
@@ -90,12 +140,6 @@ export class DatasetStore {
     return true;
   }
 
-  removeLabel(label: string): void {
-    this.labels = this.labels.filter((l) => l.label !== label);
-    this.samples = this.samples.filter((s) => s.label !== label);
-    this.save();
-  }
-
   addSample(
     label: string,
     features: Float32Array | number[],
@@ -109,33 +153,32 @@ export class DatasetStore {
       volunteerId: volunteerId.trim() || 'me',
       handedness,
       createdAt: Date.now(),
+      source: 'custom',
     };
-    this.samples.push(sample);
+    this.customSamples.push(sample);
+    if (!this.labels.some((l) => l.label === label)) {
+      this.labels.push({ label, hint: 'Custom sign' });
+    }
     this.save();
     return sample;
   }
 
   clearLabelSamples(label: string): void {
-    this.samples = this.samples.filter((s) => s.label !== label);
+    this.customSamples = this.customSamples.filter((s) => s.label !== label);
     this.save();
   }
 
-  clearAllSamples(): void {
-    this.samples = [];
-    this.save();
-  }
-
-  resetPresets(): void {
-    this.labels = [...DEFAULT_ASL_PRESETS];
+  clearCustomSamples(): void {
+    this.customSamples = [];
     this.save();
   }
 
   exportJson(): string {
     const payload: ExportedDataset = {
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       labels: this.labels,
-      samples: this.samples,
+      samples: this.getSamples(),
     };
     return JSON.stringify(payload, null, 2);
   }
@@ -152,28 +195,31 @@ export class DatasetStore {
       (s) =>
         typeof s?.label === 'string' &&
         Array.isArray(s?.features) &&
-        s.features.length === FEATURE_LENGTH,
+        s.features.length === FEATURE_LENGTH &&
+        s.source !== 'standard',
     );
 
     if (!merge) {
-      this.samples = [];
+      this.customSamples = [];
     }
 
-    const existingIds = new Set(this.samples.map((s) => s.id));
+    const existingIds = new Set(this.customSamples.map((s) => s.id));
     let added = 0;
 
     for (const s of validIncoming) {
-      const id = s.id && !existingIds.has(s.id)
-        ? s.id
-        : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const id =
+        s.id && !existingIds.has(s.id)
+          ? s.id
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       existingIds.add(id);
-      this.samples.push({
+      this.customSamples.push({
         id,
         label: s.label,
         features: Array.from(s.features),
         volunteerId: s.volunteerId || 'imported',
         handedness: s.handedness === 'Left' ? 'Left' : 'Right',
         createdAt: typeof s.createdAt === 'number' ? s.createdAt : Date.now(),
+        source: 'custom',
       });
       added++;
 
@@ -182,22 +228,7 @@ export class DatasetStore {
       }
     }
 
-    if (!Array.isArray(parsed) && Array.isArray(parsed.labels)) {
-      for (const preset of parsed.labels) {
-        if (
-          preset?.label &&
-          !this.labels.some((l) => l.label === preset.label)
-        ) {
-          this.labels.push({
-            label: preset.label,
-            hint: preset.hint || 'Imported sign',
-            isSpecial: preset.isSpecial,
-          });
-        }
-      }
-    }
-
     this.save();
-    return { added, total: this.samples.length };
+    return { added, total: this.getSamples().length };
   }
 }

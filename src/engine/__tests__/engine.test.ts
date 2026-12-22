@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   evaluateDataset,
+  getStandardAslSamples,
   KnnClassifier,
   normalizeLandmarks,
   TemporalSmoother,
@@ -16,36 +17,37 @@ function makeHand(
   mirrorLeft = false,
 ): Point3D[] {
   const sign = mirrorLeft ? -1 : 1;
-  const points: Point3D[] = [];
+  const points: Point3D[] = new Array(LANDMARK_COUNT);
+  points[0] = { ...offset };
 
-  for (let i = 0; i < LANDMARK_COUNT; i++) {
+  // Ensure index MCP (5) and pinky MCP (17) define clear horizontal palm orientation
+  for (let i = 1; i < LANDMARK_COUNT; i++) {
     let x = 0;
     let y = 0;
-    let z = 0;
 
-    if (i > 0) {
-      if (pattern === 'fist') {
-        x = Math.cos(i * 0.6) * 0.25;
-        y = -0.2 - (i % 4) * 0.08;
-        z = 0.05 * Math.sin(i);
-      } else if (pattern === 'open') {
-        x = ((i % 5) - 2) * 0.25;
-        y = -0.3 - Math.floor(i / 4) * 0.22;
-        z = 0.01 * i;
-      } else {
-        // V shape: index (5..8) and middle (9..12) extended, others curled
-        const extended = i >= 5 && i <= 12;
-        x = extended ? (i <= 8 ? -0.35 : 0.35) : ((i % 3) - 1) * 0.12;
-        y = extended ? -0.4 - ((i - 5) % 4) * 0.25 : -0.15;
-        z = 0;
-      }
+    if (i === 5) {
+      x = 0.25;
+      y = -0.35;
+    } else if (i === 17) {
+      x = -0.25;
+      y = -0.35;
+    } else if (pattern === 'fist') {
+      x = Math.cos(i * 0.6) * 0.22;
+      y = -0.2 - (i % 4) * 0.08;
+    } else if (pattern === 'open') {
+      x = (2 - Math.floor((i - 1) / 4)) * 0.16;
+      y = -0.3 - ((i - 1) % 4) * 0.22;
+    } else {
+      const extended = i >= 5 && i <= 12;
+      x = extended ? (i <= 8 ? 0.35 : -0.05) : -0.18;
+      y = extended ? -0.4 - ((i - 5) % 4) * 0.25 : -0.15;
     }
 
-    points.push({
+    points[i] = {
       x: offset.x + x * scale * sign,
       y: offset.y + y * scale,
-      z: offset.z + z * scale,
-    });
+      z: offset.z,
+    };
   }
 
   return points;
@@ -53,30 +55,29 @@ function makeHand(
 
 describe('normalizeLandmarks', () => {
   it('is invariant to hand position and camera scale', () => {
-    const near = normalizeLandmarks(makeHand({ x: 0.2, y: 0.4, z: 0.1 }, 0.15, 'open'), 'Right');
-    const far = normalizeLandmarks(makeHand({ x: 0.75, y: 0.85, z: -0.3 }, 0.42, 'open'), 'Right');
+    const near = normalizeLandmarks(makeHand({ x: 0.2, y: 0.4, z: 0.1 }, 0.15, 'open'));
+    const far = normalizeLandmarks(makeHand({ x: 0.75, y: 0.85, z: -0.3 }, 0.42, 'open'));
 
-    expect(near.length).toBe(63);
+    expect(near.length).toBe(42);
     expect(near[0]).toBeCloseTo(0, 6);
     expect(near[1]).toBeCloseTo(0, 6);
-    expect(near[2]).toBeCloseTo(0, 6);
 
-    for (let i = 0; i < 63; i++) {
+    for (let i = 0; i < 42; i++) {
       expect(near[i]).toBeCloseTo(far[i], 5);
     }
   });
 
   it('canonicalizes mirrored left hands to match right hands', () => {
-    const right = normalizeLandmarks(makeHand({ x: 0.5, y: 0.5, z: 0 }, 0.25, 'v', false), 'Right');
-    const left = normalizeLandmarks(makeHand({ x: 0.5, y: 0.5, z: 0 }, 0.25, 'v', true), 'Left');
+    const right = normalizeLandmarks(makeHand({ x: 0.5, y: 0.5, z: 0 }, 0.25, 'v', false));
+    const left = normalizeLandmarks(makeHand({ x: 0.5, y: 0.5, z: 0 }, 0.25, 'v', true));
 
-    for (let i = 0; i < 63; i++) {
+    for (let i = 0; i < 42; i++) {
       expect(left[i]).toBeCloseTo(right[i], 5);
     }
   });
 });
 
-describe('KnnClassifier & evaluateDataset', () => {
+describe('KnnClassifier & standard ASL dataset', () => {
   const buildSamples = (): SignSample[] => {
     const samples: SignSample[] = [];
     const volunteers = ['alice', 'bob'];
@@ -95,7 +96,7 @@ describe('KnnClassifier & evaluateDataset', () => {
           samples.push({
             id: `s-${id++}`,
             label,
-            features: Array.from(normalizeLandmarks(hand, 'Right')),
+            features: Array.from(normalizeLandmarks(hand)),
             volunteerId: vol,
             handedness: 'Right',
             createdAt: Date.now(),
@@ -107,28 +108,37 @@ describe('KnnClassifier & evaluateDataset', () => {
   };
 
   it('classifies known hand shapes accurately and flags outliers as uncertain', () => {
-    const classifier = new KnnClassifier({ k: 5, distanceThreshold: 0.8 });
+    const classifier = new KnnClassifier({ k: 5, distanceThreshold: 0.9 });
     classifier.setSamples(buildSamples());
 
-    const queryV = normalizeLandmarks(makeHand({ x: 0.6, y: 0.3, z: 0.05 }, 0.33, 'v'), 'Right');
+    const queryV = normalizeLandmarks(makeHand({ x: 0.6, y: 0.3, z: 0.05 }, 0.33, 'v'));
     const pred = classifier.predict(queryV);
     expect(pred.status).toBe('sign');
     expect(pred.label).toBe('V');
     expect(pred.confidence).toBeGreaterThan(0.9);
 
-    const outlier = new Float32Array(63).fill(1);
+    const outlier = new Float32Array(42).fill(1);
     const uncertainPred = classifier.predict(outlier);
     expect(uncertainPred.status).toBe('uncertain');
     expect(uncertainPred.label).toBe('Uncertain');
   });
 
   it('runs leave-one-person-out evaluation when multiple volunteers exist', () => {
-    const result = evaluateDataset(buildSamples(), { k: 5, distanceThreshold: 0.95 });
+    const result = evaluateDataset(buildSamples(), { k: 5, distanceThreshold: 1.35 });
     expect(result.mode).toBe('leave-one-person-out');
     expect(result.volunteerCount).toBe(2);
     expect(result.accuracy).toBe(1);
     expect(result.labels).toEqual(['A', 'B', 'V']);
     expect(result.perClass.every((c) => c.f1 === 1)).toBe(true);
+  });
+
+  it('ships with a verified built-in standard ASL dataset achieving >= 90% LOO accuracy', () => {
+    const standard = getStandardAslSamples();
+    expect(standard.length).toBeGreaterThanOrEqual(200);
+    const evalRes = evaluateDataset(standard, { k: 5, distanceThreshold: 2.0 });
+    expect(evalRes.labels).toContain('A');
+    expect(evalRes.labels).toContain('V');
+    expect(evalRes.accuracy).toBeGreaterThanOrEqual(0.9);
   });
 });
 
@@ -147,17 +157,14 @@ describe('TemporalSmoother', () => {
     expect(smoother.update(signA, 0).justCommitted).toBeNull();
     expect(smoother.update(signA, 400).progress).toBeCloseTo(0.4, 2);
 
-    // Brief 100ms drop within graceMs should not wipe progress
     const jitter = smoother.update(null, 500);
     expect(jitter.candidateLabel).toBe('A');
     expect(jitter.progress).toBeCloseTo(0.5, 2);
 
-    // Resumes and commits at 1000ms
     const committed = smoother.update(signA, 1000);
     expect(committed.justCommitted).toBe('A');
     expect(committed.progress).toBe(1);
 
-    // Holding immediately after should not spam commits
     expect(smoother.update(signA, 1200).justCommitted).toBeNull();
   });
 });

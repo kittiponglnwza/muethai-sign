@@ -1,148 +1,248 @@
 <!doctype html>
-<html lang="en">
+<html lang="th">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MueThai Sign Lab — Real-Time ASL Hand Sign Translator</title>
+    <title>MueThai Sign — Dual-Hand Sign Tutor &amp; Translator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
     <div class="app-shell">
       <header class="topbar">
         <div class="brand">
-          <div class="brand-dot"></div>
-          <div>
-            <h1>MueThai Sign Lab</h1>
-            <p class="subtitle">On-device MediaPipe + Modular KNN (Wasm-ready)</p>
-          </div>
+          <svg
+            class="brand-mark"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" />
+            <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2" />
+            <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" />
+            <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+          </svg>
+          <span class="brand-name">MueThai Sign</span>
+          <span class="brand-divider" aria-hidden="true">/</span>
+          <span class="brand-sub">Dual-hand tutor &amp; ASL translator</span>
         </div>
 
         <nav class="mode-tabs" role="tablist" aria-label="Workspace mode">
-          <button id="tab-translate" class="tab active" role="tab" aria-selected="true">
+          <button id="tab-practice" class="tab active" role="tab" aria-selected="true">
+            Practice
+          </button>
+          <button id="tab-translate" class="tab" role="tab" aria-selected="false">
             Translate
           </button>
           <button id="tab-collect" class="tab" role="tab" aria-selected="false">
-            Collect &amp; Evaluate
+            Dataset &amp; Eval
           </button>
         </nav>
 
-        <div class="status-cluster">
-          <span id="badge-dataset" class="pill">0 samples</span>
-          <span id="badge-fps" class="pill pill-muted">0 FPS</span>
-          <span id="badge-infer" class="pill pill-muted">0.00 ms</span>
+        <div class="telemetry" aria-label="Runtime status">
+          <span id="badge-dataset" class="mono-stat">213 samples</span>
+          <span class="telemetry-sep" aria-hidden="true">·</span>
+          <span id="badge-fps" class="mono-stat">0 fps</span>
+          <span class="telemetry-sep" aria-hidden="true">·</span>
+          <span id="badge-infer" class="mono-stat">0.00 ms</span>
         </div>
       </header>
 
       <main class="workspace">
-        <!-- Left column: Live Webcam & Skeleton -->
-        <section class="card camera-card">
+        <!-- Left column: Dual-hand webcam stage -->
+        <section class="card stage-card">
+          <div class="stage-header">
+            <div class="stage-title-group">
+              <span class="section-title">Camera stage</span>
+              <span id="hud-hand" class="muted-meta">Camera off</span>
+            </div>
+            <div class="stage-actions">
+              <button id="btn-mirror" class="btn btn-quiet btn-sm" aria-pressed="true">
+                Mirror on
+              </button>
+              <button id="btn-toggle-cam" class="btn btn-primary btn-sm">
+                Start webcam
+              </button>
+            </div>
+          </div>
+
           <div class="camera-stage" id="camera-stage">
             <video id="webcam" autoplay playsinline muted class="mirrored"></video>
             <canvas id="overlay"></canvas>
 
             <div id="camera-placeholder" class="camera-placeholder">
-              <div class="placeholder-icon">✋</div>
-              <h2>Camera is off</h2>
-              <p>Everything runs locally in your browser — no video leaves your device.</p>
+              <div class="placeholder-glyph" id="placeholder-icon"></div>
+              <h2>Track both hands locally</h2>
+              <p>
+                MediaPipe detects up to two hands (10 fingers) directly in your browser.
+                No video leaves your device.
+              </p>
               <button id="btn-start-cam-hero" class="btn btn-primary">
-                Start Webcam
+                Start webcam
               </button>
             </div>
 
             <div id="live-hud" class="live-hud hidden">
-              <div class="hud-chip" id="hud-hand">No hand detected</div>
-              <div class="hud-chip hud-accent hidden" id="hud-recording">Recording…</div>
+              <span class="hud-tag" id="hud-hands-count">0 hands</span>
+              <span class="hud-tag hud-rec hidden" id="hud-recording">Recording</span>
             </div>
           </div>
 
-          <div class="camera-controls">
-            <div class="control-group">
-              <button id="btn-toggle-cam" class="btn btn-primary">Start Webcam</button>
-              <button id="btn-mirror" class="btn btn-secondary" aria-pressed="true">
-                Mirror: On
-              </button>
-            </div>
-            <div class="engine-note" id="model-status">
-              Ready · MediaPipe Hand Landmarker
+          <div class="stage-footer">
+            <span id="model-status" class="muted-meta">
+              MediaPipe Hand Landmarker · 2 hands · 42 landmarks
+            </span>
+            <div class="hand-legend" aria-label="Hand color legend">
+              <span class="legend-item">
+                <span class="legend-dot dot-right"></span>Right (R)
+              </span>
+              <span class="legend-item">
+                <span class="legend-dot dot-left"></span>Left (L)
+              </span>
             </div>
           </div>
         </section>
 
-        <!-- Right column: Translate OR Collect & Evaluate -->
+        <!-- Right column: Practice / Translate / Dataset & Eval -->
         <section class="side-column">
-          <!-- TRANSLATE PANEL -->
-          <div id="panel-translate" class="panel">
-            <div class="card prediction-card">
+          <!-- 1. PRACTICE / TUTORIAL PANEL -->
+          <div id="panel-practice" class="panel">
+            <div class="card">
               <div class="card-header">
-                <span class="label-eyebrow">Live Prediction</span>
-                <span id="pred-distance" class="mono-muted">dist: —</span>
+                <span class="section-title">Guided lessons</span>
+                <span id="practice-progress-count" class="mono-stat">0 / 8 passed</span>
               </div>
+              <div id="lesson-strip" class="lesson-strip" role="list"></div>
+            </div>
 
-              <div class="prediction-main">
-                <div id="pred-label" class="pred-label muted">—</div>
-                <div class="pred-meta">
-                  <div id="pred-status-text" class="pred-status">
-                    Record samples in "Collect &amp; Evaluate" to begin translating.
+            <div class="card reference-card">
+              <div class="reference-top">
+                <div class="reference-plate" id="reference-svg-host"></div>
+
+                <div class="reference-body">
+                  <div class="lesson-meta-row">
+                    <span id="lesson-code" class="lesson-code">01</span>
+                    <span id="lesson-category" class="muted-meta">Greeting</span>
                   </div>
-                  <div class="progress-track" title="Hold steady to commit to text">
-                    <div id="stability-bar" class="progress-fill"></div>
-                  </div>
+                  <h2 id="lesson-title-th" class="lesson-title">สวัสดีครับ</h2>
+                  <p id="lesson-title-en" class="lesson-subtitle">Hello — Open palm</p>
+                  <p id="lesson-summary" class="lesson-summary"></p>
+                  <ol id="lesson-steps" class="lesson-steps"></ol>
                 </div>
               </div>
 
-              <div class="candidates-list" id="candidates-list"></div>
+              <div class="match-panel">
+                <div class="match-header">
+                  <span id="practice-hint" class="match-hint">
+                    เปิดกล้องแล้วยกมือทำท่าตามภาพตัวอย่าง
+                  </span>
+                  <span id="practice-score" class="match-score">0%</span>
+                </div>
+
+                <div class="meter-track" title="Hold pose at 82%+ for 0.8s to pass">
+                  <div id="practice-hold-bar" class="meter-fill"></div>
+                </div>
+
+                <div id="finger-bars" class="finger-bars" aria-label="Per-finger status"></div>
+
+                <div class="practice-footer">
+                  <button id="btn-save-lesson-pose" class="btn btn-quiet btn-sm">
+                    Save pose to dataset
+                  </button>
+                  <button id="btn-next-lesson" class="btn btn-secondary btn-sm">
+                    Next lesson
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. TRANSLATE PANEL -->
+          <div id="panel-translate" class="panel hidden">
+            <div class="card">
+              <div class="card-header">
+                <span class="section-title">Live translation</span>
+                <span id="pred-distance" class="mono-stat">dist —</span>
+              </div>
+
+              <div class="prediction-row">
+                <div id="pred-label" class="pred-glyph muted">—</div>
+                <div class="pred-detail">
+                  <div id="pred-status-text" class="pred-status">
+                    Start webcam and sign any standard ASL letter (A, B, C, D, F, I, L, O, U, V, W, Y)
+                  </div>
+                  <div class="meter-track">
+                    <div id="stability-bar" class="meter-fill"></div>
+                  </div>
+                  <div id="candidates-list" class="candidates-row"></div>
+                </div>
+              </div>
             </div>
 
-            <div class="card transcript-card">
+            <div class="card">
               <div class="card-header">
-                <span class="label-eyebrow">Translated Text</span>
+                <span class="section-title">Transcript</span>
                 <div class="inline-actions">
-                  <button id="btn-space" class="btn btn-ghost btn-sm">Space</button>
-                  <button id="btn-backspace" class="btn btn-ghost btn-sm">Backspace</button>
-                  <button id="btn-copy" class="btn btn-ghost btn-sm">Copy</button>
-                  <button id="btn-clear-text" class="btn btn-ghost btn-sm">Clear</button>
+                  <button id="btn-space" class="btn btn-quiet btn-sm">Space</button>
+                  <button id="btn-backspace" class="btn btn-quiet btn-sm">Delete</button>
+                  <button id="btn-copy" class="btn btn-quiet btn-sm">Copy</button>
+                  <button id="btn-clear-text" class="btn btn-quiet btn-sm">Clear</button>
                 </div>
               </div>
               <div id="transcript-box" class="transcript-box" aria-live="polite">
-                <span class="placeholder-text">Hold a sign steady (~0.9s) to append here…</span>
+                <span class="muted-meta">Hold a sign steady for 0.9s to append</span>
               </div>
             </div>
 
-            <div class="card settings-card">
+            <div class="card">
               <div class="card-header">
-                <span class="label-eyebrow">KNN Engine Tuning</span>
-                <span class="mono-muted">TS Engine · Wasm-ready ABI</span>
+                <span class="section-title">Classifier parameters</span>
+                <label class="inline-toggle">
+                  <input id="toggle-standard-asl" type="checkbox" checked />
+                  <span>Standard ASL dataset (213)</span>
+                </label>
               </div>
 
-              <div class="slider-grid">
+              <div class="slider-list">
                 <label class="slider-row">
                   <span>Neighbors (k)</span>
                   <input id="input-k" type="range" min="1" max="11" step="2" value="5" />
-                  <span id="val-k" class="mono">5</span>
+                  <span id="val-k" class="mono-stat">5</span>
                 </label>
 
                 <label class="slider-row">
-                  <span>Uncertain Threshold</span>
-                  <input id="input-threshold" type="range" min="0.25" max="1.8" step="0.05" value="0.95" />
-                  <span id="val-threshold" class="mono">0.95</span>
+                  <span>Uncertain distance</span>
+                  <input id="input-threshold" type="range" min="0.4" max="2.4" step="0.05" value="1.35" />
+                  <span id="val-threshold" class="mono-stat">1.35</span>
                 </label>
 
                 <label class="slider-row">
-                  <span>Hold Stability (ms)</span>
+                  <span>Hold duration (ms)</span>
                   <input id="input-hold" type="range" min="300" max="2000" step="100" value="900" />
-                  <span id="val-hold" class="mono">900</span>
+                  <span id="val-hold" class="mono-stat">900</span>
                 </label>
               </div>
             </div>
           </div>
 
-          <!-- COLLECT & EVALUATE PANEL -->
+          <!-- 3. DATASET & EVALUATION PANEL -->
           <div id="panel-collect" class="panel hidden">
-            <div class="card collect-card">
+            <div class="card">
               <div class="card-header">
-                <span class="label-eyebrow">1. Pick or Add a Sign Label</span>
-                <div class="volunteer-input">
-                  <label for="input-volunteer">Person:</label>
-                  <input id="input-volunteer" type="text" value="me" placeholder="e.g. me, friend1" />
+                <span class="section-title">Signs &amp; custom capture</span>
+                <div class="person-field">
+                  <label for="input-volunteer">Person</label>
+                  <input id="input-volunteer" type="text" value="me" placeholder="me" />
                 </div>
               </div>
 
@@ -152,45 +252,50 @@
                 <input
                   id="input-new-label"
                   type="text"
-                  placeholder="Add custom sign (e.g. Hello, OK, สวัสดี)…"
+                  placeholder="Add custom label (Thai or English)"
                   maxlength="24"
                 />
-                <button type="submit" class="btn btn-secondary btn-sm">Add Sign</button>
+                <button type="submit" class="btn btn-secondary btn-sm">Add label</button>
               </form>
 
-              <div class="selected-hint" id="selected-hint">
-                Select a sign above to record hand samples.
+              <div class="hint-well" id="selected-hint">
+                Select a label above to inspect or record additional samples
               </div>
 
               <div class="capture-actions">
-                <button id="btn-capture-one" class="btn btn-secondary">
-                  Capture 1 Frame
+                <button id="btn-capture-burst" class="btn btn-primary btn-sm">
+                  Burst capture (25)
                 </button>
-                <button id="btn-capture-burst" class="btn btn-primary">
-                  Burst Capture (25 samples)
+                <button id="btn-capture-one" class="btn btn-secondary btn-sm">
+                  Capture 1 frame
                 </button>
-                <button id="btn-clear-label" class="btn btn-danger-ghost btn-sm">
-                  Clear This Label
+                <button id="btn-clear-label" class="btn btn-danger-quiet btn-sm">
+                  Clear custom
                 </button>
               </div>
             </div>
 
-            <div class="card dataset-card">
+            <div class="card">
               <div class="card-header">
-                <span class="label-eyebrow">2. Dataset &amp; Evaluation</span>
+                <span class="section-title">Evaluation &amp; export</span>
                 <div class="inline-actions">
-                  <button id="btn-export" class="btn btn-ghost btn-sm">Export JSON</button>
-                  <label class="btn btn-ghost btn-sm file-btn">
+                  <button id="btn-export" class="btn btn-quiet btn-sm">Export JSON</button>
+                  <label class="btn btn-quiet btn-sm file-btn">
                     Import JSON
                     <input id="input-import" type="file" accept="application/json" hidden />
                   </label>
-                  <button id="btn-clear-all" class="btn btn-danger-ghost btn-sm">Clear All</button>
+                  <button id="btn-clear-all" class="btn btn-danger-quiet btn-sm">Reset custom</button>
                 </div>
               </div>
 
+              <p class="dataset-source-note" id="dataset-source-note">
+                Built-in standard ASL dataset (12 letters, 213 samples, Apache-2.0) is active.
+                Add custom samples or run cross-validation below.
+              </p>
+
               <div class="eval-bar">
-                <button id="btn-evaluate" class="btn btn-secondary">
-                  Run Cross-Validation (Accuracy / F1 / Matrix)
+                <button id="btn-evaluate" class="btn btn-secondary btn-sm">
+                  Run cross-validation
                 </button>
               </div>
 

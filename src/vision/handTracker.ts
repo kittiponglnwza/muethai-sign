@@ -37,30 +37,29 @@ export class HandTracker {
 
     this.initPromise = (async () => {
       const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
+      const commonOptions = {
+        runningMode: 'VIDEO' as const,
+        numHands: 2,
+        minHandDetectionConfidence: 0.5,
+        minHandPresenceConfidence: 0.5,
+        minTrackingConfidence: 0.45,
+      };
+
       try {
         this.landmarker = await HandLandmarker.createFromOptions(vision, {
           baseOptions: {
             modelAssetPath: HAND_MODEL_URL,
             delegate: 'GPU',
           },
-          runningMode: 'VIDEO',
-          numHands: 1,
-          minHandDetectionConfidence: 0.55,
-          minHandPresenceConfidence: 0.55,
-          minTrackingConfidence: 0.5,
+          ...commonOptions,
         });
       } catch {
-        // Fallback cleanly to CPU delegate if WebGL/GPU fails
         this.landmarker = await HandLandmarker.createFromOptions(vision, {
           baseOptions: {
             modelAssetPath: HAND_MODEL_URL,
             delegate: 'CPU',
           },
-          runningMode: 'VIDEO',
-          numHands: 1,
-          minHandDetectionConfidence: 0.55,
-          minHandPresenceConfidence: 0.55,
-          minTrackingConfidence: 0.5,
+          ...commonOptions,
         });
       }
     })();
@@ -68,8 +67,8 @@ export class HandTracker {
     return this.initPromise;
   }
 
-  detect(video: HTMLVideoElement, timestampMs: number): DetectedHand | null {
-    if (!this.landmarker || video.readyState < 2) return null;
+  detect(video: HTMLVideoElement, timestampMs: number): DetectedHand[] {
+    if (!this.landmarker || video.readyState < 2) return [];
 
     const result: HandLandmarkerResult = this.landmarker.detectForVideo(
       video,
@@ -77,19 +76,24 @@ export class HandTracker {
     );
 
     if (!result.landmarks || result.landmarks.length === 0) {
-      return null;
+      return [];
     }
 
-    const rawLandmarks = result.landmarks[0];
-    const handInfo = result.handednesses?.[0]?.[0];
-    const handedness: Handedness =
-      handInfo?.categoryName === 'Left' ? 'Left' : 'Right';
+    const hands: DetectedHand[] = [];
+    for (let i = 0; i < result.landmarks.length; i++) {
+      const rawLandmarks = result.landmarks[i];
+      const handInfo = result.handednesses?.[i]?.[0];
+      const handedness: Handedness =
+        handInfo?.categoryName === 'Left' ? 'Left' : 'Right';
 
-    return {
-      landmarks: rawLandmarks.map((p) => ({ x: p.x, y: p.y, z: p.z })),
-      handedness,
-      score: handInfo?.score ?? 1,
-    };
+      hands.push({
+        landmarks: rawLandmarks.map((p) => ({ x: p.x, y: p.y, z: p.z })),
+        handedness,
+        score: handInfo?.score ?? 1,
+      });
+    }
+
+    return hands;
   }
 
   close(): void {
@@ -99,51 +103,85 @@ export class HandTracker {
   }
 }
 
-export function drawHandOverlay(
+export function drawHandsOverlay(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  hand: DetectedHand | null,
+  hands: readonly DetectedHand[],
   mirrored: boolean,
-  accentColor = '#38bdf8',
+  isRecording = false,
 ): void {
   ctx.clearRect(0, 0, width, height);
-  if (!hand) return;
+  if (hands.length === 0) return;
 
   const mapX = (nx: number) => (mirrored ? (1 - nx) * width : nx * width);
   const mapY = (ny: number) => ny * height;
 
   ctx.save();
-  ctx.lineWidth = 3;
   ctx.lineCap = 'round';
-  ctx.strokeStyle = accentColor;
-  ctx.shadowColor = accentColor;
-  ctx.shadowBlur = 8;
+  ctx.lineJoin = 'round';
 
-  for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
-    const a = hand.landmarks[startIdx];
-    const b = hand.landmarks[endIdx];
+  for (const hand of hands) {
+    const isLeft = hand.handedness === 'Left';
+    const boneColor = isRecording
+      ? '#cf5c5c'
+      : isLeft
+        ? '#c7d2d9'
+        : '#f2f1ed';
+    const tipColor = isRecording
+      ? '#cf5c5c'
+      : isLeft
+        ? '#54a678'
+        : '#d47644';
+
+    ctx.lineWidth = 2.25;
+    ctx.strokeStyle = boneColor;
+
+    for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
+      const a = hand.landmarks[startIdx];
+      const b = hand.landmarks[endIdx];
+      ctx.beginPath();
+      ctx.moveTo(mapX(a.x), mapY(a.y));
+      ctx.lineTo(mapX(b.x), mapY(b.y));
+      ctx.stroke();
+    }
+
+    for (let i = 0; i < hand.landmarks.length; i++) {
+      const pt = hand.landmarks[i];
+      const x = mapX(pt.x);
+      const y = mapY(pt.y);
+      const isWrist = i === 0;
+      const isTip = FINGERTIPS.has(i);
+
+      ctx.beginPath();
+      ctx.arc(x, y, isWrist ? 5.5 : isTip ? 4.5 : 3, 0, Math.PI * 2);
+      ctx.fillStyle = isTip ? tipColor : boneColor;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#111110';
+      ctx.stroke();
+    }
+
+    // Quiet wrist label ("L" / "R") so dual-hand tracking reads immediately
+    const wrist = hand.landmarks[0];
+    const wx = mapX(wrist.x);
+    const wy = mapY(wrist.y) + 20;
+    const tag = isLeft ? 'L' : 'R';
+
+    ctx.font = '500 11px "IBM Plex Mono", ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(17, 17, 16, 0.85)';
     ctx.beginPath();
-    ctx.moveTo(mapX(a.x), mapY(a.y));
-    ctx.lineTo(mapX(b.x), mapY(b.y));
-    ctx.stroke();
-  }
-
-  ctx.shadowBlur = 0;
-  for (let i = 0; i < hand.landmarks.length; i++) {
-    const pt = hand.landmarks[i];
-    const x = mapX(pt.x);
-    const y = mapY(pt.y);
-    const isWrist = i === 0;
-    const isTip = FINGERTIPS.has(i);
-
-    ctx.beginPath();
-    ctx.arc(x, y, isWrist ? 6.5 : isTip ? 5.5 : 4, 0, Math.PI * 2);
-    ctx.fillStyle = isWrist ? '#f59e0b' : isTip ? '#34d399' : '#f8fafc';
+    ctx.roundRect(wx - 11, wy - 9, 22, 18, 4);
     ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = '#0f172a';
+    ctx.strokeStyle = 'rgba(242, 241, 237, 0.18)';
+    ctx.lineWidth = 1;
     ctx.stroke();
+
+    ctx.fillStyle = tipColor;
+    ctx.fillText(tag, wx, wy + 0.5);
   }
+
   ctx.restore();
 }

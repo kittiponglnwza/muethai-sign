@@ -14,7 +14,7 @@ const WEIGHT_EPSILON = 1e-4;
 
 export const DEFAULT_CLASSIFIER_CONFIG: ClassifierConfig = {
   k: 5,
-  distanceThreshold: 0.95,
+  distanceThreshold: 1.35,
 };
 
 export function euclideanDistance(
