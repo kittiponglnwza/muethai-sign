@@ -126,7 +126,6 @@ function classifyThumb(landmarks: readonly Point3D[], palmWidth: number): Finger
   const tipToPinky = dist(tip, pinkyMcp) / palmWidth;
   const tipToIndex = dist(tip, indexMcp) / palmWidth;
 
-  // Tolerates natural slight human thumb curve (~130-145 deg)
   if (mcpAngle >= 130 && ipAngle >= 128 && tipToPinky >= 1.02 && tipToIndex >= 0.45) {
     return 'extended';
   }
@@ -136,10 +135,6 @@ function classifyThumb(landmarks: readonly Point3D[], palmWidth: number): Finger
   return 'curved';
 }
 
-/**
- * Analyzes finger states using metric 3D worldLandmarks when available
- * (falls back to normalized image landmarks).
- */
 export function analyzeHandPose(
   landmarks: readonly Point3D[],
   worldLandmarks?: readonly Point3D[],
@@ -158,9 +153,8 @@ export function analyzeHandPose(
   const ring = classifyFinger(geom, 13, 14, 15, 16);
   const pinky = classifyFinger(geom, 17, 18, 19, 20);
 
-  // Screen-space Y direction normalized by screen palm width (works regardless of camera distance)
   const screenPalm = Math.max(dist(landmarks[5], landmarks[17]), 1e-4);
-  const thumbDy = landmarks[2].y - landmarks[4].y; // positive = pointing UP
+  const thumbDy = landmarks[2].y - landmarks[4].y;
 
   const thumbPointingUp =
     landmarks[4].y < landmarks[3].y &&
@@ -196,10 +190,7 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
     titleEn: 'Hello — Open palm',
     category: 'Greeting',
     summaryTh: 'แบฝ่ามือหันออกหน้ากล้อง เหยียดนิ้วทั้ง 5 ตรงชัดเจน',
-    stepsTh: [
-      'ยกมือขึ้นระดับอก หันฝ่ามือเข้าหากล้อง',
-      'เหยียดนิ้วทั้ง 5 นิ้วให้ตรงและเปิดฝ่ามือ',
-    ],
+    stepsTh: [],
     targetFingers: {
       thumb: 'extended',
       index: 'extended',
@@ -215,10 +206,7 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
     titleEn: 'Yes / Good — Thumbs up',
     category: 'Response',
     summaryTh: 'กำนิ้วทั้ง 4 ลง แล้วชูนิ้วโป้งตั้งตรงด้านบน',
-    stepsTh: [
-      'งอนิ้วชี้ กลาง นาง ก้อย เก็บเข้าฝ่ามือ',
-      'ชูนิ้วโป้งตั้งตรงชี้ขึ้นด้านบน',
-    ],
+    stepsTh: [],
     targetFingers: {
       thumb: 'extended',
       index: 'curled',
@@ -235,10 +223,7 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
     titleEn: 'No — Thumbs down',
     category: 'Response',
     summaryTh: 'กำนิ้วทั้ง 4 ลง แล้วคว่ำนิ้วโป้งชี้ลงด้านล่าง',
-    stepsTh: [
-      'งอนิ้วชี้ กลาง นาง ก้อย เก็บเข้าฝ่ามือ',
-      'คว่ำนิ้วโป้งชี้ลงด้านล่างให้ชัดเจน',
-    ],
+    stepsTh: [],
     targetFingers: {
       thumb: 'extended',
       index: 'curled',
@@ -255,10 +240,7 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
     titleEn: 'OK — Pinch ring',
     category: 'Response',
     summaryTh: 'แตะปลายนิ้วโป้งกับนิ้วชี้เป็นวงกลม เหยียดอีก 3 นิ้วขึ้น',
-    stepsTh: [
-      'แตะปลายนิ้วโป้งกับปลายนิ้วชี้ชนกันเป็นวงกลม',
-      'เหยียดนิ้วกลาง นาง ก้อย ขึ้นตรง',
-    ],
+    stepsTh: [],
     targetFingers: {
       thumb: 'curved',
       index: 'curved',
@@ -275,10 +257,7 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
     titleEn: 'I Love You',
     category: 'Expression',
     summaryTh: 'กางนิ้วโป้ง ชี้ ก้อย และพับนิ้วกลางกับนิ้วนางลง',
-    stepsTh: [
-      'เหยียดนิ้วโป้ง นิ้วชี้ และนิ้วก้อยออก',
-      'งอนิ้วกลางและนิ้วนางเก็บลงที่ฝ่ามือ',
-    ],
+    stepsTh: [],
     targetFingers: {
       thumb: 'extended',
       index: 'extended',
@@ -288,16 +267,110 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
     },
   },
   {
-    id: 'v-peace',
+    id: 'stop-wait',
     code: '08',
+    titleTh: 'หยุด / รอก่อน',
+    titleEn: 'Stop / Wait — Firm open palm',
+    category: 'Expression',
+    summaryTh: 'ยกฝ่ามือเปิดเหยียดครบ 5 นิ้วค้างนิ่งตรงหน้ากล้อง',
+    stepsTh: [],
+    targetFingers: {
+      thumb: 'extended',
+      index: 'extended',
+      middle: 'extended',
+      ring: 'extended',
+      pinky: 'extended',
+    },
+  },
+  {
+    id: 'one-up',
+    code: '09',
+    titleTh: 'เลข 1 / รอสักครู่',
+    titleEn: 'One — Index finger up',
+    category: 'Number',
+    summaryTh: 'ชูนิ้วชี้ขึ้นตรงเพียงนิ้วเดียว พับนิ้วที่เหลือทั้งหมดลง',
+    stepsTh: [],
+    targetFingers: {
+      thumb: 'curled',
+      index: 'extended',
+      middle: 'curled',
+      ring: 'curled',
+      pinky: 'curled',
+    },
+  },
+  {
+    id: 'asl-w',
+    code: '10',
+    titleTh: 'เลข 3 / ตัว W',
+    titleEn: 'Three / ASL W',
+    category: 'Number',
+    summaryTh: 'ชูนิ้วชี้ กลาง นาง ขึ้นพร้อมกัน พับนิ้วโป้งและนิ้วก้อยลง',
+    stepsTh: [],
+    targetFingers: {
+      thumb: 'curled',
+      index: 'extended',
+      middle: 'extended',
+      ring: 'extended',
+      pinky: 'curled',
+    },
+  },
+  {
+    id: 'asl-a',
+    code: '11',
+    titleTh: 'ตัวอักษร A',
+    titleEn: 'ASL Letter A',
+    category: 'ASL',
+    summaryTh: 'กำมือให้ 4 นิ้วพับแน่น นิ้้วโป้งวางแนบด้านข้างนิ้วชี้',
+    stepsTh: [],
+    targetFingers: {
+      thumb: 'curled',
+      index: 'curled',
+      middle: 'curled',
+      ring: 'curled',
+      pinky: 'curled',
+    },
+  },
+  {
+    id: 'asl-b',
+    code: '12',
+    titleTh: 'ตัวอักษร B',
+    titleEn: 'ASL Letter B',
+    category: 'ASL',
+    summaryTh: 'เหยียดนิ้วทั้ง 4 ชิดติดกันขึ้นตรง พับนิ้วโป้งแนบกลางฝ่ามือ',
+    stepsTh: [],
+    targetFingers: {
+      thumb: 'curled',
+      index: 'extended',
+      middle: 'extended',
+      ring: 'extended',
+      pinky: 'extended',
+    },
+    requireTogether: true,
+  },
+  {
+    id: 'asl-l',
+    code: '13',
+    titleTh: 'ตัวอักษร L',
+    titleEn: 'ASL Letter L',
+    category: 'ASL',
+    summaryTh: 'ชูนิ้วชี้ขึ้นตรงและกางนิ้วโป้งออกด้านข้างเป็นรูปตัว L',
+    stepsTh: [],
+    targetFingers: {
+      thumb: 'extended',
+      index: 'extended',
+      middle: 'curled',
+      ring: 'curled',
+      pinky: 'curled',
+    },
+  },
+  {
+    id: 'v-peace',
+    code: '14',
     titleTh: 'ตัว V / เลข 2',
-    titleEn: 'ASL V — Peace',
+    titleEn: 'ASL V — Peace / Two',
     category: 'ASL',
     summaryTh: 'ชูนิ้วชี้กับนิ้วกลางแยกเป็นตัว V พับนิ้วที่เหลือลง',
-    stepsTh: [
-      'เหยียดนิ้วชี้และนิ้วกลางขึ้นแล้วกางแยกออก',
-      'งอนิ้วนาง นิ้วก้อย และพับนิ้วโป้งเก็บลง',
-    ],
+    stepsTh: [],
     targetFingers: {
       thumb: 'curled',
       index: 'extended',
@@ -306,6 +379,22 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
       pinky: 'curled',
     },
     requireVSpread: true,
+  },
+  {
+    id: 'asl-y',
+    code: '15',
+    titleTh: 'ตัวอักษร Y / โทรหา',
+    titleEn: 'ASL Letter Y — Call me',
+    category: 'ASL',
+    summaryTh: 'กางนิ้วโป้งกับนิ้วก้อยออก พับสามนิ้วตรงกลางลง',
+    stepsTh: [],
+    targetFingers: {
+      thumb: 'extended',
+      index: 'curled',
+      middle: 'curled',
+      ring: 'curled',
+      pinky: 'extended',
+    },
   },
 ];
 
@@ -334,12 +423,21 @@ export function evaluateTutorialPose(
     ) {
       matched = true;
     }
-    // For thumb up/down, pointing cleanly up or down counts as thumb matched
     if (
       !matched &&
       finger === 'thumb' &&
       ((lesson.requireThumbUp && analysis.thumbPointingUp) ||
         (lesson.requireThumbDown && analysis.thumbPointingDown))
+    ) {
+      matched = true;
+    }
+    // ASL A: thumb resting along side may classify as curved or curled (as long as not sticking straight up/out far)
+    if (
+      !matched &&
+      lesson.id === 'asl-a' &&
+      finger === 'thumb' &&
+      actual === 'curved' &&
+      !analysis.thumbPointingUp
     ) {
       matched = true;
     }

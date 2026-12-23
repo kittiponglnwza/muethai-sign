@@ -150,12 +150,20 @@ a:focus-visible {
   color: var(--text-secondary);
 }
 
-/* Asymmetric Studio Split: Dominant Viewfinder + Workbook */
+/* Asymmetric Studio Split: Dominant HD Viewfinder + Workbook */
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.95fr);
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.92fr);
   gap: 20px;
   align-items: start;
+}
+
+.workspace.camera-expanded {
+  grid-template-columns: 1fr;
+}
+
+.workspace.camera-expanded .camera-stage {
+  width: min(100%, calc(82dvh * var(--cam-ar, 1.7778)));
 }
 
 @media (max-width: 1024px) {
@@ -232,9 +240,9 @@ a:focus-visible {
 
 .camera-stage {
   position: relative;
-  width: min(100%, calc(68dvh * var(--cam-ar, 1.3333)));
+  width: min(100%, calc(78dvh * var(--cam-ar, 1.3333)));
   margin: 0 auto;
-  aspect-ratio: var(--cam-ar, 4 / 3);
+  aspect-ratio: var(--cam-ar, 16 / 10);
   background: var(--viewfinder);
   border-radius: var(--radius-control);
   overflow: hidden;
@@ -322,6 +330,57 @@ a:focus-visible {
   color: #fca5a5;
 }
 
+/* On-camera live coaching bar so user keeps eyes on their hands */
+.camera-coach-bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: rgba(17, 17, 16, 0.82);
+  border: 1px solid rgba(244, 243, 239, 0.16);
+  border-radius: var(--radius-control);
+  color: #f4f3ef;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.camera-coach-bar.passed {
+  background: rgba(21, 128, 61, 0.9);
+  border-color: rgba(244, 243, 239, 0.28);
+}
+
+.cam-coach-title {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cam-coach-hint {
+  flex: 1;
+  font-size: 12px;
+  color: #d6d4cc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.camera-coach-bar.passed .cam-coach-hint {
+  color: #ffffff;
+}
+
+.cam-coach-score {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .stage-footer {
   display: flex;
   flex-wrap: wrap;
@@ -359,17 +418,39 @@ a:focus-visible {
   background: var(--text);
 }
 
-/* Compact Gemini Key Card */
-.api-card {
-  padding: 16px 20px;
+/* Collapsible Gemini Key Strip */
+.api-details {
+  padding: 12px 16px;
 }
 
-.api-header {
+.api-summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 10px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.api-summary::-webkit-details-marker {
+  display: none;
+}
+
+.api-details-body {
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.api-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .api-title-row {
@@ -419,11 +500,44 @@ a:focus-visible {
   font-size: 13px;
 }
 
-/* Workbook Lesson Strip */
+/* Module filters & lesson strip */
+.module-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.mod-btn {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+}
+
+.mod-btn:hover {
+  color: var(--text);
+  background: var(--surface-raised);
+}
+
+.mod-btn.active {
+  background: var(--text);
+  border-color: var(--text);
+  color: #ffffff;
+}
+
 .lesson-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+  max-height: 176px;
+  overflow-y: auto;
+  padding-right: 2px;
 }
 
 @media (max-width: 640px) {
@@ -614,6 +728,21 @@ a:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.mistake-tip {
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border-left: 2px solid var(--accent);
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.mistake-tip strong {
+  color: var(--text);
+  font-weight: 500;
 }
 
 .match-panel {

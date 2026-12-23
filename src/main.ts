@@ -23,6 +23,7 @@ import {
   AnimatedLessonMeta,
   ICONS,
   INTERACTIVE_LESSONS,
+  LessonModule,
   renderAnimatedLessonSvg,
 } from './ui/referenceArt';
 import {
@@ -38,6 +39,7 @@ const $ = <T extends HTMLElement>(id: string): T => {
 };
 
 const STORAGE_CUSTOM_MOTIONS = 'muethai_custom_motions_v1';
+const STORAGE_COMPLETED_LESSONS = 'signlink_completed_lessons_v1';
 const STATIC_HOLD_MS = 700;
 const PASS_LATCH_MS = 1800;
 const LABEL_AI_COACH = 'Check with Gemini Vision (2s)';
@@ -55,6 +57,9 @@ const voiceListener = new VoiceListener();
 let mode: 'practice' | 'translate' | 'collect' = 'practice';
 let cameraActive = false;
 let mirrored = true;
+let showSkeleton = true;
+let cameraExpanded = false;
+let activeModuleFilter: 'all' | LessonModule = 'all';
 let rafId: number | null = null;
 let mediaStream: MediaStream | null = null;
 let lastVideoTime = -1;
@@ -68,7 +73,7 @@ let quizQueue: number[] = [];
 const quizPassedIds = new Set<string>();
 const quizTotal = INTERACTIVE_LESSONS.length;
 let quizAdvanceTimer: number | null = null;
-const completedLessons = new Set<string>();
+const completedLessons = loadCompletedLessons();
 let staticHoldStartMs: number | null = null;
 let passLatchedUntilMs = 0;
 let passLatchedLessonId: string | null = null;
@@ -98,6 +103,7 @@ let fpsFrames = 0;
 let fpsWindowStart = performance.now();
 
 // DOM references
+const workspaceEl = document.querySelector<HTMLElement>('.workspace')!;
 const cameraStageEl = $<HTMLDivElement>('camera-stage');
 const videoEl = $<HTMLVideoElement>('webcam');
 const canvasEl = $<HTMLCanvasElement>('overlay');
@@ -105,6 +111,10 @@ const ctx = canvasEl.getContext('2d')!;
 const placeholderEl = $<HTMLDivElement>('camera-placeholder');
 const placeholderIconEl = $<HTMLDivElement>('placeholder-icon');
 const liveHudEl = $<HTMLDivElement>('live-hud');
+const cameraCoachBarEl = $<HTMLDivElement>('camera-coach-bar');
+const camCoachTitleEl = $<HTMLSpanElement>('cam-coach-title');
+const camCoachHintEl = $<HTMLSpanElement>('cam-coach-hint');
+const camCoachScoreEl = $<HTMLSpanElement>('cam-coach-score');
 const hudHandEl = $<HTMLSpanElement>('hud-hand');
 const hudHandsCountEl = $<HTMLSpanElement>('hud-hands-count');
 const hudRecordingEl = $<HTMLSpanElement>('hud-recording');
@@ -124,6 +134,8 @@ const panelCollect = $<HTMLDivElement>('panel-collect');
 const btnToggleCam = $<HTMLButtonElement>('btn-toggle-cam');
 const btnStartCamHero = $<HTMLButtonElement>('btn-start-cam-hero');
 const btnMirror = $<HTMLButtonElement>('btn-mirror');
+const btnSkeleton = $<HTMLButtonElement>('btn-skeleton');
+const btnExpandCam = $<HTMLButtonElement>('btn-expand-cam');
 
 // Gemini Key DOM
 const iconKeyHost = $<HTMLSpanElement>('icon-key-host');
@@ -142,6 +154,10 @@ const lessonTitleThEl = $<HTMLHeadingElement>('lesson-title-th');
 const lessonTitleEnEl = $<HTMLParagraphElement>('lesson-title-en');
 const lessonSummaryEl = $<HTMLParagraphElement>('lesson-summary');
 const lessonStepsEl = $<HTMLOListElement>('lesson-steps');
+const lessonMistakeEl = $<HTMLDivElement>('lesson-mistake');
+const moduleFilterBtns = Array.from(
+  document.querySelectorAll<HTMLButtonElement>('.mod-btn'),
+);
 const practiceHintEl = $<HTMLSpanElement>('practice-hint');
 const practiceScoreEl = $<HTMLSpanElement>('practice-score');
 const meterShapeEl = $<HTMLDivElement>('meter-shape');
@@ -193,6 +209,28 @@ let toastTimer: number | null = null;
 
 placeholderIconEl.innerHTML = ICONS.hand;
 iconKeyHost.innerHTML = ICONS.key;
+
+function loadCompletedLessons(): Set<string> {
+  try {
+    const raw = localStorage.getItem(STORAGE_COMPLETED_LESSONS);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw) as string[];
+    return Array.isArray(parsed) ? new Set(parsed) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveCompletedLessons(): void {
+  try {
+    localStorage.setItem(
+      STORAGE_COMPLETED_LESSONS,
+      JSON.stringify(Array.from(completedLessons)),
+    );
+  } catch {
+    // ignore
+  }
+}
 
 function loadCustomMotions(): CustomMotionSample[] {
   try {
@@ -284,6 +322,23 @@ function resetPracticeTransientState(): void {
   aiCoachBoxEl.classList.add('hidden');
 }
 
+function updateOnCameraCoachBar(
+  title: string,
+  hint: string,
+  scorePct: number,
+  passed: boolean,
+): void {
+  if (!cameraActive || mode !== 'practice') {
+    cameraCoachBarEl.classList.add('hidden');
+    return;
+  }
+  cameraCoachBarEl.classList.remove('hidden');
+  cameraCoachBarEl.classList.toggle('passed', passed);
+  camCoachTitleEl.textContent = title;
+  camCoachHintEl.textContent = hint;
+  camCoachScoreEl.textContent = `${scorePct}%`;
+}
+
 function resetPracticeMetersUI(): void {
   const lesson = activeLesson();
   practiceScoreEl.textContent = '0%';
@@ -299,6 +354,12 @@ function resetPracticeMetersUI(): void {
     : 'กด Start webcam เพื่อเริ่มฝึกและตรวจท่าแบบเรียลไทม์';
   practiceHintEl.classList.remove('passed');
   renderFingerBars(null);
+  updateOnCameraCoachBar(
+    `${lesson.code} ${lesson.titleTh}`,
+    lesson.motionCueTh,
+    0,
+    false,
+  );
 }
 
 function renderFingerBars(feedback: FingerFeedback[] | null): void {
@@ -330,6 +391,9 @@ function renderLessonStrip(): void {
   lessonStripEl.innerHTML = '';
 
   INTERACTIVE_LESSONS.forEach((lesson, idx) => {
+    if (activeModuleFilter !== 'all' && lesson.module !== activeModuleFilter) {
+      return;
+    }
     const isSelected = idx === activeLessonIdx;
     const isCompleted = quizMode
       ? quizPassedIds.has(lesson.id)
@@ -382,6 +446,7 @@ function renderActiveLesson(): void {
     referenceSvgHostEl.innerHTML = `<div class="muted-meta" style="text-align:center;padding:12px;">โหมดทดสอบความจำ<br/>ลองทำท่า "${escapeHtml(lesson.titleTh)}" โดยไม่ดูภาพเฉลย</div>`;
     lessonSummaryEl.textContent = `ลองทำท่า "${lesson.titleTh}" ให้กล้องตรวจ หรือกด Exit quiz เพื่อดูภาพเคลื่อนไหวเฉลย`;
     lessonStepsEl.innerHTML = '';
+    lessonMistakeEl.classList.add('hidden');
   } else {
     const staticFallback = TUTORIAL_LESSONS.find((t) => t.id === lesson.id);
     referenceSvgHostEl.innerHTML = renderAnimatedLessonSvg(lesson.id, staticFallback);
@@ -389,6 +454,8 @@ function renderActiveLesson(): void {
     lessonStepsEl.innerHTML = lesson.stepsTh
       .map((step) => `<li>${escapeHtml(step)}</li>`)
       .join('');
+    lessonMistakeEl.classList.remove('hidden');
+    lessonMistakeEl.innerHTML = `<strong>ข้อควรระวัง:</strong> ${escapeHtml(lesson.commonMistakeTh)}`;
   }
 
   resetPracticeMetersUI();
@@ -565,7 +632,7 @@ async function startCamera(): Promise<void> {
     mediaStream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: 'user',
-        width: { ideal: 960 },
+        width: { ideal: 1280 },
         height: { ideal: 720 },
       },
       audio: false,
@@ -672,14 +739,13 @@ function loop(): void {
     const hands = tracker.detect(videoEl, now);
     latestHands = hands;
     motionEngine.push(hands, now);
-    drawHandsOverlay(
-      ctx,
-      canvasEl.width,
-      canvasEl.height,
-      hands,
+    drawHandsOverlay(ctx, canvasEl.width, canvasEl.height, hands, {
       mirrored,
-      burstRemaining > 0,
-    );
+      isRecording: burstRemaining > 0,
+      showSkeleton,
+      guideZone:
+        mode === 'practice' && !quizMode ? activeLesson().guideZone : undefined,
+    });
     updateHandsHud(hands);
 
     const primaryHand = hands[0] ?? null;
@@ -731,6 +797,7 @@ function triggerLessonPass(lesson: AnimatedLessonMeta, now: number): void {
   passLatchedLessonId = lesson.id;
   passLatchedUntilMs = now + PASS_LATCH_MS;
   completedLessons.add(lesson.id);
+  saveCompletedLessons();
 
   if (quizMode) {
     quizPassedIds.add(lesson.id);
@@ -769,10 +836,12 @@ function updatePracticeFrame(now: number): void {
     valMotionEl.textContent = '100%';
     practiceScoreEl.textContent = '100%';
     practiceScoreEl.classList.add('passed');
-    practiceHintEl.textContent = quizMode
+    const passedMsg = quizMode
       ? `ถูกต้อง "${lesson.titleTh}" — กำลังไปข้อถัดไป`
       : `ผ่านท่า "${lesson.titleTh}" แล้ว กด Next lesson เพื่อไปท่าถัดไป`;
+    practiceHintEl.textContent = passedMsg;
     practiceHintEl.classList.add('passed');
+    updateOnCameraCoachBar(`${lesson.code} ${lesson.titleTh}`, passedMsg, 100, true);
     return;
   }
 
@@ -799,6 +868,12 @@ function updatePracticeFrame(now: number): void {
     practiceScoreEl.classList.toggle('passed', evalRes.passed);
     practiceHintEl.textContent = evalRes.stageTh;
     practiceHintEl.classList.toggle('passed', evalRes.passed);
+    updateOnCameraCoachBar(
+      `${lesson.code} ${lesson.titleTh}`,
+      evalRes.stageTh,
+      overallPct,
+      evalRes.passed,
+    );
 
     if (evalRes.passed) {
       triggerLessonPass(lesson, now);
@@ -806,7 +881,7 @@ function updatePracticeFrame(now: number): void {
     return;
   }
 
-  // Static lessons (04-08): real 700ms steady hold requirement (no fake Motion bar!)
+  // Static lessons: real 700ms steady hold requirement
   const shapePct = Math.round(evalRes.shapeScore * 100);
   meterShapeEl.style.width = `${shapePct}%`;
   meterShapeEl.classList.toggle('passed', evalRes.passed);
@@ -835,6 +910,12 @@ function updatePracticeFrame(now: number): void {
   practiceScoreEl.classList.toggle('passed', fullyPassed);
   practiceHintEl.textContent = evalRes.stageTh;
   practiceHintEl.classList.toggle('passed', evalRes.passed);
+  updateOnCameraCoachBar(
+    `${lesson.code} ${lesson.titleTh}`,
+    evalRes.stageTh,
+    overallPct,
+    fullyPassed,
+  );
 
   if (fullyPassed) {
     staticHoldStartMs = null;
@@ -1059,9 +1140,47 @@ btnStartCamHero.addEventListener('click', () => void startCamera());
 btnMirror.addEventListener('click', () => {
   mirrored = !mirrored;
   videoEl.classList.toggle('mirrored', mirrored);
-  btnMirror.textContent = mirrored ? 'Mirror on' : 'Mirror off';
+  btnMirror.textContent = mirrored ? 'Mirror' : 'Unmirrored';
   btnMirror.setAttribute('aria-pressed', String(mirrored));
 });
+
+btnSkeleton.addEventListener('click', () => {
+  showSkeleton = !showSkeleton;
+  btnSkeleton.setAttribute('aria-pressed', String(showSkeleton));
+});
+
+btnExpandCam.addEventListener('click', () => {
+  cameraExpanded = !cameraExpanded;
+  workspaceEl.classList.toggle('camera-expanded', cameraExpanded);
+  btnExpandCam.setAttribute('aria-pressed', String(cameraExpanded));
+  btnExpandCam.textContent = cameraExpanded ? 'Compact' : 'Expand';
+});
+
+for (const btn of moduleFilterBtns) {
+  btn.addEventListener('click', () => {
+    const nextMod = (btn.dataset.module as 'all' | LessonModule) || 'all';
+    activeModuleFilter = nextMod;
+    for (const b of moduleFilterBtns) {
+      b.classList.toggle('active', b === btn);
+    }
+    // Select first lesson in filtered module if current is filtered out
+    if (
+      activeModuleFilter !== 'all' &&
+      activeLesson().module !== activeModuleFilter
+    ) {
+      const firstIdx = INTERACTIVE_LESSONS.findIndex(
+        (l) => l.module === activeModuleFilter,
+      );
+      if (firstIdx >= 0) {
+        activeLessonIdx = firstIdx;
+        resetPracticeTransientState();
+        renderActiveLesson();
+        return;
+      }
+    }
+    renderLessonStrip();
+  });
+}
 
 // Gemini key save
 btnSaveKey.addEventListener('click', () => {

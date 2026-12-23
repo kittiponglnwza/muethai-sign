@@ -66,8 +66,14 @@
                 <span id="hud-hand" class="muted-meta">Camera off</span>
               </div>
               <div class="stage-actions">
+                <button id="btn-skeleton" class="btn btn-quiet btn-sm" aria-pressed="true">
+                  Skeleton
+                </button>
                 <button id="btn-mirror" class="btn btn-quiet btn-sm" aria-pressed="true">
-                  Mirror on
+                  Mirror
+                </button>
+                <button id="btn-expand-cam" class="btn btn-quiet btn-sm" aria-pressed="false">
+                  Expand
                 </button>
                 <button id="btn-toggle-cam" class="btn btn-primary btn-sm">
                   Start webcam
@@ -95,6 +101,12 @@
                 <span class="hud-tag" id="hud-hands-count">0 hands</span>
                 <span class="hud-tag hud-rec hidden" id="hud-recording">Recording</span>
               </div>
+
+              <div id="camera-coach-bar" class="camera-coach-bar hidden" aria-live="polite">
+                <span id="cam-coach-title" class="cam-coach-title">01 สวัสดีครับ</span>
+                <span id="cam-coach-hint" class="cam-coach-hint">ยกมือขึ้นหน้ากล้อง</span>
+                <span id="cam-coach-score" class="cam-coach-score">0%</span>
+              </div>
             </div>
 
             <div class="stage-footer">
@@ -112,33 +124,39 @@
             </div>
           </div>
 
-          <!-- Compact Gemini API Key Strip -->
-          <div class="card api-card">
-            <div class="api-header">
+          <!-- Compact Collapsible Gemini API Key Strip -->
+          <details class="card api-details">
+            <summary class="api-summary">
               <div class="api-title-row">
                 <span id="icon-key-host" class="inline-icon"></span>
                 <span class="section-title">Gemini Vision</span>
-                <span id="gemini-status-badge" class="status-text">Optional</span>
+                <span id="gemini-status-badge" class="status-text">Server key or custom key</span>
               </div>
-              <a
-                href="https://aistudio.google.com/apikey"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="quiet-link"
-              >
-                Get free API key
-              </a>
+              <span class="muted-meta">Configure key</span>
+            </summary>
+            <div class="api-details-body">
+              <div class="api-input-row">
+                <input
+                  id="input-gemini-key"
+                  type="password"
+                  autocomplete="off"
+                  placeholder="Optional: paste AIza… or AQ.… key (leave blank if set on Vercel)"
+                />
+                <button id="btn-save-key" class="btn btn-secondary btn-sm">Save key</button>
+              </div>
+              <div class="api-link-row">
+                <span class="muted-meta">If GEMINI_API_KEY is already set in Vercel, you can leave this blank</span>
+                <a
+                  href="https://aistudio.google.com/apikey"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="quiet-link"
+                >
+                  Get free API key
+                </a>
+              </div>
             </div>
-            <div class="api-input-row">
-              <input
-                id="input-gemini-key"
-                type="password"
-                autocomplete="off"
-                placeholder="Paste AIza… or AQ.… key (stored only in this browser)"
-              />
-              <button id="btn-save-key" class="btn btn-secondary btn-sm">Save key</button>
-            </div>
-          </div>
+          </details>
         </section>
 
         <!-- Right column: Studio Workbook Panels -->
@@ -147,13 +165,19 @@
           <div id="panel-practice" class="panel">
             <div class="card">
               <div class="card-header">
-                <span class="section-title">Lessons</span>
+                <span class="section-title">Curriculum</span>
                 <div class="inline-actions">
-                  <span id="practice-progress-count" class="mono-stat">0 / 8 passed</span>
+                  <span id="practice-progress-count" class="mono-stat">0 / 15 passed</span>
                   <button id="btn-quiz-toggle" class="btn btn-quiet btn-sm" aria-pressed="false">
                     Self-test quiz
                   </button>
                 </div>
+              </div>
+              <div class="module-filters" role="tablist" aria-label="Lesson modules">
+                <button type="button" class="mod-btn active" data-module="all">ทั้งหมด (15)</button>
+                <button type="button" class="mod-btn" data-module="daily">สื่อสารประจำวัน</button>
+                <button type="button" class="mod-btn" data-module="expressions">ท่าและตัวเลข</button>
+                <button type="button" class="mod-btn" data-module="asl">สะกดนิ้ว ASL</button>
               </div>
               <div id="lesson-strip" class="lesson-strip" role="list"></div>
             </div>
@@ -171,6 +195,7 @@
                   <p id="lesson-title-en" class="lesson-subtitle">Hello — Open wave</p>
                   <p id="lesson-summary" class="lesson-summary"></p>
                   <ol id="lesson-steps" class="lesson-steps"></ol>
+                  <div id="lesson-mistake" class="mistake-tip"></div>
                 </div>
               </div>
 

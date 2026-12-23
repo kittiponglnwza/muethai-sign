@@ -1,75 +1,92 @@
 import { FingerName, TutorialLesson } from '../engine';
 
+export type LessonModule = 'daily' | 'expressions' | 'asl';
+
 export interface AnimatedLessonMeta {
   id: string;
   code: string;
+  module: LessonModule;
   titleTh: string;
   titleEn: string;
   category: string;
   mode: 'dynamic' | 'static';
   handCount: 1 | 2;
+  guideZone?: 'chin' | 'two-hand' | 'center';
   motionCueTh: string;
   summaryTh: string;
   stepsTh: string[];
+  commonMistakeTh: string;
 }
 
 export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
+  // MODULE 1: Daily Essentials (01-06)
   {
     id: 'hello-wave',
     code: '01',
+    module: 'daily',
     titleTh: 'สวัสดีครับ',
     titleEn: 'Hello — Open wave',
-    category: 'Greeting · Moving',
+    category: 'Daily · Moving',
     mode: 'dynamic',
     handCount: 1,
+    guideZone: 'center',
     motionCueTh: 'แบมือ 5 นิ้ว แล้วโบกซ้าย–ขวา 1–2 ครั้ง',
     summaryTh: 'ยกฝ่ามือเปิดหันเข้าหากล้อง แล้วโบกมือซ้าย–ขวาเป็นจังหวะทักทาย',
     stepsTh: [
-      'ยกมือขึ้นระดับอก หันฝ่ามือเข้าหากล้องและเหยียดนิ้วครบ 5 นิ้ว',
-      'โบกมือซ้าย–ขวาช้า ๆ 1–2 รอบ (ตามลูกศรด้านบน)',
-      'ระบบตรวจทั้งรูปมือและการขยับ แล้วอ่านออกเสียงเมื่อผ่าน',
+      'ยกมือขึ้นระดับอก หันฝ่ามือตรงเข้าหากล้องและเหยียดครบ 5 นิ้ว',
+      'โบกมือซ้าย–ขวาช้า ๆ 1–2 รอบตามลูกศรในภาพ',
+      'ระบบตรวจทั้งรูปมือ + การขยับ แล้วพูดคำว่า "สวัสดีครับ" เมื่อผ่าน',
     ],
+    commonMistakeTh: 'อย่าหันสันมือข้างเข้ากล้อง ให้หันฝ่ามือตรงเพื่อให้เห็นครบทั้ง 5 นิ้ว',
   },
   {
     id: 'thank-you',
     code: '02',
+    module: 'daily',
     titleTh: 'ขอบคุณครับ',
     titleEn: 'Thank you — Chin forward',
-    category: 'Courtesy · Moving',
+    category: 'Daily · Moving',
     mode: 'dynamic',
     handCount: 1,
-    motionCueTh: 'ยกฝ่ามือระดับคาง แล้วลากยื่นลงด้านหน้า',
-    summaryTh: 'เริ่มต้นด้วยฝ่ามือแบนบริเวณคาง แล้วลดมือยื่นออกไปด้านหน้าเข้าหาคู่สนทนา',
+    guideZone: 'chin',
+    motionCueTh: 'ยกฝ่ามือระดับคาง (โซนบนของกล้อง) แล้วลากยื่นลงด้านหน้า',
+    summaryTh: 'เริ่มจากฝ่ามือแบนบริเวณคาง แล้วลดมือยื่นออกไปด้านหน้าเข้าหาคู่สนทนา',
     stepsTh: [
-      'เหยียดนิ้วทั้ง 4 ชิดกัน ยกฝ่ามือขึ้นใกล้ระดับคาง (ครึ่งบนของจอ)',
+      'เหยียดนิ้วทั้ง 4 ชิดกัน ยกฝ่ามือขึ้นในกรอบ "ระดับคาง" ด้านบนของกล้อง',
       'ลากมือเคลื่อนลงและยื่นออกไปด้านหน้าอย่างนุ่มนวล',
-      'ทำต่อเนื่องจากคางลงมาด้านหน้าจนแถบการขยับครบ 100%',
+      'ทำต่อเนื่องจากบนลงล่างจนแถบการขยับครบ 100%',
     ],
+    commonMistakeTh: 'ต้องเริ่มจากระดับคาง (ครึ่งบนของจอ) ก่อนแล้วค่อยลากลง หากเริ่มต่ำเกินไปจะไม่นับ',
   },
   {
     id: 'help-two-hand',
     code: '03',
+    module: 'daily',
     titleTh: 'ช่วยด้วยครับ',
     titleEn: 'Help — Two hands lifting',
-    category: 'Essential · 2 Hands',
+    category: 'Daily · 2 Hands',
     mode: 'dynamic',
     handCount: 2,
+    guideZone: 'two-hand',
     motionCueTh: 'ใช้ 2 มือ: แบมือรองล่าง + กำมือวางบน แล้วยกขึ้นพร้อมกัน',
     summaryTh: 'ท่าภาษามือ 2 มือ: แบฝ่ามือข้างหนึ่งรองรับด้านล่าง กำมืออีกข้างวางด้านบนแล้วยกขึ้น',
     stepsTh: [
-      'ยกมือทั้ง 2 ข้างเข้ากล้องให้เห็นทั้ง L และ R พร้อมกัน',
+      'ยกมือทั้ง 2 ข้างเข้ากรอบกลางกล้องให้เห็นทั้งป้าย L และ R พร้อมกัน',
       'มือล่างแบฝ่ามือรองไว้ มือบนกำหมัดวางซ้อนเหนือมือล่าง',
       'ยกมือทั้งสองข้างขึ้นพร้อมกันเบา ๆ',
     ],
+    commonMistakeTh: 'อย่าเอามือบนบังมือล่างมิด ให้ขยับเยื้องเล็กน้อยเพื่อให้กล้องจับได้ทั้ง 2 มือ',
   },
   {
     id: 'good-yes',
     code: '04',
+    module: 'daily',
     titleTh: 'ใช่ / เยี่ยมมาก',
     titleEn: 'Yes / Good — Thumbs up',
-    category: 'Response · Hold',
+    category: 'Daily · Hold',
     mode: 'static',
     handCount: 1,
+    guideZone: 'center',
     motionCueTh: 'กำ 4 นิ้วลง ชูนิ้วโป้งขึ้นตรง แล้วค้างไว้ 0.7 วินาที',
     summaryTh: 'กำนิ้วชี้ กลาง นาง ก้อย แน่น แล้วชูนิ้วโป้งตั้งตรงชี้ขึ้นด้านบน',
     stepsTh: [
@@ -77,15 +94,18 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
       'ชูนิ้วโป้งขึ้นตรง หันด้านข้างให้กล้องเห็นชัดเจน',
       'ค้างท่านิ่งไว้ 0.7 วินาทีเพื่อผ่านด่าน',
     ],
+    commonMistakeTh: 'อย่าหันนิ้วโป้งเข้าหากล้องตรง ๆ ให้หมุนด้านข้างเล็กน้อยเพื่อเห็นทรงนิ้วโป้งชัด',
   },
   {
     id: 'no-stop',
     code: '05',
+    module: 'daily',
     titleTh: 'ไม่ใช่ / ปฏิเสธ',
     titleEn: 'No — Thumbs down',
-    category: 'Response · Hold',
+    category: 'Daily · Hold',
     mode: 'static',
     handCount: 1,
+    guideZone: 'center',
     motionCueTh: 'กำ 4 นิ้วลง คว่ำนิ้วโป้งชี้ลง แล้วค้างไว้ 0.7 วินาที',
     summaryTh: 'กำนิ้วทั้ง 4 เก็บเข้าฝ่ามือ แล้วคว่ำนิ้วโป้งชี้ลงด้านล่างชัดเจน',
     stepsTh: [
@@ -93,62 +113,203 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
       'หมุนข้อมือให้นิ้วโป้งชี้ลงด้านล่างชัดเจน',
       'ค้างท่านิ่งไว้ 0.7 วินาทีเพื่อผ่านด่าน',
     ],
+    commonMistakeTh: 'ระวังอย่าเอียงนิ้วโป้งขนานพื้น ให้ชี้ปลายนิ้วโป้งลงด้านล่างชัดเจน',
   },
   {
     id: 'ok',
     code: '06',
+    module: 'daily',
     titleTh: 'โอเค / ตกลง',
     titleEn: 'OK — Pinch ring',
-    category: 'Response · Hold',
+    category: 'Daily · Hold',
     mode: 'static',
     handCount: 1,
+    guideZone: 'center',
     motionCueTh: 'แตะปลายนิ้วโป้งกับนิ้วชี้ เหยียด 3 นิ้วขึ้น แล้วค้างไว้',
     summaryTh: 'แตะปลายนิ้วโป้งกับปลายนิ้วชี้ชนกันเป็นวงกลม เหยียดอีก 3 นิ้วขึ้นตรง',
     stepsTh: [
-      'แตะปลายนิ้วโป้งกับนิ้วชี้เป็นวงกลม',
+      'แตะปลายนิ้วโป้งกับนิ้วชี้เป็นวงกลมชัดเจน',
       'เหยียดนิ้วกลาง นาง ก้อย ขึ้นตรงหน้ากล้อง',
       'ค้างท่านิ่งไว้ 0.7 วินาทีเพื่อผ่านด่าน',
     ],
+    commonMistakeTh: 'ให้นิ้วโป้งกับนิ้วชี้แตะกันสนิทเป็นวงกลม และอย่าพับนิ้วก้อยลง',
   },
+
+  // MODULE 2: Expressions & Numbers (07-10)
   {
     id: 'ily',
     code: '07',
+    module: 'expressions',
     titleTh: 'รักนะ (ILY)',
     titleEn: 'I Love You',
     category: 'Expression · Hold',
     mode: 'static',
     handCount: 1,
+    guideZone: 'center',
     motionCueTh: 'กางนิ้วโป้ง ชี้ ก้อย พับกลางกับนาง แล้วค้างไว้',
     summaryTh: 'ภาษามือสากล I-L-Y: เหยียดนิ้วโป้ง นิ้วชี้ และนิ้วก้อย พับนิ้วกลางกับนิ้วนางลง',
     stepsTh: [
-      'เหยียดนิ้วโป้ง นิ้วชี้ และนิ้วก้อยออก',
+      'เหยียดนิ้วโป้ง นิ้วชี้ และนิ้วก้อยกางออกชัดเจน',
       'พับนิ้วกลางและนิ้วนางเก็บลงที่ฝ่ามือ',
       'ค้างท่านิ่งไว้ 0.7 วินาทีเพื่อผ่านด่าน',
     ],
+    commonMistakeTh: 'กางนิ้วโป้งออกด้านข้างด้วย ถ้างอนิ้วโป้งเข้าฝ่ามือจะกลายเป็นท่า Rock แทน ILY',
+  },
+  {
+    id: 'stop-wait',
+    code: '08',
+    module: 'expressions',
+    titleTh: 'หยุด / รอก่อน',
+    titleEn: 'Stop / Wait — Hold open palm',
+    category: 'Expression · Hold',
+    mode: 'static',
+    handCount: 1,
+    guideZone: 'center',
+    motionCueTh: 'แบฝ่ามือเหยียดตรง 5 นิ้ว ค้างนิ่งไม่ต้องโบก',
+    summaryTh: 'ยกฝ่ามือเปิดตรงหน้าคู่สนทนา เหยียดครบ 5 นิ้วและค้างนิ่งเพื่อบอกให้หยุดหรือรอ',
+    stepsTh: [
+      'ยกฝ่ามือขึ้นตรงหน้ากล้อง เหยียดนิ้วครบทั้ง 5 นิ้ว',
+      'ค้างนิ่งไว้เฉย ๆ 0.7 วินาที (ต่างจากสวัสดีที่ไม่ต้องโบก)',
+    ],
+    commonMistakeTh: 'ตั้งมือให้นิ่งและกางนิ้วโป้งออกเล็กน้อยเพื่อให้ระบบแยกชัดจากตัวอักษร B',
+  },
+  {
+    id: 'one-up',
+    code: '09',
+    module: 'expressions',
+    titleTh: 'เลข 1 / รอสักครู่',
+    titleEn: 'One — Index finger up',
+    category: 'Number · Hold',
+    mode: 'static',
+    handCount: 1,
+    guideZone: 'center',
+    motionCueTh: 'ชูนิ้วชี้ขึ้นตรงนิ้วเดียว พับนิ้วอื่นเก็บหมด',
+    summaryTh: 'เหยียดเฉพาะนิ้วชี้ขึ้นตรง พับนิ้วกลาง นาง ก้อย และนิ้วโป้งเก็บไว้ด้านหน้า',
+    stepsTh: [
+      'เหยียดนิ้วชี้ขึ้นตรงเข้าหากล้อง',
+      'พับนิ้วโป้ง กลาง นาง และก้อยเก็บให้สนิท',
+      'ค้างท่านิ่งไว้ 0.7 วินาทีเพื่อผ่านด่าน',
+    ],
+    commonMistakeTh: 'พับนิ้วโป้งเก็บเข้ามาด้านหน้า ถ้านิ้วโป้งกางออกจะเป็นตัว L แทนเลข 1',
+  },
+  {
+    id: 'asl-w',
+    code: '10',
+    module: 'expressions',
+    titleTh: 'เลข 3 / ตัว W',
+    titleEn: 'Three / ASL W',
+    category: 'Number · Hold',
+    mode: 'static',
+    handCount: 1,
+    guideZone: 'center',
+    motionCueTh: 'ชูนิ้วชี้ กลาง นาง ขึ้น 3 นิ้ว พับโป้งกับก้อยลง',
+    summaryTh: 'เหยียดนิ้วชี้ นิ้วกลาง และนิ้วนางขึ้นพร้อมกัน ใช้นิ้วโป้งพับแตะนิ้วก้อยเก็บไว้',
+    stepsTh: [
+      'เหยียดนิ้วชี้ นิ้วกลาง และนิ้วนางขึ้นตรง',
+      'พับนิ้วก้อยลงและใช้นิ้วโป้งแตะประคองไว้',
+      'ค้างท่านิ่งไว้ 0.7 วินาทีเพื่อผ่านด่าน',
+    ],
+    commonMistakeTh: 'พับนิ้วก้อยลงให้สุด อย่าปล่อยนิ้วก้อยชี้ตามนิ้วนางขึ้นไปด้วย',
+  },
+
+  // MODULE 3: ASL Fingerspelling Basics (11-15)
+  {
+    id: 'asl-a',
+    code: '11',
+    module: 'asl',
+    titleTh: 'ตัวอักษร A',
+    titleEn: 'ASL Letter A',
+    category: 'ASL · Hold',
+    mode: 'static',
+    handCount: 1,
+    guideZone: 'center',
+    motionCueTh: 'กำ 4 นิ้วลงแน่น นิ้วโป้งแนบข้างนิ้วชี้',
+    summaryTh: 'กำนิ้วชี้ กลาง นาง ก้อย เข้าฝ่ามือให้สนิท วางนิ้วโป้งแนบด้านข้างนิ้วชี้',
+    stepsTh: [
+      'งอนิ้วชี้ กลาง นาง ก้อย เก็บเข้าฝ่ามือทั้งหมด',
+      'วางนิ้วโป้งแนบชิดด้านข้าง (ไม่ชี้ขึ้นเหมือนเยี่ยม)',
+      'ค้างท่านิ่งไว้ 0.7 วินาทีเพื่อผ่านด่าน',
+    ],
+    commonMistakeTh: 'อย่ายกนิ้วโป้งชี้ขึ้นสูง เพราะจะคล้ายท่า Thumbs Up ให้แนบข้างกำปั้น',
+  },
+  {
+    id: 'asl-b',
+    code: '12',
+    module: 'asl',
+    titleTh: 'ตัวอักษร B',
+    titleEn: 'ASL Letter B',
+    category: 'ASL · Hold',
+    mode: 'static',
+    handCount: 1,
+    guideZone: 'center',
+    motionCueTh: 'เหยียด 4 นิ้วชิดกันขึ้นตรง พับนิ้วโป้งพาดกลางฝ่ามือ',
+    summaryTh: 'เหยียดนิ้วชี้ กลาง นาง ก้อย ชิดติดกันขึ้นตรง แล้วพับนิ้วโป้งเข้ามาพาดฝ่ามือ',
+    stepsTh: [
+      'เหยียดนิ้วทั้ง 4 ขึ้นตรงและชิดติดกันไม่กางออก',
+      'พับนิ้วโป้งเข้ามากลางฝ่ามือ',
+      'ค้างท่านิ่งไว้ 0.7 วินาทีเพื่อผ่านด่าน',
+    ],
+    commonMistakeTh: 'พับนิ้วโป้งเข้ากลางฝ่ามือให้ชัด และชิดนิ้วชี้กับนิ้วกลางเข้าหากัน',
+  },
+  {
+    id: 'asl-l',
+    code: '13',
+    module: 'asl',
+    titleTh: 'ตัวอักษร L',
+    titleEn: 'ASL Letter L',
+    category: 'ASL · Hold',
+    mode: 'static',
+    handCount: 1,
+    guideZone: 'center',
+    motionCueTh: 'ชูนิ้วชี้ขึ้นตรง + กางนิ้วโป้งออกด้านข้างเป็นตัว L',
+    summaryTh: 'เหยียดนิ้วชี้ขึ้นตรงและกางนิ้วโป้งออกตั้งฉากด้านข้าง พับอีก 3 นิ้วลง',
+    stepsTh: [
+      'เหยียดนิ้วชี้ขึ้นตรงและกางนิ้วโป้งออกด้านข้างเป็นมุมฉาก',
+      'งอนิ้วกลาง นาง และก้อยเก็บลงให้สนิท',
+      'ค้างท่านิ่งไว้ 0.7 วินาทีเพื่อผ่านด่าน',
+    ],
+    commonMistakeTh: 'กางนิ้วโป้งออกให้สุดเป็นมุมฉาก 90° กับนิ้วชี้',
   },
   {
     id: 'v-peace',
-    code: '08',
+    code: '14',
+    module: 'asl',
     titleTh: 'ตัว V / เลข 2',
     titleEn: 'ASL V — Peace / Two',
     category: 'ASL · Hold',
     mode: 'static',
     handCount: 1,
-    motionCueTh: 'ชูนิ้วชี้กับนิ้วกลางแยกเป็นตัว V แล้วค้างไว้',
-    summaryTh: 'เหยียดนิ้วชี้และนิ้วกลางแยกออกเป็นตัว V พับนิ้วที่เหลือลง',
+    guideZone: 'center',
+    motionCueTh: 'ชูนิ้วชี้กับนิ้วกลางแยกออกเป็นตัว V',
+    summaryTh: 'เหยียดนิ้วชี้และนิ้วกลางแยกออกเป็นตัว V พับนิ้วโป้ง นาง และก้อยลง',
     stepsTh: [
-      'เหยียดนิ้วชี้และนิ้วกลางขึ้นแล้วกางแยกออก',
+      'เหยียดนิ้วชี้และนิ้วกลางขึ้นแล้วกางแยกออกเป็นรูปตัว V',
       'งอนิ้วนาง นิ้วก้อย และพับนิ้วโป้งเก็บลง',
       'ค้างท่านิ่งไว้ 0.7 วินาทีเพื่อผ่านด่าน',
     ],
+    commonMistakeTh: 'กางช่องว่างระหว่างนิ้วชี้กับนิ้วกลางให้เห็นเป็นรูปตัว V ชัดเจน',
+  },
+  {
+    id: 'asl-y',
+    code: '15',
+    module: 'asl',
+    titleTh: 'ตัวอักษร Y / โทรหา',
+    titleEn: 'ASL Letter Y — Call me',
+    category: 'ASL · Hold',
+    mode: 'static',
+    handCount: 1,
+    guideZone: 'center',
+    motionCueTh: 'กางนิ้วโป้งกับนิ้วก้อยออก พับสามนิ้วตรงกลางลง',
+    summaryTh: 'เหยียดนิ้วโป้งและนิ้วก้อยกางออกด้านข้าง พับนิ้วชี้ กลาง นาง ลงสนิท',
+    stepsTh: [
+      'เหยียดนิ้วโป้งและนิ้วก้อยกางออกทั้งสองฝั่ง',
+      'พับนิ้วชี้ นิ้วกลาง และนิ้วนางเก็บเข้าฝ่ามือ',
+      'ค้างท่านิ่งไว้ 0.7 วินาทีเพื่อผ่านด่าน',
+    ],
+    commonMistakeTh: 'พับนิ้วชี้ลงให้สนิท ถ้านิ้วชี้ชี้ขึ้นจะกลายเป็นท่า I Love You แทนตัว Y',
   },
 ];
 
-/**
- * Editorial black-ink + signal-vermilion instructional illustrations on warm paper.
- * Active fingers & motion arrows carry the single vermilion accent (#d9481e);
- * resting structure stays crisp graphite ink (#181816 / #8f8a7f).
- */
 export function renderAnimatedLessonSvg(lessonId: string, fallbackStatic?: TutorialLesson): string {
   if (lessonId === 'hello-wave') {
     return `
@@ -257,51 +418,13 @@ export function renderAnimatedLessonSvg(lessonId: string, fallbackStatic?: Tutor
     });
   }
 
-  if (lessonId === 'ok') {
-    return renderReferenceHandSvg({
-      id: 'ok',
-      code: '06',
-      titleTh: 'โอเค',
-      titleEn: 'OK',
-      category: 'Response',
-      summaryTh: '',
-      stepsTh: [],
-      targetFingers: {
-        thumb: 'curved',
-        index: 'curved',
-        middle: 'extended',
-        ring: 'extended',
-        pinky: 'extended',
-      },
-    });
-  }
-
-  if (lessonId === 'ily') {
-    return renderReferenceHandSvg({
-      id: 'ily',
-      code: '07',
-      titleTh: 'รักนะ',
-      titleEn: 'I Love You',
-      category: 'Expression',
-      summaryTh: '',
-      stepsTh: [],
-      targetFingers: {
-        thumb: 'extended',
-        index: 'extended',
-        middle: 'curled',
-        ring: 'curled',
-        pinky: 'extended',
-      },
-    });
-  }
-
   if (fallbackStatic) {
     return renderReferenceHandSvg(fallbackStatic);
   }
 
   return renderReferenceHandSvg({
     id: 'v-peace',
-    code: '08',
+    code: '14',
     titleTh: 'ตัว V',
     titleEn: 'ASL V',
     category: 'ASL',
@@ -368,30 +491,41 @@ export function renderReferenceHandSvg(lesson: TutorialLesson): string {
   }
 
   const vSpread = lesson.id === 'v-peace';
+  const together = lesson.id === 'asl-b';
 
   const indexPath = isExt('index')
     ? vSpread
       ? 'M68 92 L54 34 C52 26 64 24 66 32 L79 90'
-      : 'M65 92 L62 32 C62 24 74 24 74 32 L77 90'
+      : together
+        ? 'M68 90 L68 32 C68 24 79 24 79 32 L79 90'
+        : 'M65 92 L62 32 C62 24 74 24 74 32 L77 90'
     : 'M65 92 C65 78 78 78 78 92 L78 104 C78 110 65 110 65 104 Z';
 
   const middlePath = isExt('middle')
     ? vSpread
       ? 'M86 89 L98 28 C100 20 112 22 110 30 L98 91'
-      : 'M83 88 L83 24 C83 16 95 16 95 24 L95 88'
+      : together
+        ? 'M81 88 L81 26 C81 18 92 18 92 26 L92 88'
+        : 'M83 88 L83 24 C83 16 95 16 95 24 L95 88'
     : 'M83 90 C83 76 96 76 96 90 L96 104 C96 110 83 110 83 104 Z';
 
   const ringPath = isExt('ring')
-    ? 'M101 91 L104 32 C104 24 116 24 116 32 L113 92'
+    ? together
+      ? 'M94 90 L94 30 C94 22 105 22 105 30 L105 90'
+      : 'M101 91 L104 32 C104 24 116 24 116 32 L113 92'
     : 'M101 92 C101 78 114 78 114 92 L114 106 C114 112 101 112 101 106 Z';
 
   const pinkyPath = isExt('pinky')
-    ? 'M118 96 L128 48 C130 40 141 42 139 50 L129 102'
+    ? together
+      ? 'M107 94 L107 46 C107 38 117 38 117 46 L117 96'
+      : 'M118 96 L128 48 C130 40 141 42 139 50 L129 102'
     : 'M118 98 C118 85 130 85 130 98 L130 110 C130 116 118 116 118 110 Z';
 
   const thumbPath = isExt('thumb')
     ? 'M62 128 L30 96 C24 90 33 81 39 87 L66 110'
-    : 'M62 126 C72 114 90 112 96 120 C100 126 92 134 78 134 L62 132';
+    : lesson.id === 'asl-a'
+      ? 'M62 128 L52 94 C50 86 60 84 62 92 L66 116'
+      : 'M62 126 C72 114 90 112 96 120 C100 126 92 134 78 134 L62 132';
 
   return `
     <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="${lesson.titleEn} hand reference">

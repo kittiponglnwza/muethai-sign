@@ -173,5 +173,84 @@ describe('Tutorial gesture recognizer', () => {
         byId('v-peace'),
       ).passed,
     ).toBe(true);
+
+    // New curriculum poses: One, W, A, B, L, Y
+    expect(
+      evaluateTutorialPose(
+        buildSyntheticHand({
+          thumb: 'curled',
+          index: 'extended',
+          middle: 'curled',
+          ring: 'curled',
+          pinky: 'curled',
+        }),
+        byId('one-up'),
+      ).passed,
+    ).toBe(true);
+
+    expect(
+      evaluateTutorialPose(
+        buildSyntheticHand({
+          thumb: 'curled',
+          index: 'extended',
+          middle: 'extended',
+          ring: 'extended',
+          pinky: 'curled',
+        }),
+        byId('asl-w'),
+      ).passed,
+    ).toBe(true);
+
+    expect(
+      evaluateTutorialPose(
+        buildSyntheticHand({
+          thumb: 'curled',
+          index: 'curled',
+          middle: 'curled',
+          ring: 'curled',
+          pinky: 'curled',
+        }),
+        byId('asl-a'),
+      ).passed,
+    ).toBe(true);
+
+    expect(
+      evaluateTutorialPose(
+        buildSyntheticHand({
+          thumb: 'curled',
+          index: 'extended',
+          middle: 'extended',
+          ring: 'extended',
+          pinky: 'extended',
+        }),
+        byId('asl-b'),
+      ).passed,
+    ).toBe(true);
+
+    expect(
+      evaluateTutorialPose(
+        buildSyntheticHand({
+          thumb: 'extended',
+          index: 'extended',
+          middle: 'curled',
+          ring: 'curled',
+          pinky: 'curled',
+        }),
+        byId('asl-l'),
+      ).passed,
+    ).toBe(true);
+
+    expect(
+      evaluateTutorialPose(
+        buildSyntheticHand({
+          thumb: 'extended',
+          index: 'curled',
+          middle: 'curled',
+          ring: 'curled',
+          pinky: 'extended',
+        }),
+        byId('asl-y'),
+      ).passed,
+    ).toBe(true);
   });
 });
