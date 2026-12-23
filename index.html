@@ -232,11 +232,15 @@
                 </button>
               </div>
 
-              <!-- Voice Settings Strip -->
+              <!-- Voice & Offline Model Settings Strip -->
               <div class="voice-options-bar">
                 <label class="inline-toggle">
                   <input id="toggle-autospeak" type="checkbox" checked />
                   <span>พูดเสียง AI อัตโนมัติ</span>
+                </label>
+                <label class="inline-toggle">
+                  <input id="toggle-onnx-speak" type="checkbox" />
+                  <span>พูดคำ TSL-51 ออฟไลน์</span>
                 </label>
                 <label class="inline-toggle">
                   <input id="toggle-slow-voice" type="checkbox" />
@@ -271,6 +275,18 @@
                   <span id="vad-status-label" class="muted-meta">สถานะมือ: รอเริ่มแปล</span>
                   <div class="meter-track compact-track">
                     <div id="vad-progress-bar" class="meter-fill"></div>
+                  </div>
+                </div>
+
+                <!-- Live In-Browser TSL-51 ONNX Model Strip (51 Trained Thai Signs · 0ms Offline) -->
+                <div class="onnx-live-strip" id="onnx-live-strip">
+                  <div class="onnx-strip-top">
+                    <span class="onnx-tag">โมเดล TSL-51 (ONNX ออฟไลน์)</span>
+                    <span id="onnx-model-status" class="muted-meta">กำลังโหลดโมเดล…</span>
+                  </div>
+                  <div class="onnx-strip-body">
+                    <span id="onnx-top-pred" class="onnx-top-pred muted">รอท่าภาษามือ…</span>
+                    <div id="onnx-top3-chips" class="onnx-top3-chips"></div>
                   </div>
                 </div>
               </div>

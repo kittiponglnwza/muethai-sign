@@ -5,6 +5,7 @@ import {
   GeminiSignResponse,
   interpretSignFrames,
 } from './ai/geminiInterpreter';
+import { Tsl51OnnxRecognizer, Tsl51Prediction } from './ai/tsl51Onnx';
 import {
   FingerFeedback,
   FingerState,
@@ -53,6 +54,13 @@ const MANUAL_MAX_FRAMES = 12;
 // Core engines
 const tracker = new HandTracker();
 const motionEngine = new MotionSignEngine(2000);
+const tsl51Onnx = new Tsl51OnnxRecognizer(2000);
+let lastOnnxInferAt = 0;
+let latestOnnxPred: Tsl51Prediction | null = null;
+let onnxStreakSignId = '';
+let onnxStreakCount = 0;
+let lastOnnxSpokenId = '';
+let lastOnnxSpokenAt = 0;
 
 // App state
 let mode: 'practice' | 'translate' = 'practice';
@@ -176,6 +184,7 @@ const voiceNameBadgeEl = $<HTMLSpanElement>('voice-name-badge');
 const btnAutoInterpreter = $<HTMLButtonElement>('btn-auto-interpreter');
 const btnRecordSentence = $<HTMLButtonElement>('btn-record-sentence');
 const toggleAutoSpeak = $<HTMLInputElement>('toggle-autospeak');
+const toggleOnnxSpeak = $<HTMLInputElement>('toggle-onnx-speak');
 const toggleSlowVoice = $<HTMLInputElement>('toggle-slow-voice');
 const btnStopVoice = $<HTMLButtonElement>('btn-stop-voice');
 const teleprompterBoxEl = $<HTMLDivElement>('teleprompter-box');
@@ -188,6 +197,9 @@ const liveSpokenEnEl = $<HTMLDivElement>('live-spoken-en');
 const liveCoachNoteEl = $<HTMLDivElement>('live-coach-note');
 const vadStatusLabelEl = $<HTMLSpanElement>('vad-status-label');
 const vadProgressBarEl = $<HTMLDivElement>('vad-progress-bar');
+const onnxModelStatusEl = $<HTMLSpanElement>('onnx-model-status');
+const onnxTopPredEl = $<HTMLSpanElement>('onnx-top-pred');
+const onnxTop3ChipsEl = $<HTMLDivElement>('onnx-top3-chips');
 const transcriptFeedEl = $<HTMLDivElement>('transcript-feed');
 
 const toastEl = $<HTMLDivElement>('toast');
@@ -616,9 +628,17 @@ async function submitInterpreterSequence(
   vadProgressBarEl.style.width = '100%';
 
   try {
+    const fusedKinematics = kinematics.slice();
+    if (latestOnnxPred && !latestOnnxPred.isNull && latestOnnxPred.confidence >= 0.4) {
+      const hintStr = latestOnnxPred.top3
+        .map((c) => `${c.label.thai}(${Math.round(c.confidence * 100)}%)`)
+        .join(', ');
+      fusedKinematics.push(`TSL-51 Neural Model Top-3 Hint: ${hintStr}`);
+    }
+
     const result = await interpretSignFrames({
       frames,
-      kinematics,
+      kinematics: fusedKinematics,
       recentContext: spokenHistory.slice(-3).map((h) => h.thai),
       mode: 'translate',
     });
@@ -672,6 +692,7 @@ function setMode(nextMode: 'practice' | 'translate'): void {
 
   resetPracticeTransientState();
   resetPracticeMetersUI();
+  tsl51Onnx.clear();
 }
 
 function syncCameraAspectRatio(): void {
@@ -764,6 +785,7 @@ function stopCamera(): void {
   latestFrame = { hands: [], pose: null };
   resetPracticeTransientState();
   resetPracticeMetersUI();
+  tsl51Onnx.clear();
 }
 
 function updateTrackingHud(frame: TrackingFrame): void {
@@ -787,6 +809,63 @@ function updateTrackingHud(frame: TrackingFrame): void {
 }
 
 function updateLiveInterpreterFrame(frame: TrackingFrame, now: number): void {
+  // Always run our trained in-browser TSL-51 ONNX model quietly every 350ms for live offline recognition + Gemini fusion
+  tsl51Onnx.pushFrame(frame, now);
+  if (tsl51Onnx.isReady() && now - lastOnnxInferAt >= 350) {
+    lastOnnxInferAt = now;
+    void tsl51Onnx.predictLatest().then((pred) => {
+      if (!pred || mode !== 'translate') return;
+      latestOnnxPred = pred;
+      onnxModelStatusEl.textContent = `51 คำ TSL · ${pred.latencyMs.toFixed(1)} ms`;
+
+      if (pred.isNull || pred.confidence < 0.42) {
+        onnxTopPredEl.textContent = pred.isNull ? 'พักมือ (Null)' : 'กำลังจับท่า…';
+        onnxTopPredEl.classList.add('muted');
+        onnxStreakCount = 0;
+        onnxStreakSignId = '';
+      } else {
+        const pct = Math.round(pred.confidence * 100);
+        onnxTopPredEl.textContent = `${pred.top1.thai} (${pct}%)`;
+        onnxTopPredEl.classList.remove('muted');
+
+        if (pred.top1.sign_id === onnxStreakSignId) {
+          onnxStreakCount++;
+        } else {
+          onnxStreakSignId = pred.top1.sign_id;
+          onnxStreakCount = 1;
+        }
+
+        // Optional 100% offline speech mode when user enables "พูดคำ TSL-51 ออฟไลน์"
+        const tNow = performance.now();
+        if (
+          toggleOnnxSpeak.checked &&
+          !interpreterBusy &&
+          pred.confidence >= 0.72 &&
+          onnxStreakCount >= 2 &&
+          (pred.top1.sign_id !== lastOnnxSpokenId || tNow - lastOnnxSpokenAt > 2800)
+        ) {
+          lastOnnxSpokenId = pred.top1.sign_id;
+          lastOnnxSpokenAt = tNow;
+          displayInterpretedOutput({
+            isSigning: true,
+            thai: pred.top1.thai,
+            english: pred.top1.english,
+            signsDetected: [pred.top1.thai],
+            confidence: pred.confidence >= 0.85 ? 'high' : 'medium',
+            coachingTipTh: `ตรวจจับออฟไลน์ด้วยโมเดล TSL-51 ONNX (${pct}% · ${pred.latencyMs.toFixed(1)} ms)`,
+          });
+        }
+      }
+
+      onnxTop3ChipsEl.innerHTML = pred.top3
+        .map(
+          (c) =>
+            `<span class="onnx-chip">${escapeHtml(c.label.thai)} ${Math.round(c.confidence * 100)}%</span>`,
+        )
+        .join('');
+    });
+  }
+
   if (interpreterBusy) return;
 
   // 1. Manual Long-Sentence Recording Mode
@@ -1323,6 +1402,11 @@ $('btn-copy').addEventListener('click', async () => {
   }
 });
 
-// Initial render
+// Initial render & background ONNX model preload
 renderTranscriptFeed();
 renderActiveLesson();
+void tsl51Onnx.init().then((ok) => {
+  onnxModelStatusEl.textContent = ok
+    ? 'พร้อมใช้ (51 คำ TSL · ออฟไลน์ 100%)'
+    : 'โหมด Gemini Vision พร้อมใช้';
+});

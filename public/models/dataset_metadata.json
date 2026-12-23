@@ -1,0 +1,45 @@
+{
+  "dataset": "TSL-51 (Namonpas/thai-sign-language-tsl51) — Clean Non-Scraped Subset",
+  "source_url": "https://huggingface.co/datasets/Namonpas/thai-sign-language-tsl51",
+  "license": "CC BY-NC-SA 4.0 (Non-commercial research & educational use only)",
+  "excluded_subsets": [
+    "landmarks/expert_scraped.zip (third-party web-scraped clips)"
+  ],
+  "seq_len": 32,
+  "feature_dim": 146,
+  "feature_layout": "6 upper-body pose (11-16) * 3 + 21 left hand * 3 + 21 right hand * 3 + [lh_present, rh_present]",
+  "normalization": "clip-level median shoulder midpoint origin, median shoulder width scale (min 0.12), clipped [-4, 4]",
+  "num_classes": 52,
+  "splits": {
+    "train": {
+      "samples": 9130,
+      "signers": [
+        "expert_01",
+        "expert_02"
+      ],
+      "unique_original_videos": 831,
+      "max_aug_per_video": 10
+    },
+    "val": {
+      "samples": 202,
+      "signers": [
+        "expert_01",
+        "expert_02"
+      ],
+      "originals_only": true,
+      "overlap_with_train_original_video_id": 0
+    },
+    "test_unseen_signer": {
+      "samples": 547,
+      "signers": [
+        "user (researcher — completely unseen during training)"
+      ],
+      "originals_only": true
+    }
+  },
+  "skipped_files": {
+    "train": 0,
+    "val": 0,
+    "test": 0
+  }
+}

@@ -1,0 +1,3117 @@
+{
+  "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "winner": "temporal_transformer",
+  "onnx": {
+    "onnx_file": "tsl51_model.onnx",
+    "size_mb": 3.59,
+    "max_abs_diff": 1.13e-06,
+    "avg_cpu_ms": 12.18
+  },
+  "dataset": {
+    "dataset": "TSL-51 (Namonpas/thai-sign-language-tsl51) — Clean Non-Scraped Subset",
+    "source_url": "https://huggingface.co/datasets/Namonpas/thai-sign-language-tsl51",
+    "license": "CC BY-NC-SA 4.0 (Non-commercial research & educational use only)",
+    "excluded_subsets": [
+      "landmarks/expert_scraped.zip (third-party web-scraped clips)"
+    ],
+    "seq_len": 32,
+    "feature_dim": 146,
+    "feature_layout": "6 upper-body pose (11-16) * 3 + 21 left hand * 3 + 21 right hand * 3 + [lh_present, rh_present]",
+    "normalization": "clip-level median shoulder midpoint origin, median shoulder width scale (min 0.12), clipped [-4, 4]",
+    "num_classes": 52,
+    "splits": {
+      "train": {
+        "samples": 9130,
+        "signers": [
+          "expert_01",
+          "expert_02"
+        ],
+        "unique_original_videos": 831,
+        "max_aug_per_video": 10
+      },
+      "val": {
+        "samples": 202,
+        "signers": [
+          "expert_01",
+          "expert_02"
+        ],
+        "originals_only": true,
+        "overlap_with_train_original_video_id": 0
+      },
+      "test_unseen_signer": {
+        "samples": 547,
+        "signers": [
+          "user (researcher — completely unseen during training)"
+        ],
+        "originals_only": true
+      }
+    },
+    "skipped_files": {
+      "train": 0,
+      "val": 0,
+      "test": 0
+    }
+  },
+  "models": [
+    {
+      "name": "bilstm_attention",
+      "params": 1161269,
+      "train_seconds": 181.9,
+      "best_epoch": 6,
+      "checkpoint": "C:\\Projects\\Sing\\ml\\artifacts\\best_bilstm_attention.pt",
+      "val": {
+        "accuracy": 1.0,
+        "top3_accuracy": 1.0,
+        "non_null_accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "null_recall": 1.0,
+        "top_confused_pairs": [],
+        "per_class": [
+          {
+            "id": 0,
+            "sign_id": "null_act",
+            "thai": "ไม่มีท่า (พักมือ)",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7
+          },
+          {
+            "id": 1,
+            "sign_id": "กรุงเทพ_var_1",
+            "thai": "กรุงเทพฯ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 2,
+            "sign_id": "กลัว_var_1",
+            "thai": "กลัว",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 3,
+            "sign_id": "กิน_var_1",
+            "thai": "กิน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 4,
+            "sign_id": "ขนมปัง_var_1",
+            "thai": "ขนมปัง",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 5,
+            "sign_id": "ขอบคุณ_เปิดมือสองข้าง",
+            "thai": "ขอบคุณ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 6,
+            "sign_id": "ขอโทษ_อายุเท่ากันหรือน้อยกว่า",
+            "thai": "ขอโทษ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 7,
+            "sign_id": "ข้าว_var_1",
+            "thai": "ข้าว",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 8,
+            "sign_id": "คุณ_var_1",
+            "thai": "คุณ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 9,
+            "sign_id": "ง่วง_var_1",
+            "thai": "ง่วงนอน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          {
+            "id": 10,
+            "sign_id": "ฉัน_var_1",
+            "thai": "ฉัน (สุภาพ)",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 11,
+            "sign_id": "ฉัน_var_2",
+            "thai": "ฉัน (กันเอง)",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 12,
+            "sign_id": "ชอบ_var_1",
+            "thai": "ชอบ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 13,
+            "sign_id": "ชื่อ_var_1",
+            "thai": "ชื่อ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 14,
+            "sign_id": "ดี_var_1",
+            "thai": "ดี",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 15,
+            "sign_id": "ด้วยกัน_var_1",
+            "thai": "ด้วยกัน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 16,
+            "sign_id": "ตลาด_var_4",
+            "thai": "ตลาด",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 17,
+            "sign_id": "ถาม_ทำท่ามือถามไปยังผู้นั้น",
+            "thai": "ถาม",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 18,
+            "sign_id": "ทำงาน_var_2",
+            "thai": "ทำงาน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 19,
+            "sign_id": "ทำไม_var_1",
+            "thai": "ทำไม",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 20,
+            "sign_id": "ที่ไหน_var_1",
+            "thai": "ที่ไหน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 21,
+            "sign_id": "น้อง_var_1",
+            "thai": "น้อง",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 22,
+            "sign_id": "บ้าน_var_1",
+            "thai": "บ้าน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 23,
+            "sign_id": "พรุ่งนี้_var_1",
+            "thai": "พรุ่งนี้",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          {
+            "id": 24,
+            "sign_id": "พี่_var_1",
+            "thai": "พี่",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 25,
+            "sign_id": "ภาษามือ_var_1",
+            "thai": "ภาษามือ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          {
+            "id": 26,
+            "sign_id": "ยาย_var_1",
+            "thai": "ยาย",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          {
+            "id": 27,
+            "sign_id": "ร้อน_สองมือ",
+            "thai": "ร้อน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 28,
+            "sign_id": "วันนี้_var_1",
+            "thai": "วันนี้",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 29,
+            "sign_id": "วันหยุด_var_1",
+            "thai": "วันหยุด",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 30,
+            "sign_id": "สบายดี_var_1",
+            "thai": "สบายดี",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 31,
+            "sign_id": "สวัสดี_อายุเท่ากันหรือน้อยกว่า",
+            "thai": "สวัสดี",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 32,
+            "sign_id": "หูหนวก_var_2",
+            "thai": "หูหนวก",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 33,
+            "sign_id": "อยู่บ้าน_var_1",
+            "thai": "อยู่บ้าน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          {
+            "id": 34,
+            "sign_id": "อย่า_var_1",
+            "thai": "อย่า",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 35,
+            "sign_id": "อะไร_var_1",
+            "thai": "อะไร",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          {
+            "id": 36,
+            "sign_id": "เกิด_var_2",
+            "thai": "เกิด",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 37,
+            "sign_id": "เช้า_var_1",
+            "thai": "เช้า",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 38,
+            "sign_id": "เที่ยว_var_1",
+            "thai": "เที่ยว",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 39,
+            "sign_id": "เรียก_var_1",
+            "thai": "เรียก",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 40,
+            "sign_id": "เรียน_var_1",
+            "thai": "เรียน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 41,
+            "sign_id": "เหงา_var_1",
+            "thai": "เหงา",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 42,
+            "sign_id": "เหนื่อย_var_1",
+            "thai": "เหนื่อย",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 43,
+            "sign_id": "แต่งงาน_var_1",
+            "thai": "แต่งงาน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 44,
+            "sign_id": "แฟน_var_1",
+            "thai": "แฟน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 45,
+            "sign_id": "แมว_var_1",
+            "thai": "แมว",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 46,
+            "sign_id": "แม่_var_1",
+            "thai": "แม่",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 47,
+            "sign_id": "โกรธ_var_1",
+            "thai": "โกรธ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 48,
+            "sign_id": "โรงเรียน_var_1",
+            "thai": "โรงเรียน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 49,
+            "sign_id": "โสด_var_1",
+            "thai": "โสด",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 50,
+            "sign_id": "ไข่_var_2",
+            "thai": "ไข่",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 51,
+            "sign_id": "ไป_var_2",
+            "thai": "ไป",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          }
+        ]
+      },
+      "test_unseen_signer": {
+        "accuracy": 0.6124,
+        "top3_accuracy": 0.7971,
+        "non_null_accuracy": 0.6298,
+        "macro_f1": 0.5739,
+        "weighted_f1": 0.5727,
+        "macro_precision": 0.6149,
+        "macro_recall": 0.6132,
+        "null_recall": 0.2174,
+        "top_confused_pairs": [
+          {
+            "true": "กลัว",
+            "predicted": "กรุงเทพฯ",
+            "count": 10
+          },
+          {
+            "true": "น้อง",
+            "predicted": "ด้วยกัน",
+            "count": 10
+          },
+          {
+            "true": "ไม่มีท่า (พักมือ)",
+            "predicted": "เกิด",
+            "count": 9
+          },
+          {
+            "true": "แม่",
+            "predicted": "ง่วงนอน",
+            "count": 8
+          },
+          {
+            "true": "ที่ไหน",
+            "predicted": "อะไร",
+            "count": 8
+          },
+          {
+            "true": "ง่วงนอน",
+            "predicted": "พรุ่งนี้",
+            "count": 8
+          },
+          {
+            "true": "อะไร",
+            "predicted": "ที่ไหน",
+            "count": 8
+          },
+          {
+            "true": "เกิด",
+            "predicted": "ไม่มีท่า (พักมือ)",
+            "count": 8
+          },
+          {
+            "true": "ข้าว",
+            "predicted": "ด้วยกัน",
+            "count": 8
+          },
+          {
+            "true": "ขอโทษ",
+            "predicted": "ขนมปัง",
+            "count": 8
+          }
+        ],
+        "per_class": [
+          {
+            "id": 0,
+            "sign_id": "null_act",
+            "thai": "ไม่มีท่า (พักมือ)",
+            "precision": 0.1667,
+            "recall": 0.2174,
+            "f1": 0.1887,
+            "support": 23
+          },
+          {
+            "id": 1,
+            "sign_id": "กรุงเทพ_var_1",
+            "thai": "กรุงเทพฯ",
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6667,
+            "support": 10
+          },
+          {
+            "id": 2,
+            "sign_id": "กลัว_var_1",
+            "thai": "กลัว",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 3,
+            "sign_id": "กิน_var_1",
+            "thai": "กิน",
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667,
+            "support": 10
+          },
+          {
+            "id": 4,
+            "sign_id": "ขนมปัง_var_1",
+            "thai": "ขนมปัง",
+            "precision": 0.3448,
+            "recall": 1.0,
+            "f1": 0.5128,
+            "support": 10
+          },
+          {
+            "id": 5,
+            "sign_id": "ขอบคุณ_เปิดมือสองข้าง",
+            "thai": "ขอบคุณ",
+            "precision": 0.9091,
+            "recall": 1.0,
+            "f1": 0.9524,
+            "support": 10
+          },
+          {
+            "id": 6,
+            "sign_id": "ขอโทษ_อายุเท่ากันหรือน้อยกว่า",
+            "thai": "ขอโทษ",
+            "precision": 0.5,
+            "recall": 0.2,
+            "f1": 0.2857,
+            "support": 10
+          },
+          {
+            "id": 7,
+            "sign_id": "ข้าว_var_1",
+            "thai": "ข้าว",
+            "precision": 0.3333,
+            "recall": 0.1,
+            "f1": 0.1538,
+            "support": 10
+          },
+          {
+            "id": 8,
+            "sign_id": "คุณ_var_1",
+            "thai": "คุณ",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 9,
+            "sign_id": "ง่วง_var_1",
+            "thai": "ง่วงนอน",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 10,
+            "sign_id": "ฉัน_var_1",
+            "thai": "ฉัน (สุภาพ)",
+            "precision": 0.5882,
+            "recall": 1.0,
+            "f1": 0.7407,
+            "support": 10
+          },
+          {
+            "id": 11,
+            "sign_id": "ฉัน_var_2",
+            "thai": "ฉัน (กันเอง)",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 12,
+            "sign_id": "ชอบ_var_1",
+            "thai": "ชอบ",
+            "precision": 0.7692,
+            "recall": 1.0,
+            "f1": 0.8696,
+            "support": 10
+          },
+          {
+            "id": 13,
+            "sign_id": "ชื่อ_var_1",
+            "thai": "ชื่อ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 14,
+            "sign_id": "ดี_var_1",
+            "thai": "ดี",
+            "precision": 0.8333,
+            "recall": 1.0,
+            "f1": 0.9091,
+            "support": 10
+          },
+          {
+            "id": 15,
+            "sign_id": "ด้วยกัน_var_1",
+            "thai": "ด้วยกัน",
+            "precision": 0.4,
+            "recall": 1.0,
+            "f1": 0.5714,
+            "support": 12
+          },
+          {
+            "id": 16,
+            "sign_id": "ตลาด_var_4",
+            "thai": "ตลาด",
+            "precision": 1.0,
+            "recall": 0.8333,
+            "f1": 0.9091,
+            "support": 12
+          },
+          {
+            "id": 17,
+            "sign_id": "ถาม_ทำท่ามือถามไปยังผู้นั้น",
+            "thai": "ถาม",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 18,
+            "sign_id": "ทำงาน_var_2",
+            "thai": "ทำงาน",
+            "precision": 0.9091,
+            "recall": 1.0,
+            "f1": 0.9524,
+            "support": 10
+          },
+          {
+            "id": 19,
+            "sign_id": "ทำไม_var_1",
+            "thai": "ทำไม",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 20,
+            "sign_id": "ที่ไหน_var_1",
+            "thai": "ที่ไหน",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 21,
+            "sign_id": "น้อง_var_1",
+            "thai": "น้อง",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 22,
+            "sign_id": "บ้าน_var_1",
+            "thai": "บ้าน",
+            "precision": 0.2667,
+            "recall": 0.4,
+            "f1": 0.32,
+            "support": 10
+          },
+          {
+            "id": 23,
+            "sign_id": "พรุ่งนี้_var_1",
+            "thai": "พรุ่งนี้",
+            "precision": 0.2,
+            "recall": 0.5,
+            "f1": 0.2857,
+            "support": 10
+          },
+          {
+            "id": 24,
+            "sign_id": "พี่_var_1",
+            "thai": "พี่",
+            "precision": 0.7692,
+            "recall": 1.0,
+            "f1": 0.8696,
+            "support": 10
+          },
+          {
+            "id": 25,
+            "sign_id": "ภาษามือ_var_1",
+            "thai": "ภาษามือ",
+            "precision": 0.7143,
+            "recall": 0.8333,
+            "f1": 0.7692,
+            "support": 12
+          },
+          {
+            "id": 26,
+            "sign_id": "ยาย_var_1",
+            "thai": "ยาย",
+            "precision": 1.0,
+            "recall": 0.1,
+            "f1": 0.1818,
+            "support": 10
+          },
+          {
+            "id": 27,
+            "sign_id": "ร้อน_สองมือ",
+            "thai": "ร้อน",
+            "precision": 0.3636,
+            "recall": 0.4,
+            "f1": 0.381,
+            "support": 10
+          },
+          {
+            "id": 28,
+            "sign_id": "วันนี้_var_1",
+            "thai": "วันนี้",
+            "precision": 0.5,
+            "recall": 0.2,
+            "f1": 0.2857,
+            "support": 10
+          },
+          {
+            "id": 29,
+            "sign_id": "วันหยุด_var_1",
+            "thai": "วันหยุด",
+            "precision": 0.9286,
+            "recall": 1.0,
+            "f1": 0.963,
+            "support": 13
+          },
+          {
+            "id": 30,
+            "sign_id": "สบายดี_var_1",
+            "thai": "สบายดี",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 31,
+            "sign_id": "สวัสดี_อายุเท่ากันหรือน้อยกว่า",
+            "thai": "สวัสดี",
+            "precision": 1.0,
+            "recall": 0.2,
+            "f1": 0.3333,
+            "support": 10
+          },
+          {
+            "id": 32,
+            "sign_id": "หูหนวก_var_2",
+            "thai": "หูหนวก",
+            "precision": 1.0,
+            "recall": 0.6,
+            "f1": 0.75,
+            "support": 10
+          },
+          {
+            "id": 33,
+            "sign_id": "อยู่บ้าน_var_1",
+            "thai": "อยู่บ้าน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 34,
+            "sign_id": "อย่า_var_1",
+            "thai": "อย่า",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 35,
+            "sign_id": "อะไร_var_1",
+            "thai": "อะไร",
+            "precision": 0.1667,
+            "recall": 0.2,
+            "f1": 0.1818,
+            "support": 10
+          },
+          {
+            "id": 36,
+            "sign_id": "เกิด_var_2",
+            "thai": "เกิด",
+            "precision": 0.1,
+            "recall": 0.1,
+            "f1": 0.1,
+            "support": 10
+          },
+          {
+            "id": 37,
+            "sign_id": "เช้า_var_1",
+            "thai": "เช้า",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 38,
+            "sign_id": "เที่ยว_var_1",
+            "thai": "เที่ยว",
+            "precision": 0.6667,
+            "recall": 1.0,
+            "f1": 0.8,
+            "support": 10
+          },
+          {
+            "id": 39,
+            "sign_id": "เรียก_var_1",
+            "thai": "เรียก",
+            "precision": 0.8333,
+            "recall": 0.5,
+            "f1": 0.625,
+            "support": 10
+          },
+          {
+            "id": 40,
+            "sign_id": "เรียน_var_1",
+            "thai": "เรียน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 13
+          },
+          {
+            "id": 41,
+            "sign_id": "เหงา_var_1",
+            "thai": "เหงา",
+            "precision": 0.7143,
+            "recall": 1.0,
+            "f1": 0.8333,
+            "support": 10
+          },
+          {
+            "id": 42,
+            "sign_id": "เหนื่อย_var_1",
+            "thai": "เหนื่อย",
+            "precision": 0.5,
+            "recall": 0.1,
+            "f1": 0.1667,
+            "support": 10
+          },
+          {
+            "id": 43,
+            "sign_id": "แต่งงาน_var_1",
+            "thai": "แต่งงาน",
+            "precision": 0.7778,
+            "recall": 0.7,
+            "f1": 0.7368,
+            "support": 10
+          },
+          {
+            "id": 44,
+            "sign_id": "แฟน_var_1",
+            "thai": "แฟน",
+            "precision": 0.4286,
+            "recall": 0.9,
+            "f1": 0.5806,
+            "support": 10
+          },
+          {
+            "id": 45,
+            "sign_id": "แมว_var_1",
+            "thai": "แมว",
+            "precision": 0.9091,
+            "recall": 1.0,
+            "f1": 0.9524,
+            "support": 10
+          },
+          {
+            "id": 46,
+            "sign_id": "แม่_var_1",
+            "thai": "แม่",
+            "precision": 0.4,
+            "recall": 0.2,
+            "f1": 0.2667,
+            "support": 10
+          },
+          {
+            "id": 47,
+            "sign_id": "โกรธ_var_1",
+            "thai": "โกรธ",
+            "precision": 0.9091,
+            "recall": 1.0,
+            "f1": 0.9524,
+            "support": 10
+          },
+          {
+            "id": 48,
+            "sign_id": "โรงเรียน_var_1",
+            "thai": "โรงเรียน",
+            "precision": 1.0,
+            "recall": 0.3,
+            "f1": 0.4615,
+            "support": 10
+          },
+          {
+            "id": 49,
+            "sign_id": "โสด_var_1",
+            "thai": "โสด",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 50,
+            "sign_id": "ไข่_var_2",
+            "thai": "ไข่",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          },
+          {
+            "id": 51,
+            "sign_id": "ไป_var_2",
+            "thai": "ไป",
+            "precision": 0.5714,
+            "recall": 0.8,
+            "f1": 0.6667,
+            "support": 10
+          }
+        ]
+      }
+    },
+    {
+      "name": "cnn_bilstm",
+      "params": 1457204,
+      "train_seconds": 176.9,
+      "best_epoch": 6,
+      "checkpoint": "C:\\Projects\\Sing\\ml\\artifacts\\best_cnn_bilstm.pt",
+      "val": {
+        "accuracy": 1.0,
+        "top3_accuracy": 1.0,
+        "non_null_accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "null_recall": 1.0,
+        "top_confused_pairs": [],
+        "per_class": [
+          {
+            "id": 0,
+            "sign_id": "null_act",
+            "thai": "ไม่มีท่า (พักมือ)",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7
+          },
+          {
+            "id": 1,
+            "sign_id": "กรุงเทพ_var_1",
+            "thai": "กรุงเทพฯ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 2,
+            "sign_id": "กลัว_var_1",
+            "thai": "กลัว",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 3,
+            "sign_id": "กิน_var_1",
+            "thai": "กิน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 4,
+            "sign_id": "ขนมปัง_var_1",
+            "thai": "ขนมปัง",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 5,
+            "sign_id": "ขอบคุณ_เปิดมือสองข้าง",
+            "thai": "ขอบคุณ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 6,
+            "sign_id": "ขอโทษ_อายุเท่ากันหรือน้อยกว่า",
+            "thai": "ขอโทษ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 7,
+            "sign_id": "ข้าว_var_1",
+            "thai": "ข้าว",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 8,
+            "sign_id": "คุณ_var_1",
+            "thai": "คุณ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 9,
+            "sign_id": "ง่วง_var_1",
+            "thai": "ง่วงนอน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          {
+            "id": 10,
+            "sign_id": "ฉัน_var_1",
+            "thai": "ฉัน (สุภาพ)",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 11,
+            "sign_id": "ฉัน_var_2",
+            "thai": "ฉัน (กันเอง)",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 12,
+            "sign_id": "ชอบ_var_1",
+            "thai": "ชอบ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 13,
+            "sign_id": "ชื่อ_var_1",
+            "thai": "ชื่อ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 14,
+            "sign_id": "ดี_var_1",
+            "thai": "ดี",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 15,
+            "sign_id": "ด้วยกัน_var_1",
+            "thai": "ด้วยกัน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 16,
+            "sign_id": "ตลาด_var_4",
+            "thai": "ตลาด",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 17,
+            "sign_id": "ถาม_ทำท่ามือถามไปยังผู้นั้น",
+            "thai": "ถาม",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 18,
+            "sign_id": "ทำงาน_var_2",
+            "thai": "ทำงาน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 19,
+            "sign_id": "ทำไม_var_1",
+            "thai": "ทำไม",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 20,
+            "sign_id": "ที่ไหน_var_1",
+            "thai": "ที่ไหน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 21,
+            "sign_id": "น้อง_var_1",
+            "thai": "น้อง",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 22,
+            "sign_id": "บ้าน_var_1",
+            "thai": "บ้าน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 23,
+            "sign_id": "พรุ่งนี้_var_1",
+            "thai": "พรุ่งนี้",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          {
+            "id": 24,
+            "sign_id": "พี่_var_1",
+            "thai": "พี่",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 25,
+            "sign_id": "ภาษามือ_var_1",
+            "thai": "ภาษามือ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          {
+            "id": 26,
+            "sign_id": "ยาย_var_1",
+            "thai": "ยาย",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          {
+            "id": 27,
+            "sign_id": "ร้อน_สองมือ",
+            "thai": "ร้อน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 28,
+            "sign_id": "วันนี้_var_1",
+            "thai": "วันนี้",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 29,
+            "sign_id": "วันหยุด_var_1",
+            "thai": "วันหยุด",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 30,
+            "sign_id": "สบายดี_var_1",
+            "thai": "สบายดี",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 31,
+            "sign_id": "สวัสดี_อายุเท่ากันหรือน้อยกว่า",
+            "thai": "สวัสดี",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 32,
+            "sign_id": "หูหนวก_var_2",
+            "thai": "หูหนวก",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 33,
+            "sign_id": "อยู่บ้าน_var_1",
+            "thai": "อยู่บ้าน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          {
+            "id": 34,
+            "sign_id": "อย่า_var_1",
+            "thai": "อย่า",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 35,
+            "sign_id": "อะไร_var_1",
+            "thai": "อะไร",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          {
+            "id": 36,
+            "sign_id": "เกิด_var_2",
+            "thai": "เกิด",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 37,
+            "sign_id": "เช้า_var_1",
+            "thai": "เช้า",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 38,
+            "sign_id": "เที่ยว_var_1",
+            "thai": "เที่ยว",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 39,
+            "sign_id": "เรียก_var_1",
+            "thai": "เรียก",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 40,
+            "sign_id": "เรียน_var_1",
+            "thai": "เรียน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 41,
+            "sign_id": "เหงา_var_1",
+            "thai": "เหงา",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 42,
+            "sign_id": "เหนื่อย_var_1",
+            "thai": "เหนื่อย",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 43,
+            "sign_id": "แต่งงาน_var_1",
+            "thai": "แต่งงาน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 44,
+            "sign_id": "แฟน_var_1",
+            "thai": "แฟน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 45,
+            "sign_id": "แมว_var_1",
+            "thai": "แมว",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 46,
+            "sign_id": "แม่_var_1",
+            "thai": "แม่",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 47,
+            "sign_id": "โกรธ_var_1",
+            "thai": "โกรธ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 48,
+            "sign_id": "โรงเรียน_var_1",
+            "thai": "โรงเรียน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 49,
+            "sign_id": "โสด_var_1",
+            "thai": "โสด",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 50,
+            "sign_id": "ไข่_var_2",
+            "thai": "ไข่",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 51,
+            "sign_id": "ไป_var_2",
+            "thai": "ไป",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          }
+        ]
+      },
+      "test_unseen_signer": {
+        "accuracy": 0.6271,
+        "top3_accuracy": 0.7971,
+        "non_null_accuracy": 0.645,
+        "macro_f1": 0.5851,
+        "weighted_f1": 0.5832,
+        "macro_precision": 0.6063,
+        "macro_recall": 0.6311,
+        "null_recall": 0.2174,
+        "top_confused_pairs": [
+          {
+            "true": "ยาย",
+            "predicted": "แม่",
+            "count": 10
+          },
+          {
+            "true": "อะไร",
+            "predicted": "ที่ไหน",
+            "count": 10
+          },
+          {
+            "true": "กลัว",
+            "predicted": "เหนื่อย",
+            "count": 10
+          },
+          {
+            "true": "เรียก",
+            "predicted": "แม่",
+            "count": 9
+          },
+          {
+            "true": "เกิด",
+            "predicted": "ไม่มีท่า (พักมือ)",
+            "count": 9
+          },
+          {
+            "true": "วันนี้",
+            "predicted": "เช้า",
+            "count": 8
+          },
+          {
+            "true": "แต่งงาน",
+            "predicted": "ขอโทษ",
+            "count": 8
+          },
+          {
+            "true": "น้อง",
+            "predicted": "อะไร",
+            "count": 8
+          },
+          {
+            "true": "ที่ไหน",
+            "predicted": "อะไร",
+            "count": 7
+          },
+          {
+            "true": "ภาษามือ",
+            "predicted": "ชื่อ",
+            "count": 6
+          }
+        ],
+        "per_class": [
+          {
+            "id": 0,
+            "sign_id": "null_act",
+            "thai": "ไม่มีท่า (พักมือ)",
+            "precision": 0.2941,
+            "recall": 0.2174,
+            "f1": 0.25,
+            "support": 23
+          },
+          {
+            "id": 1,
+            "sign_id": "กรุงเทพ_var_1",
+            "thai": "กรุงเทพฯ",
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.9474,
+            "support": 10
+          },
+          {
+            "id": 2,
+            "sign_id": "กลัว_var_1",
+            "thai": "กลัว",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 3,
+            "sign_id": "กิน_var_1",
+            "thai": "กิน",
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.9474,
+            "support": 10
+          },
+          {
+            "id": 4,
+            "sign_id": "ขนมปัง_var_1",
+            "thai": "ขนมปัง",
+            "precision": 0.875,
+            "recall": 0.7,
+            "f1": 0.7778,
+            "support": 10
+          },
+          {
+            "id": 5,
+            "sign_id": "ขอบคุณ_เปิดมือสองข้าง",
+            "thai": "ขอบคุณ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 6,
+            "sign_id": "ขอโทษ_อายุเท่ากันหรือน้อยกว่า",
+            "thai": "ขอโทษ",
+            "precision": 0.4167,
+            "recall": 1.0,
+            "f1": 0.5882,
+            "support": 10
+          },
+          {
+            "id": 7,
+            "sign_id": "ข้าว_var_1",
+            "thai": "ข้าว",
+            "precision": 0.4286,
+            "recall": 0.6,
+            "f1": 0.5,
+            "support": 10
+          },
+          {
+            "id": 8,
+            "sign_id": "คุณ_var_1",
+            "thai": "คุณ",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 9,
+            "sign_id": "ง่วง_var_1",
+            "thai": "ง่วงนอน",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 10,
+            "sign_id": "ฉัน_var_1",
+            "thai": "ฉัน (สุภาพ)",
+            "precision": 0.5833,
+            "recall": 0.7,
+            "f1": 0.6364,
+            "support": 10
+          },
+          {
+            "id": 11,
+            "sign_id": "ฉัน_var_2",
+            "thai": "ฉัน (กันเอง)",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 12,
+            "sign_id": "ชอบ_var_1",
+            "thai": "ชอบ",
+            "precision": 0.4444,
+            "recall": 0.4,
+            "f1": 0.4211,
+            "support": 10
+          },
+          {
+            "id": 13,
+            "sign_id": "ชื่อ_var_1",
+            "thai": "ชื่อ",
+            "precision": 0.4762,
+            "recall": 1.0,
+            "f1": 0.6452,
+            "support": 10
+          },
+          {
+            "id": 14,
+            "sign_id": "ดี_var_1",
+            "thai": "ดี",
+            "precision": 0.8333,
+            "recall": 1.0,
+            "f1": 0.9091,
+            "support": 10
+          },
+          {
+            "id": 15,
+            "sign_id": "ด้วยกัน_var_1",
+            "thai": "ด้วยกัน",
+            "precision": 0.8,
+            "recall": 1.0,
+            "f1": 0.8889,
+            "support": 12
+          },
+          {
+            "id": 16,
+            "sign_id": "ตลาด_var_4",
+            "thai": "ตลาด",
+            "precision": 0.9231,
+            "recall": 1.0,
+            "f1": 0.96,
+            "support": 12
+          },
+          {
+            "id": 17,
+            "sign_id": "ถาม_ทำท่ามือถามไปยังผู้นั้น",
+            "thai": "ถาม",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 18,
+            "sign_id": "ทำงาน_var_2",
+            "thai": "ทำงาน",
+            "precision": 0.8333,
+            "recall": 0.5,
+            "f1": 0.625,
+            "support": 10
+          },
+          {
+            "id": 19,
+            "sign_id": "ทำไม_var_1",
+            "thai": "ทำไม",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 20,
+            "sign_id": "ที่ไหน_var_1",
+            "thai": "ที่ไหน",
+            "precision": 0.0714,
+            "recall": 0.1,
+            "f1": 0.0833,
+            "support": 10
+          },
+          {
+            "id": 21,
+            "sign_id": "น้อง_var_1",
+            "thai": "น้อง",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 22,
+            "sign_id": "บ้าน_var_1",
+            "thai": "บ้าน",
+            "precision": 0.7143,
+            "recall": 1.0,
+            "f1": 0.8333,
+            "support": 10
+          },
+          {
+            "id": 23,
+            "sign_id": "พรุ่งนี้_var_1",
+            "thai": "พรุ่งนี้",
+            "precision": 0.6923,
+            "recall": 0.9,
+            "f1": 0.7826,
+            "support": 10
+          },
+          {
+            "id": 24,
+            "sign_id": "พี่_var_1",
+            "thai": "พี่",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 25,
+            "sign_id": "ภาษามือ_var_1",
+            "thai": "ภาษามือ",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 12
+          },
+          {
+            "id": 26,
+            "sign_id": "ยาย_var_1",
+            "thai": "ยาย",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 27,
+            "sign_id": "ร้อน_สองมือ",
+            "thai": "ร้อน",
+            "precision": 0.625,
+            "recall": 0.5,
+            "f1": 0.5556,
+            "support": 10
+          },
+          {
+            "id": 28,
+            "sign_id": "วันนี้_var_1",
+            "thai": "วันนี้",
+            "precision": 0.2857,
+            "recall": 0.2,
+            "f1": 0.2353,
+            "support": 10
+          },
+          {
+            "id": 29,
+            "sign_id": "วันหยุด_var_1",
+            "thai": "วันหยุด",
+            "precision": 0.8667,
+            "recall": 1.0,
+            "f1": 0.9286,
+            "support": 13
+          },
+          {
+            "id": 30,
+            "sign_id": "สบายดี_var_1",
+            "thai": "สบายดี",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 31,
+            "sign_id": "สวัสดี_อายุเท่ากันหรือน้อยกว่า",
+            "thai": "สวัสดี",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 32,
+            "sign_id": "หูหนวก_var_2",
+            "thai": "หูหนวก",
+            "precision": 0.9091,
+            "recall": 1.0,
+            "f1": 0.9524,
+            "support": 10
+          },
+          {
+            "id": 33,
+            "sign_id": "อยู่บ้าน_var_1",
+            "thai": "อยู่บ้าน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 34,
+            "sign_id": "อย่า_var_1",
+            "thai": "อย่า",
+            "precision": 1.0,
+            "recall": 0.7,
+            "f1": 0.8235,
+            "support": 10
+          },
+          {
+            "id": 35,
+            "sign_id": "อะไร_var_1",
+            "thai": "อะไร",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 36,
+            "sign_id": "เกิด_var_2",
+            "thai": "เกิด",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 37,
+            "sign_id": "เช้า_var_1",
+            "thai": "เช้า",
+            "precision": 0.4762,
+            "recall": 1.0,
+            "f1": 0.6452,
+            "support": 10
+          },
+          {
+            "id": 38,
+            "sign_id": "เที่ยว_var_1",
+            "thai": "เที่ยว",
+            "precision": 1.0,
+            "recall": 0.8,
+            "f1": 0.8889,
+            "support": 10
+          },
+          {
+            "id": 39,
+            "sign_id": "เรียก_var_1",
+            "thai": "เรียก",
+            "precision": 1.0,
+            "recall": 0.1,
+            "f1": 0.1818,
+            "support": 10
+          },
+          {
+            "id": 40,
+            "sign_id": "เรียน_var_1",
+            "thai": "เรียน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 13
+          },
+          {
+            "id": 41,
+            "sign_id": "เหงา_var_1",
+            "thai": "เหงา",
+            "precision": 0.9091,
+            "recall": 1.0,
+            "f1": 0.9524,
+            "support": 10
+          },
+          {
+            "id": 42,
+            "sign_id": "เหนื่อย_var_1",
+            "thai": "เหนื่อย",
+            "precision": 0.375,
+            "recall": 0.9,
+            "f1": 0.5294,
+            "support": 10
+          },
+          {
+            "id": 43,
+            "sign_id": "แต่งงาน_var_1",
+            "thai": "แต่งงาน",
+            "precision": 1.0,
+            "recall": 0.1,
+            "f1": 0.1818,
+            "support": 10
+          },
+          {
+            "id": 44,
+            "sign_id": "แฟน_var_1",
+            "thai": "แฟน",
+            "precision": 0.5625,
+            "recall": 0.9,
+            "f1": 0.6923,
+            "support": 10
+          },
+          {
+            "id": 45,
+            "sign_id": "แมว_var_1",
+            "thai": "แมว",
+            "precision": 0.9091,
+            "recall": 1.0,
+            "f1": 0.9524,
+            "support": 10
+          },
+          {
+            "id": 46,
+            "sign_id": "แม่_var_1",
+            "thai": "แม่",
+            "precision": 0.225,
+            "recall": 0.9,
+            "f1": 0.36,
+            "support": 10
+          },
+          {
+            "id": 47,
+            "sign_id": "โกรธ_var_1",
+            "thai": "โกรธ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 48,
+            "sign_id": "โรงเรียน_var_1",
+            "thai": "โรงเรียน",
+            "precision": 0.5,
+            "recall": 0.1,
+            "f1": 0.1667,
+            "support": 10
+          },
+          {
+            "id": 49,
+            "sign_id": "โสด_var_1",
+            "thai": "โสด",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 50,
+            "sign_id": "ไข่_var_2",
+            "thai": "ไข่",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          },
+          {
+            "id": 51,
+            "sign_id": "ไป_var_2",
+            "thai": "ไป",
+            "precision": 0.5,
+            "recall": 0.7,
+            "f1": 0.5833,
+            "support": 10
+          }
+        ]
+      }
+    },
+    {
+      "name": "temporal_transformer",
+      "params": 935572,
+      "train_seconds": 117.2,
+      "best_epoch": 6,
+      "checkpoint": "C:\\Projects\\Sing\\ml\\artifacts\\best_temporal_transformer.pt",
+      "val": {
+        "accuracy": 1.0,
+        "top3_accuracy": 1.0,
+        "non_null_accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "null_recall": 1.0,
+        "top_confused_pairs": [],
+        "per_class": [
+          {
+            "id": 0,
+            "sign_id": "null_act",
+            "thai": "ไม่มีท่า (พักมือ)",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7
+          },
+          {
+            "id": 1,
+            "sign_id": "กรุงเทพ_var_1",
+            "thai": "กรุงเทพฯ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 2,
+            "sign_id": "กลัว_var_1",
+            "thai": "กลัว",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 3,
+            "sign_id": "กิน_var_1",
+            "thai": "กิน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 4,
+            "sign_id": "ขนมปัง_var_1",
+            "thai": "ขนมปัง",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 5,
+            "sign_id": "ขอบคุณ_เปิดมือสองข้าง",
+            "thai": "ขอบคุณ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 6,
+            "sign_id": "ขอโทษ_อายุเท่ากันหรือน้อยกว่า",
+            "thai": "ขอโทษ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 7,
+            "sign_id": "ข้าว_var_1",
+            "thai": "ข้าว",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 8,
+            "sign_id": "คุณ_var_1",
+            "thai": "คุณ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 9,
+            "sign_id": "ง่วง_var_1",
+            "thai": "ง่วงนอน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          {
+            "id": 10,
+            "sign_id": "ฉัน_var_1",
+            "thai": "ฉัน (สุภาพ)",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 11,
+            "sign_id": "ฉัน_var_2",
+            "thai": "ฉัน (กันเอง)",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 12,
+            "sign_id": "ชอบ_var_1",
+            "thai": "ชอบ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 13,
+            "sign_id": "ชื่อ_var_1",
+            "thai": "ชื่อ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 14,
+            "sign_id": "ดี_var_1",
+            "thai": "ดี",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 15,
+            "sign_id": "ด้วยกัน_var_1",
+            "thai": "ด้วยกัน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 16,
+            "sign_id": "ตลาด_var_4",
+            "thai": "ตลาด",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 17,
+            "sign_id": "ถาม_ทำท่ามือถามไปยังผู้นั้น",
+            "thai": "ถาม",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 18,
+            "sign_id": "ทำงาน_var_2",
+            "thai": "ทำงาน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 19,
+            "sign_id": "ทำไม_var_1",
+            "thai": "ทำไม",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 20,
+            "sign_id": "ที่ไหน_var_1",
+            "thai": "ที่ไหน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 21,
+            "sign_id": "น้อง_var_1",
+            "thai": "น้อง",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 22,
+            "sign_id": "บ้าน_var_1",
+            "thai": "บ้าน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 23,
+            "sign_id": "พรุ่งนี้_var_1",
+            "thai": "พรุ่งนี้",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          {
+            "id": 24,
+            "sign_id": "พี่_var_1",
+            "thai": "พี่",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 25,
+            "sign_id": "ภาษามือ_var_1",
+            "thai": "ภาษามือ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          {
+            "id": 26,
+            "sign_id": "ยาย_var_1",
+            "thai": "ยาย",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          {
+            "id": 27,
+            "sign_id": "ร้อน_สองมือ",
+            "thai": "ร้อน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 28,
+            "sign_id": "วันนี้_var_1",
+            "thai": "วันนี้",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 29,
+            "sign_id": "วันหยุด_var_1",
+            "thai": "วันหยุด",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 30,
+            "sign_id": "สบายดี_var_1",
+            "thai": "สบายดี",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 31,
+            "sign_id": "สวัสดี_อายุเท่ากันหรือน้อยกว่า",
+            "thai": "สวัสดี",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 32,
+            "sign_id": "หูหนวก_var_2",
+            "thai": "หูหนวก",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 33,
+            "sign_id": "อยู่บ้าน_var_1",
+            "thai": "อยู่บ้าน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          {
+            "id": 34,
+            "sign_id": "อย่า_var_1",
+            "thai": "อย่า",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 35,
+            "sign_id": "อะไร_var_1",
+            "thai": "อะไร",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          {
+            "id": 36,
+            "sign_id": "เกิด_var_2",
+            "thai": "เกิด",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 37,
+            "sign_id": "เช้า_var_1",
+            "thai": "เช้า",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 38,
+            "sign_id": "เที่ยว_var_1",
+            "thai": "เที่ยว",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 39,
+            "sign_id": "เรียก_var_1",
+            "thai": "เรียก",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 40,
+            "sign_id": "เรียน_var_1",
+            "thai": "เรียน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 41,
+            "sign_id": "เหงา_var_1",
+            "thai": "เหงา",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 42,
+            "sign_id": "เหนื่อย_var_1",
+            "thai": "เหนื่อย",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 43,
+            "sign_id": "แต่งงาน_var_1",
+            "thai": "แต่งงาน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 44,
+            "sign_id": "แฟน_var_1",
+            "thai": "แฟน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 45,
+            "sign_id": "แมว_var_1",
+            "thai": "แมว",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 46,
+            "sign_id": "แม่_var_1",
+            "thai": "แม่",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 47,
+            "sign_id": "โกรธ_var_1",
+            "thai": "โกรธ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 48,
+            "sign_id": "โรงเรียน_var_1",
+            "thai": "โรงเรียน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 49,
+            "sign_id": "โสด_var_1",
+            "thai": "โสด",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 50,
+            "sign_id": "ไข่_var_2",
+            "thai": "ไข่",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          {
+            "id": 51,
+            "sign_id": "ไป_var_2",
+            "thai": "ไป",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          }
+        ]
+      },
+      "test_unseen_signer": {
+        "accuracy": 0.66,
+        "top3_accuracy": 0.8592,
+        "non_null_accuracy": 0.6794,
+        "macro_f1": 0.6221,
+        "weighted_f1": 0.6222,
+        "macro_precision": 0.6676,
+        "macro_recall": 0.6622,
+        "null_recall": 0.2174,
+        "top_confused_pairs": [
+          {
+            "true": "กลัว",
+            "predicted": "เหนื่อย",
+            "count": 10
+          },
+          {
+            "true": "ชอบ",
+            "predicted": "ฉัน (กันเอง)",
+            "count": 10
+          },
+          {
+            "true": "โสด",
+            "predicted": "ที่ไหน",
+            "count": 9
+          },
+          {
+            "true": "เกิด",
+            "predicted": "ร้อน",
+            "count": 9
+          },
+          {
+            "true": "น้อง",
+            "predicted": "ไป",
+            "count": 8
+          },
+          {
+            "true": "พรุ่งนี้",
+            "predicted": "ไม่มีท่า (พักมือ)",
+            "count": 8
+          },
+          {
+            "true": "อะไร",
+            "predicted": "ที่ไหน",
+            "count": 8
+          },
+          {
+            "true": "อย่า",
+            "predicted": "ไป",
+            "count": 8
+          },
+          {
+            "true": "ทำไม",
+            "predicted": "เที่ยว",
+            "count": 8
+          },
+          {
+            "true": "ง่วงนอน",
+            "predicted": "บ้าน",
+            "count": 7
+          }
+        ],
+        "per_class": [
+          {
+            "id": 0,
+            "sign_id": "null_act",
+            "thai": "ไม่มีท่า (พักมือ)",
+            "precision": 0.2941,
+            "recall": 0.2174,
+            "f1": 0.25,
+            "support": 23
+          },
+          {
+            "id": 1,
+            "sign_id": "กรุงเทพ_var_1",
+            "thai": "กรุงเทพฯ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 2,
+            "sign_id": "กลัว_var_1",
+            "thai": "กลัว",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 3,
+            "sign_id": "กิน_var_1",
+            "thai": "กิน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 4,
+            "sign_id": "ขนมปัง_var_1",
+            "thai": "ขนมปัง",
+            "precision": 0.8333,
+            "recall": 1.0,
+            "f1": 0.9091,
+            "support": 10
+          },
+          {
+            "id": 5,
+            "sign_id": "ขอบคุณ_เปิดมือสองข้าง",
+            "thai": "ขอบคุณ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 6,
+            "sign_id": "ขอโทษ_อายุเท่ากันหรือน้อยกว่า",
+            "thai": "ขอโทษ",
+            "precision": 0.4762,
+            "recall": 1.0,
+            "f1": 0.6452,
+            "support": 10
+          },
+          {
+            "id": 7,
+            "sign_id": "ข้าว_var_1",
+            "thai": "ข้าว",
+            "precision": 1.0,
+            "recall": 0.6,
+            "f1": 0.75,
+            "support": 10
+          },
+          {
+            "id": 8,
+            "sign_id": "คุณ_var_1",
+            "thai": "คุณ",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 9,
+            "sign_id": "ง่วง_var_1",
+            "thai": "ง่วงนอน",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 10,
+            "sign_id": "ฉัน_var_1",
+            "thai": "ฉัน (สุภาพ)",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 11,
+            "sign_id": "ฉัน_var_2",
+            "thai": "ฉัน (กันเอง)",
+            "precision": 0.45,
+            "recall": 0.9,
+            "f1": 0.6,
+            "support": 10
+          },
+          {
+            "id": 12,
+            "sign_id": "ชอบ_var_1",
+            "thai": "ชอบ",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 13,
+            "sign_id": "ชื่อ_var_1",
+            "thai": "ชื่อ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 14,
+            "sign_id": "ดี_var_1",
+            "thai": "ดี",
+            "precision": 0.9091,
+            "recall": 1.0,
+            "f1": 0.9524,
+            "support": 10
+          },
+          {
+            "id": 15,
+            "sign_id": "ด้วยกัน_var_1",
+            "thai": "ด้วยกัน",
+            "precision": 0.8,
+            "recall": 1.0,
+            "f1": 0.8889,
+            "support": 12
+          },
+          {
+            "id": 16,
+            "sign_id": "ตลาด_var_4",
+            "thai": "ตลาด",
+            "precision": 1.0,
+            "recall": 0.9167,
+            "f1": 0.9565,
+            "support": 12
+          },
+          {
+            "id": 17,
+            "sign_id": "ถาม_ทำท่ามือถามไปยังผู้นั้น",
+            "thai": "ถาม",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 18,
+            "sign_id": "ทำงาน_var_2",
+            "thai": "ทำงาน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 19,
+            "sign_id": "ทำไม_var_1",
+            "thai": "ทำไม",
+            "precision": 1.0,
+            "recall": 0.2,
+            "f1": 0.3333,
+            "support": 10
+          },
+          {
+            "id": 20,
+            "sign_id": "ที่ไหน_var_1",
+            "thai": "ที่ไหน",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 21,
+            "sign_id": "น้อง_var_1",
+            "thai": "น้อง",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 22,
+            "sign_id": "บ้าน_var_1",
+            "thai": "บ้าน",
+            "precision": 0.5882,
+            "recall": 1.0,
+            "f1": 0.7407,
+            "support": 10
+          },
+          {
+            "id": 23,
+            "sign_id": "พรุ่งนี้_var_1",
+            "thai": "พรุ่งนี้",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 24,
+            "sign_id": "พี่_var_1",
+            "thai": "พี่",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 25,
+            "sign_id": "ภาษามือ_var_1",
+            "thai": "ภาษามือ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          },
+          {
+            "id": 26,
+            "sign_id": "ยาย_var_1",
+            "thai": "ยาย",
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667,
+            "support": 10
+          },
+          {
+            "id": 27,
+            "sign_id": "ร้อน_สองมือ",
+            "thai": "ร้อน",
+            "precision": 0.4,
+            "recall": 0.6,
+            "f1": 0.48,
+            "support": 10
+          },
+          {
+            "id": 28,
+            "sign_id": "วันนี้_var_1",
+            "thai": "วันนี้",
+            "precision": 0.875,
+            "recall": 0.7,
+            "f1": 0.7778,
+            "support": 10
+          },
+          {
+            "id": 29,
+            "sign_id": "วันหยุด_var_1",
+            "thai": "วันหยุด",
+            "precision": 0.9286,
+            "recall": 1.0,
+            "f1": 0.963,
+            "support": 13
+          },
+          {
+            "id": 30,
+            "sign_id": "สบายดี_var_1",
+            "thai": "สบายดี",
+            "precision": 0.6667,
+            "recall": 1.0,
+            "f1": 0.8,
+            "support": 10
+          },
+          {
+            "id": 31,
+            "sign_id": "สวัสดี_อายุเท่ากันหรือน้อยกว่า",
+            "thai": "สวัสดี",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 32,
+            "sign_id": "หูหนวก_var_2",
+            "thai": "หูหนวก",
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667,
+            "support": 10
+          },
+          {
+            "id": 33,
+            "sign_id": "อยู่บ้าน_var_1",
+            "thai": "อยู่บ้าน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 34,
+            "sign_id": "อย่า_var_1",
+            "thai": "อย่า",
+            "precision": 1.0,
+            "recall": 0.2,
+            "f1": 0.3333,
+            "support": 10
+          },
+          {
+            "id": 35,
+            "sign_id": "อะไร_var_1",
+            "thai": "อะไร",
+            "precision": 0.1176,
+            "recall": 0.2,
+            "f1": 0.1481,
+            "support": 10
+          },
+          {
+            "id": 36,
+            "sign_id": "เกิด_var_2",
+            "thai": "เกิด",
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          {
+            "id": 37,
+            "sign_id": "เช้า_var_1",
+            "thai": "เช้า",
+            "precision": 0.7692,
+            "recall": 1.0,
+            "f1": 0.8696,
+            "support": 10
+          },
+          {
+            "id": 38,
+            "sign_id": "เที่ยว_var_1",
+            "thai": "เที่ยว",
+            "precision": 0.5,
+            "recall": 0.8,
+            "f1": 0.6154,
+            "support": 10
+          },
+          {
+            "id": 39,
+            "sign_id": "เรียก_var_1",
+            "thai": "เรียก",
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667,
+            "support": 10
+          },
+          {
+            "id": 40,
+            "sign_id": "เรียน_var_1",
+            "thai": "เรียน",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 13
+          },
+          {
+            "id": 41,
+            "sign_id": "เหงา_var_1",
+            "thai": "เหงา",
+            "precision": 0.7692,
+            "recall": 1.0,
+            "f1": 0.8696,
+            "support": 10
+          },
+          {
+            "id": 42,
+            "sign_id": "เหนื่อย_var_1",
+            "thai": "เหนื่อย",
+            "precision": 0.4737,
+            "recall": 0.9,
+            "f1": 0.6207,
+            "support": 10
+          },
+          {
+            "id": 43,
+            "sign_id": "แต่งงาน_var_1",
+            "thai": "แต่งงาน",
+            "precision": 1.0,
+            "recall": 0.3,
+            "f1": 0.4615,
+            "support": 10
+          },
+          {
+            "id": 44,
+            "sign_id": "แฟน_var_1",
+            "thai": "แฟน",
+            "precision": 0.4667,
+            "recall": 0.7,
+            "f1": 0.56,
+            "support": 10
+          },
+          {
+            "id": 45,
+            "sign_id": "แมว_var_1",
+            "thai": "แมว",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 46,
+            "sign_id": "แม่_var_1",
+            "thai": "แม่",
+            "precision": 0.3333,
+            "recall": 1.0,
+            "f1": 0.5,
+            "support": 10
+          },
+          {
+            "id": 47,
+            "sign_id": "โกรธ_var_1",
+            "thai": "โกรธ",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          {
+            "id": 48,
+            "sign_id": "โรงเรียน_var_1",
+            "thai": "โรงเรียน",
+            "precision": 0.75,
+            "recall": 0.6,
+            "f1": 0.6667,
+            "support": 10
+          },
+          {
+            "id": 49,
+            "sign_id": "โสด_var_1",
+            "thai": "โสด",
+            "precision": 1.0,
+            "recall": 0.1,
+            "f1": 0.1818,
+            "support": 10
+          },
+          {
+            "id": 50,
+            "sign_id": "ไข่_var_2",
+            "thai": "ไข่",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          },
+          {
+            "id": 51,
+            "sign_id": "ไป_var_2",
+            "thai": "ไป",
+            "precision": 0.3125,
+            "recall": 1.0,
+            "f1": 0.4762,
+            "support": 10
+          }
+        ]
+      }
+    }
+  ]
+}

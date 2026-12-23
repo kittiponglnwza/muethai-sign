@@ -1123,6 +1123,71 @@ a:focus-visible {
   border-top: 1.5px solid var(--border);
 }
 
+/* Live TSL-51 ONNX In-Browser Strip */
+.onnx-live-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+}
+
+.onnx-strip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.onnx-tag {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  border: 1.5px solid var(--gold);
+  color: #8f5f00;
+}
+
+.onnx-strip-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.onnx-top-pred {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--green-dark);
+}
+
+.onnx-top-pred.muted {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.onnx-top3-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.onnx-chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  color: var(--text-secondary);
+}
+
 /* Transcript History (Signer Output Only) */
 .history-section {
   display: flex;
