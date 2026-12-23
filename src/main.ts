@@ -86,6 +86,7 @@ let fpsFrames = 0;
 let fpsWindowStart = performance.now();
 
 // DOM references
+const cameraStageEl = $<HTMLDivElement>('camera-stage');
 const videoEl = $<HTMLVideoElement>('webcam');
 const canvasEl = $<HTMLCanvasElement>('overlay');
 const ctx = canvasEl.getContext('2d')!;
@@ -452,6 +453,9 @@ async function startCamera(): Promise<void> {
 
     canvasEl.width = videoEl.videoWidth || 640;
     canvasEl.height = videoEl.videoHeight || 480;
+    if (videoEl.videoWidth && videoEl.videoHeight) {
+      cameraStageEl.style.aspectRatio = `${videoEl.videoWidth} / ${videoEl.videoHeight}`;
+    }
 
     cameraActive = true;
     placeholderEl.classList.add('hidden');
@@ -494,6 +498,7 @@ function stopCamera(): void {
   }
 
   videoEl.srcObject = null;
+  cameraStageEl.style.aspectRatio = '';
   ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
   placeholderEl.classList.remove('hidden');
   liveHudEl.classList.add('hidden');
@@ -537,6 +542,9 @@ function loop(): void {
     ) {
       canvasEl.width = videoEl.videoWidth;
       canvasEl.height = videoEl.videoHeight;
+      if (videoEl.videoWidth && videoEl.videoHeight) {
+        cameraStageEl.style.aspectRatio = `${videoEl.videoWidth} / ${videoEl.videoHeight}`;
+      }
     }
 
     const hands = tracker.detect(videoEl, now);
