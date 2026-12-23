@@ -19,7 +19,7 @@ interface VercelResLike {
   setHeader(name: string, value: string): void;
 }
 
-const MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'] as const;
+const MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'] as const;
 
 function buildPrompt(mode: 'translate' | 'coach', targetSign?: string): string {
   if (mode === 'coach' && targetSign) {
@@ -77,6 +77,7 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
     globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }
   ).process?.env?.GEMINI_API_KEY;
   const apiKey = (body.apiKey || serverEnvKey || '').trim();
+
   if (!apiKey) {
     res.status(401).json({
       error: 'Missing Gemini API key. Add GEMINI_API_KEY in Vercel or paste your key in the app.',
@@ -86,31 +87,57 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
 
   const mode = body.mode === 'coach' ? 'coach' : 'translate';
   const prompt = buildPrompt(mode, body.targetSign);
-  const client = new GoogleGenAI({ apiKey });
+  const cleanFrames = frames.map((data) =>
+    data.replace(/^data:image\/[a-z]+;base64,/i, ''),
+  );
 
-  const input = [
-    { type: 'text' as const, text: prompt },
-    ...frames.map((data) => ({
-      type: 'image' as const,
-      data: data.replace(/^data:image\/[a-z]+;base64,/i, ''),
-      mime_type: 'image/jpeg' as const,
-    })),
-  ];
+  // Detect Vertex AI Express Mode keys ("AQ.*") vs Google AI Studio keys ("AIza*")
+  const isVertexExpress = apiKey.startsWith('AQ.');
+  const client = isVertexExpress
+    ? new GoogleGenAI({ vertexai: true, apiKey })
+    : new GoogleGenAI({ apiKey });
 
   let lastErr = 'Gemini interpretation failed';
 
   for (const model of MODELS) {
     try {
-      const interaction = await client.interactions.create({
-        model,
-        input,
-        store: false,
-      });
+      let text = '';
+      if (isVertexExpress) {
+        const resp = await client.models.generateContent({
+          model,
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: prompt },
+                ...cleanFrames.map((data) => ({
+                  inlineData: { mimeType: 'image/jpeg', data },
+                })),
+              ],
+            },
+          ],
+        });
+        text = resp.text ?? '';
+      } else {
+        const interaction = await client.interactions.create({
+          model,
+          input: [
+            { type: 'text' as const, text: prompt },
+            ...cleanFrames.map((data) => ({
+              type: 'image' as const,
+              data,
+              mime_type: 'image/jpeg' as const,
+            })),
+          ],
+          store: false,
+        });
+        text = interaction.output_text ?? '';
+      }
 
-      const text = interaction.output_text ?? '';
       const parsed = parseModelJson(text);
       res.status(200).json({
         model,
+        provider: isVertexExpress ? 'vertex-express' : 'ai-studio',
         ...parsed,
       });
       return;

@@ -4,6 +4,7 @@ const STORAGE_KEY_API = 'muethai_gemini_api_key_v1';
 
 export interface GeminiSignResponse {
   model?: string;
+  provider?: string;
   thai: string;
   english: string;
   signsDetected: string[];
@@ -115,8 +116,7 @@ function parseJsonSafe(raw: string): GeminiSignResponse {
 
 /**
  * Sends captured motion keyframes to `/api/interpret` (Vercel Serverless Route).
- * When running locally with `vite dev` (no `/api` backend), falls back seamlessly
- * to direct `@google/genai` in-browser using the user's saved API key.
+ * Automatically supports both Google AI Studio ("AIza*") and Vertex AI Express Mode ("AQ.*") keys.
  */
 export async function interpretSignFrames(params: {
   frames: string[];
@@ -126,7 +126,7 @@ export async function interpretSignFrames(params: {
 }): Promise<GeminiSignResponse> {
   const apiKey = (params.apiKey ?? getSavedGeminiKey()).trim();
 
-  // 1. Try Vercel Serverless Route first (uses server GEMINI_API_KEY if configured)
+  // 1. Try Vercel Serverless Route first (avoids browser CORS issues with Vertex Express & uses server env key if set)
   try {
     const resp = await fetch('/api/interpret', {
       method: 'POST',
@@ -140,11 +140,9 @@ export async function interpretSignFrames(params: {
     });
 
     if (resp.ok) {
-      const data = (await resp.json()) as GeminiSignResponse;
-      return data;
+      return (await resp.json()) as GeminiSignResponse;
     }
 
-    // If serverless route responded with an auth/API error (not 404 from local vite), surface it unless we can try direct
     if (resp.status !== 404) {
       const errData = (await resp.json().catch(() => ({}))) as { error?: string };
       throw new Error(errData.error || `Server error (${resp.status})`);
@@ -155,36 +153,57 @@ export async function interpretSignFrames(params: {
     }
   }
 
-  // 2. Direct browser fallback (ideal for local `npm run dev` with user API key)
+  // 2. Direct browser fallback (local vite dev)
   if (!apiKey) {
     throw new Error(
       'ยังไม่ได้ใส่ Gemini API Key — กดรับคีย์ฟรีที่ aistudio.google.com/apikey แล้ววางในช่องด้านบน',
     );
   }
 
-  const client = new GoogleGenAI({ apiKey });
-  const prompt = buildDirectPrompt(params.mode, params.targetSign);
-  const input = [
-    { type: 'text' as const, text: prompt },
-    ...params.frames.map((data) => ({
-      type: 'image' as const,
-      data,
-      mime_type: 'image/jpeg' as const,
-    })),
-  ];
+  const isVertexExpress = apiKey.startsWith('AQ.');
+  const client = isVertexExpress
+    ? new GoogleGenAI({ vertexai: true, apiKey })
+    : new GoogleGenAI({ apiKey });
 
-  const models = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'] as const;
+  const prompt = buildDirectPrompt(params.mode, params.targetSign);
+  const models = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'] as const;
   let lastErr = 'Gemini request failed';
 
   for (const model of models) {
     try {
-      const interaction = await client.interactions.create({
-        model,
-        input,
-        store: false,
-      });
-      const parsed = parseJsonSafe(interaction.output_text ?? '');
-      return { ...parsed, model };
+      let text = '';
+      if (isVertexExpress) {
+        const resp = await client.models.generateContent({
+          model,
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: prompt },
+                ...params.frames.map((data) => ({
+                  inlineData: { mimeType: 'image/jpeg', data },
+                })),
+              ],
+            },
+          ],
+        });
+        text = resp.text ?? '';
+      } else {
+        const interaction = await client.interactions.create({
+          model,
+          input: [
+            { type: 'text' as const, text: prompt },
+            ...params.frames.map((data) => ({
+              type: 'image' as const,
+              data,
+              mime_type: 'image/jpeg' as const,
+            })),
+          ],
+          store: false,
+        });
+        text = interaction.output_text ?? '';
+      }
+      return { ...parseJsonSafe(text), model };
     } catch (err) {
       lastErr = err instanceof Error ? err.message : String(err);
     }
