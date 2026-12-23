@@ -3,80 +3,75 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>SIGNLINK — Sign Language Tutor &amp; Two-Way Interpreter</title>
+    <title>SIGNLINK — เรียนภาษามือและคุย 2 ทาง</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Nunito:wght@600;700;800&family=Noto+Sans+Thai:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
   </head>
   <body>
     <div class="app-shell">
+      <!-- Duolingo-style Top Navigation (Clean 2 Tabs Only) -->
       <header class="topbar">
         <div class="brand">
-          <svg
-            class="brand-mark"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" />
-            <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2" />
-            <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" />
-            <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
-          </svg>
+          <div class="brand-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" />
+              <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2" />
+              <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" />
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+            </svg>
+          </div>
           <span class="brand-name">SIGNLINK</span>
         </div>
 
-        <nav class="mode-tabs" role="tablist" aria-label="Workspace mode">
+        <nav class="mode-tabs" role="tablist" aria-label="เลือกโหมดใช้งาน">
           <button id="tab-practice" class="tab active" role="tab" aria-selected="true">
-            Learn &amp; Test
+            ฝึกทำท่า (Learn)
           </button>
           <button id="tab-translate" class="tab" role="tab" aria-selected="false">
-            2-Way Chat
-          </button>
-          <button id="tab-collect" class="tab" role="tab" aria-selected="false">
-            Dataset &amp; DTW
+            คุย 2 ทาง (2-Way Chat)
           </button>
         </nav>
 
-        <div class="telemetry" aria-label="Runtime status">
-          <span id="badge-dataset" class="mono-stat">213 ASL</span>
-          <span class="telemetry-sep" aria-hidden="true">·</span>
-          <span id="badge-fps" class="mono-stat">0 fps</span>
-          <span class="telemetry-sep" aria-hidden="true">·</span>
-          <span id="badge-infer" class="mono-stat">0.00 ms</span>
+        <div class="duo-stats" aria-label="ความคืบหน้าและประสิทธิภาพ">
+          <span class="stat-pill stat-xp" id="duo-xp-badge">0 XP</span>
+          <span class="stat-pill stat-fps" id="badge-fps">0 fps</span>
+          <span id="badge-infer" class="sr-only">0.00 ms</span>
         </div>
       </header>
 
-      <main class="workspace">
-        <!-- Left column: Matte Optical Viewfinder + Quiet API Bar -->
+      <!-- Duolingo-style Course Progress Bar -->
+      <div class="course-bar">
+        <div class="course-track">
+          <div id="course-progress-fill" class="course-fill"></div>
+        </div>
+        <span id="practice-progress-count" class="course-label">0 / 10 ผ่านแล้ว</span>
+      </div>
+
+      <main class="workspace" id="workspace">
+        <!-- Left column: Large Clean Camera Stage (Upper-body Pose + 2 Hands) -->
         <section class="stage-column">
           <div class="card stage-card">
             <div class="stage-header">
               <div class="stage-title-group">
-                <h1 class="section-title">Camera viewfinder</h1>
-                <span id="hud-hand" class="muted-meta">Camera off</span>
+                <h1 class="section-title">กล้องจับร่างกาย + 2 มือ</h1>
+                <span id="hud-hand" class="status-chip">กล้องปิดอยู่</span>
               </div>
               <div class="stage-actions">
-                <button id="btn-skeleton" class="btn btn-quiet btn-sm" aria-pressed="true">
-                  Skeleton
+                <button id="btn-skeleton" class="btn btn-outline btn-sm" aria-pressed="true">
+                  เส้นโครงร่าง
                 </button>
-                <button id="btn-mirror" class="btn btn-quiet btn-sm" aria-pressed="true">
-                  Mirror
+                <button id="btn-mirror" class="btn btn-outline btn-sm" aria-pressed="true">
+                  กลับด้าน
                 </button>
-                <button id="btn-expand-cam" class="btn btn-quiet btn-sm" aria-pressed="false">
-                  Expand
+                <button id="btn-expand-cam" class="btn btn-outline btn-sm" aria-pressed="false">
+                  ขยายกล้อง
                 </button>
-                <button id="btn-toggle-cam" class="btn btn-primary btn-sm">
-                  Start webcam
+                <button id="btn-toggle-cam" class="btn btn-green btn-sm">
+                  เปิดกล้อง
                 </button>
               </div>
             </div>
@@ -87,19 +82,18 @@
 
               <div id="camera-placeholder" class="camera-placeholder">
                 <div class="placeholder-glyph" id="placeholder-icon"></div>
-                <h2>Start your webcam to track both hands</h2>
+                <h2>เปิดกล้องเพื่อเริ่มฝึกหรือสื่อสาร 2 ทาง</h2>
                 <p>
-                  Tracks up to 2 hands (10 fingers) locally in your browser.
-                  No video leaves your device unless you trigger Gemini Vision.
+                  จับโครงร่างลำตัว + มือทั้ง 2 ข้าง 10 นิ้ว ล็อกซ้าย–ขวาแม่นยำไม่สลับด้าน
                 </p>
-                <button id="btn-start-cam-hero" class="btn btn-light">
-                  Start webcam
+                <button id="btn-start-cam-hero" class="btn btn-green btn-lg">
+                  เปิดกล้องเริ่มเลย
                 </button>
               </div>
 
               <div id="live-hud" class="live-hud hidden">
-                <span class="hud-tag" id="hud-hands-count">0 hands</span>
-                <span class="hud-tag hud-rec hidden" id="hud-recording">Recording</span>
+                <span class="hud-tag" id="hud-hands-count">พร้อมจับร่างกาย + มือ</span>
+                <span class="hud-tag hud-rec hidden" id="hud-recording">กำลังจับภาพ</span>
               </div>
 
               <div id="camera-coach-bar" class="camera-coach-bar hidden" aria-live="polite">
@@ -111,74 +105,34 @@
 
             <div class="stage-footer">
               <span id="model-status" class="muted-meta">
-                On-device 2-hand tracking · 42 landmarks
+                จับโครงร่างลำตัว + 2 มือบนเครื่อง · แปลประโยคด้วย Gemini Vision อัตโนมัติ
               </span>
-              <div class="hand-legend" aria-label="Hand color legend">
-                <span class="legend-item">
-                  <span class="legend-dot dot-right"></span>Right (R)
-                </span>
-                <span class="legend-item">
-                  <span class="legend-dot dot-left"></span>Left (L)
-                </span>
+              <div class="hand-legend">
+                <span class="legend-item"><span class="legend-dot dot-left"></span>มือซ้าย (L)</span>
+                <span class="legend-item"><span class="legend-dot dot-right"></span>มือขวา (R)</span>
               </div>
             </div>
           </div>
-
-          <!-- Compact Collapsible Gemini API Key Strip -->
-          <details class="card api-details">
-            <summary class="api-summary">
-              <div class="api-title-row">
-                <span id="icon-key-host" class="inline-icon"></span>
-                <span class="section-title">Gemini Vision</span>
-                <span id="gemini-status-badge" class="status-text">Server key or custom key</span>
-              </div>
-              <span class="muted-meta">Configure key</span>
-            </summary>
-            <div class="api-details-body">
-              <div class="api-input-row">
-                <input
-                  id="input-gemini-key"
-                  type="password"
-                  autocomplete="off"
-                  placeholder="Optional: paste AIza… or AQ.… key (leave blank if set on Vercel)"
-                />
-                <button id="btn-save-key" class="btn btn-secondary btn-sm">Save key</button>
-              </div>
-              <div class="api-link-row">
-                <span class="muted-meta">If GEMINI_API_KEY is already set in Vercel, you can leave this blank</span>
-                <a
-                  href="https://aistudio.google.com/apikey"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="quiet-link"
-                >
-                  Get free API key
-                </a>
-              </div>
-            </div>
-          </details>
         </section>
 
-        <!-- Right column: Studio Workbook Panels -->
+        <!-- Right column: Duolingo Learn OR Redesigned 2-Way Chat -->
         <section class="side-column">
-          <!-- 1. LEARN & TEST -->
+          <!-- TAB 1: LEARN & TEST (DUOLINGO STYLE + REAL STUDIO HAND PHOTOS) -->
           <div id="panel-practice" class="panel">
             <div class="card">
               <div class="card-header">
-                <span class="section-title">Curriculum</span>
-                <div class="inline-actions">
-                  <span id="practice-progress-count" class="mono-stat">0 / 15 passed</span>
-                  <button id="btn-quiz-toggle" class="btn btn-quiet btn-sm" aria-pressed="false">
-                    Self-test quiz
-                  </button>
-                </div>
+                <span class="section-title">เลือกบทเรียนที่ใช้ได้จริง (10 ท่า)</span>
+                <button id="btn-quiz-toggle" class="btn btn-gold btn-sm" aria-pressed="false">
+                  โหมดสอบ (Quiz)
+                </button>
               </div>
-              <div class="module-filters" role="tablist" aria-label="Lesson modules">
-                <button type="button" class="mod-btn active" data-module="all">ทั้งหมด (15)</button>
-                <button type="button" class="mod-btn" data-module="daily">สื่อสารประจำวัน</button>
-                <button type="button" class="mod-btn" data-module="expressions">ท่าและตัวเลข</button>
-                <button type="button" class="mod-btn" data-module="asl">สะกดนิ้ว ASL</button>
+
+              <div class="module-filters" role="tablist" aria-label="หมวดบทเรียน">
+                <button type="button" class="mod-btn active" data-module="all">ทั้งหมด (10)</button>
+                <button type="button" class="mod-btn" data-module="greeting">ทักทาย &amp; ขอช่วย (3)</button>
+                <button type="button" class="mod-btn" data-module="everyday">ตอบรับ &amp; สื่อสารจริง (7)</button>
               </div>
+
               <div id="lesson-strip" class="lesson-strip" role="list"></div>
             </div>
 
@@ -188,12 +142,12 @@
 
                 <div class="reference-body">
                   <div class="lesson-meta-row">
-                    <span id="lesson-code" class="lesson-code">01</span>
-                    <span id="lesson-category" class="muted-meta">Greeting · Moving</span>
+                    <span id="lesson-code" class="lesson-badge">บทที่ 01</span>
+                    <span id="lesson-category" class="muted-meta">ทักทาย · ขยับมือ</span>
                   </div>
                   <h2 id="lesson-title-th" class="lesson-title">สวัสดีครับ</h2>
-                  <p id="lesson-title-en" class="lesson-subtitle">Hello — Open wave</p>
-                  <p id="lesson-summary" class="lesson-summary"></p>
+                  <p id="lesson-title-en" class="lesson-subtitle">Hello — Open palm wave</p>
+                  <p id="lesson-usecase" class="lesson-usecase"></p>
                   <ol id="lesson-steps" class="lesson-steps"></ol>
                   <div id="lesson-mistake" class="mistake-tip"></div>
                 </div>
@@ -202,7 +156,7 @@
               <div class="match-panel">
                 <div class="match-header">
                   <span id="practice-hint" class="match-hint">
-                    เปิดกล้องแล้วยกมือทำท่าตามภาพตัวอย่างด้านบน
+                    เปิดกล้องแล้วยกมือทำท่าตามภาพตัวอย่าง
                   </span>
                   <span id="practice-score" class="match-score">0%</span>
                 </div>
@@ -224,20 +178,20 @@
                   </div>
                 </div>
 
-                <div id="finger-bars" class="finger-bars hidden" aria-label="Per-finger status"></div>
+                <div id="finger-bars" class="finger-bars hidden" aria-label="สถานะนิ้วทั้ง 5"></div>
 
                 <div id="ai-coach-box" class="ai-coach-box hidden"></div>
 
                 <div class="practice-footer">
-                  <button id="btn-ai-coach" class="btn btn-secondary btn-sm">
-                    Check with Gemini Vision (2s)
+                  <button id="btn-ai-coach" class="btn btn-blue btn-sm">
+                    ให้ Gemini ตรวจ (2 วิ)
                   </button>
                   <div class="inline-actions">
-                    <button id="btn-speak-lesson" class="btn btn-quiet btn-sm">
-                      Hear word
+                    <button id="btn-speak-lesson" class="btn btn-outline btn-sm">
+                      ฟังเสียง
                     </button>
-                    <button id="btn-next-lesson" class="btn btn-primary btn-sm">
-                      Next lesson
+                    <button id="btn-next-lesson" class="btn btn-green btn-sm">
+                      ท่าถัดไป →
                     </button>
                   </div>
                 </div>
@@ -245,153 +199,90 @@
             </div>
           </div>
 
-          <!-- 2. TWO-WAY CONVERSATION -->
+          <!-- TAB 2: REDESIGNED 2-WAY CONVERSATION -->
           <div id="panel-translate" class="panel hidden">
-            <div class="card">
-              <div class="card-header">
-                <span class="section-title">Sign to speech</span>
-                <label class="inline-toggle">
-                  <input id="toggle-autospeak" type="checkbox" checked />
-                  <span>Auto-speak Thai</span>
-                </label>
-              </div>
-
-              <div class="interpret-actions">
-                <button id="btn-gemini-translate" class="btn btn-primary">
-                  Sign &amp; translate with Gemini (2.2s)
-                </button>
-                <label class="inline-toggle">
-                  <input id="toggle-live-offline" type="checkbox" checked />
-                  <span>Live offline motion + ASL</span>
-                </label>
-              </div>
-
-              <div class="live-detect-bar">
-                <div id="pred-label" class="pred-glyph muted">—</div>
-                <div class="pred-detail">
-                  <div id="pred-status-text" class="pred-status">
-                    ทำท่าเคลื่อนไหว (สวัสดี, ขอบคุณ, ช่วยด้วย, โอเค, เยี่ยม) หรือกดปุ่ม Gemini ด้านบนเพื่อแปลประโยคเต็ม
-                  </div>
-                  <div class="meter-track">
-                    <div id="stability-bar" class="meter-fill"></div>
-                  </div>
-                  <div id="candidates-list" class="candidates-row"></div>
+            <div class="card chat-shell-card">
+              <div class="chat-topbar">
+                <div>
+                  <h2 class="section-title">สนทนา 2 ทาง (ภาษามือ ↔ เสียงพูด)</h2>
+                  <span class="muted-meta">ทำท่าหน้ากล้องให้อ่านออกเสียง หรือพูด/พิมพ์ตอบกลับทันที</span>
                 </div>
-              </div>
-            </div>
-
-            <div class="card chat-card">
-              <div class="card-header">
-                <span class="section-title">Conversation</span>
                 <div class="inline-actions">
-                  <button id="btn-copy" class="btn btn-quiet btn-sm">Copy</button>
-                  <button id="btn-clear-text" class="btn btn-quiet btn-sm">Clear</button>
+                  <label class="inline-toggle">
+                    <input id="toggle-autospeak" type="checkbox" checked />
+                    <span>อ่านออกเสียงไทย</span>
+                  </label>
+                  <button id="btn-copy" class="btn btn-outline btn-sm">คัดลอก</button>
+                  <button id="btn-clear-text" class="btn btn-outline btn-sm">ล้าง</button>
                 </div>
               </div>
 
+              <!-- Sign Capture Action Strip -->
+              <div class="sign-action-strip">
+                <button id="btn-gemini-translate" class="btn btn-blue btn-translate-hero">
+                  จับท่าแปลด้วย Gemini Vision (2 วิ)
+                </button>
+                <div class="live-offline-strip">
+                  <div id="pred-label" class="pred-pill muted">รอท่ามือ…</div>
+                  <div class="live-offline-meta">
+                    <div class="live-offline-top">
+                      <span id="pred-status-text" class="pred-status">
+                        ทำท่าพื้นฐานหน้ากล้อง หรือกดปุ่มสีฟ้าเพื่อแปลประโยคเต็ม
+                      </span>
+                      <label class="inline-toggle compact-toggle">
+                        <input id="toggle-live-offline" type="checkbox" checked />
+                        <span>จับอัตโนมัติ</span>
+                      </label>
+                    </div>
+                    <div class="meter-track compact-track">
+                      <div id="stability-bar" class="meter-fill"></div>
+                    </div>
+                  </div>
+                </div>
+                <div id="candidates-list" class="candidates-row hidden"></div>
+              </div>
+
+              <!-- Clean Messenger Feed -->
               <div id="chat-feed" class="chat-feed" aria-live="polite">
                 <div class="chat-empty">
-                  ข้อความจากภาษามือ (ซ้าย) และเสียงพูดตอบกลับ (ขวา) จะแสดงที่นี่
+                  <p class="chat-empty-title">เริ่มบทสนทนาได้เลย</p>
+                  <p class="chat-empty-sub">
+                    ฝั่งซ้าย = ข้อความแปลจากภาษามือ · ฝั่งขวา = ข้อความหรือเสียงพูดตอบกลับ
+                  </p>
                 </div>
               </div>
 
+              <!-- 1-Tap Quick Replies for Hearing User -->
+              <div class="quick-replies" aria-label="ข้อความตอบด่วน">
+                <button type="button" class="quick-chip" data-reply="สวัสดีครับ ยินดีช่วยครับ">
+                  สวัสดีครับ ยินดีช่วยครับ
+                </button>
+                <button type="button" class="quick-chip" data-reply="เข้าใจแล้วครับ">
+                  เข้าใจแล้วครับ
+                </button>
+                <button type="button" class="quick-chip" data-reply="รอสักครู่นะครับ">
+                  รอสักครู่นะครับ
+                </button>
+                <button type="button" class="quick-chip" data-reply="ให้ช่วยอะไรไหมครับ">
+                  ให้ช่วยอะไรไหมครับ
+                </button>
+                <button type="button" class="quick-chip" data-reply="ขอบคุณครับ">
+                  ขอบคุณครับ
+                </button>
+              </div>
+
+              <!-- Voice + Text Reply Composer -->
               <form id="form-hearing-reply" class="reply-bar">
-                <button id="btn-mic-reply" type="button" class="btn btn-secondary btn-sm">
-                  Speak (TH)
+                <button id="btn-mic-reply" type="button" class="btn btn-blue btn-sm">
+                  พูดตอบ (ไมค์)
                 </button>
                 <input
                   id="input-hearing-reply"
                   type="text"
-                  placeholder="พิมพ์ข้อความตอบกลับให้คนหูหนวกอ่าน…"
+                  placeholder="พิมพ์ข้อความตอบให้คนหูหนวกอ่านตัวใหญ่…"
                 />
-                <button type="submit" class="btn btn-primary btn-sm">Send</button>
+                <button type="submit" class="btn btn-green btn-sm">ส่ง</button>
               </form>
-            </div>
-          </div>
-
-          <!-- 3. DATASET & DTW -->
-          <div id="panel-collect" class="panel hidden">
-            <div class="card">
-              <div class="card-header">
-                <span class="section-title">Custom moving signs (DTW)</span>
-                <span id="dtw-count" class="mono-stat">0 motions</span>
-              </div>
-              <p class="dataset-source-note">
-                บันทึกท่าเคลื่อนไหวภาษาไทยของคุณเอง (1.5 วินาที) เพื่อให้ระบบออฟไลน์จำแนกได้ในแท็บ 2-Way Chat
-              </p>
-              <form id="form-record-motion" class="add-label-form">
-                <input
-                  id="input-motion-label"
-                  type="text"
-                  placeholder="ชื่อคำเคลื่อนไหว เช่น หิวน้ำ, ขอโทษ, ห้องน้ำ"
-                  maxlength="32"
-                />
-                <button id="btn-record-motion" type="submit" class="btn btn-primary btn-sm">
-                  Record 1.5s motion
-                </button>
-              </form>
-              <div id="motion-list" class="motion-chips"></div>
-            </div>
-
-            <div class="card">
-              <div class="card-header">
-                <span class="section-title">Static ASL &amp; custom KNN</span>
-                <div class="person-field">
-                  <label for="input-volunteer">Person</label>
-                  <input id="input-volunteer" type="text" value="me" placeholder="me" />
-                </div>
-              </div>
-
-              <div id="label-grid" class="label-grid"></div>
-
-              <form id="form-add-label" class="add-label-form">
-                <input
-                  id="input-new-label"
-                  type="text"
-                  placeholder="Add static label (Thai or English)"
-                  maxlength="24"
-                />
-                <button type="submit" class="btn btn-secondary btn-sm">Add label</button>
-              </form>
-
-              <div class="hint-well" id="selected-hint">
-                Select a label above to inspect or record samples
-              </div>
-
-              <div class="capture-actions">
-                <button id="btn-capture-burst" class="btn btn-secondary btn-sm">
-                  Burst capture (25)
-                </button>
-                <button id="btn-capture-one" class="btn btn-quiet btn-sm">
-                  Capture 1
-                </button>
-                <button id="btn-clear-label" class="btn btn-danger-quiet btn-sm">
-                  Clear custom
-                </button>
-                <button id="btn-export" class="btn btn-quiet btn-sm">Export JSON</button>
-                <label class="btn btn-quiet btn-sm file-btn">
-                  Import JSON
-                  <input id="input-import" type="file" accept="application/json" hidden />
-                </label>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="card-header">
-                <span class="section-title">Cross-validation</span>
-                <label class="inline-toggle">
-                  <input id="toggle-standard-asl" type="checkbox" checked />
-                  <span>Standard ASL (213)</span>
-                </label>
-              </div>
-
-              <div class="eval-bar">
-                <button id="btn-evaluate" class="btn btn-secondary btn-sm">
-                  Run LOPO / LOO evaluation
-                </button>
-              </div>
-
-              <div id="eval-output" class="eval-output hidden"></div>
             </div>
           </div>
         </section>

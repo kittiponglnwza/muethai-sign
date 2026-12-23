@@ -2,6 +2,8 @@ import {
   FilesetResolver,
   HandLandmarker,
   HandLandmarkerResult,
+  PoseLandmarker,
+  PoseLandmarkerResult,
 } from '@mediapipe/tasks-vision';
 import { Handedness, Point3D } from '../engine';
 
@@ -9,6 +11,8 @@ const MEDIAPIPE_WASM_ROOT =
   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm';
 const HAND_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const POSE_MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
 export const HAND_CONNECTIONS: ReadonlyArray<[number, number]> = [
   [0, 1], [1, 2], [2, 3], [3, 4],
@@ -19,7 +23,16 @@ export const HAND_CONNECTIONS: ReadonlyArray<[number, number]> = [
   [0, 17],
 ];
 
+// Upper-body pose connections: shoulders, arms, elbows, wrists, torso
+export const UPPER_BODY_CONNECTIONS: ReadonlyArray<[number, number]> = [
+  [11, 12], // shoulders
+  [11, 13], [13, 15], // left arm -> left wrist
+  [12, 14], [14, 16], // right arm -> right wrist
+  [11, 23], [12, 24], [23, 24], // torso frame
+];
+
 const FINGERTIPS = new Set([4, 8, 12, 16, 20]);
+const UPPER_BODY_JOINTS = [11, 12, 13, 14, 15, 16, 23, 24];
 
 export interface DetectedHand {
   landmarks: Point3D[];
@@ -28,8 +41,21 @@ export interface DetectedHand {
   score: number;
 }
 
+export interface TrackingFrame {
+  hands: DetectedHand[];
+  pose: Point3D[] | null;
+}
+
+export interface OverlayOptions {
+  mirrored: boolean;
+  isRecording?: boolean;
+  showSkeleton?: boolean;
+  guideZone?: 'chin' | 'two-hand' | 'center';
+}
+
 export class HandTracker {
   private landmarker: HandLandmarker | null = null;
+  private poseLandmarker: PoseLandmarker | null = null;
   private initPromise: Promise<void> | null = null;
 
   async init(): Promise<void> {
@@ -39,7 +65,7 @@ export class HandTracker {
     this.initPromise = (async () => {
       try {
         const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
-        const commonOptions = {
+        const handCommon = {
           runningMode: 'VIDEO' as const,
           numHands: 2,
           minHandDetectionConfidence: 0.5,
@@ -49,20 +75,39 @@ export class HandTracker {
 
         try {
           this.landmarker = await HandLandmarker.createFromOptions(vision, {
-            baseOptions: {
-              modelAssetPath: HAND_MODEL_URL,
-              delegate: 'GPU',
-            },
-            ...commonOptions,
+            baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: 'GPU' },
+            ...handCommon,
           });
         } catch {
           this.landmarker = await HandLandmarker.createFromOptions(vision, {
-            baseOptions: {
-              modelAssetPath: HAND_MODEL_URL,
-              delegate: 'CPU',
-            },
-            ...commonOptions,
+            baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: 'CPU' },
+            ...handCommon,
           });
+        }
+
+        // Load lightweight PoseLandmarker for upper-body tracking + anatomical L/R wrist lock
+        const poseCommon = {
+          runningMode: 'VIDEO' as const,
+          numPoses: 1,
+          minPoseDetectionConfidence: 0.45,
+          minPosePresenceConfidence: 0.45,
+          minTrackingConfidence: 0.45,
+        };
+        try {
+          this.poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+            baseOptions: { modelAssetPath: POSE_MODEL_URL, delegate: 'GPU' },
+            ...poseCommon,
+          });
+        } catch {
+          try {
+            this.poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+              baseOptions: { modelAssetPath: POSE_MODEL_URL, delegate: 'CPU' },
+              ...poseCommon,
+            });
+          } catch {
+            // Pose is additive; continue cleanly with hands if pose fails to load
+            this.poseLandmarker = null;
+          }
         }
       } catch (err) {
         this.initPromise = null;
@@ -73,8 +118,25 @@ export class HandTracker {
     return this.initPromise;
   }
 
-  detect(video: HTMLVideoElement, timestampMs: number): DetectedHand[] {
-    if (!this.landmarker || video.readyState < 2) return [];
+  detectFrame(video: HTMLVideoElement, timestampMs: number): TrackingFrame {
+    if (!this.landmarker || video.readyState < 2) {
+      return { hands: [], pose: null };
+    }
+
+    let pose: Point3D[] | null = null;
+    if (this.poseLandmarker) {
+      try {
+        const poseRes: PoseLandmarkerResult = this.poseLandmarker.detectForVideo(
+          video,
+          timestampMs,
+        );
+        if (poseRes.landmarks?.[0]?.length) {
+          pose = poseRes.landmarks[0].map((p) => ({ x: p.x, y: p.y, z: p.z }));
+        }
+      } catch {
+        pose = null;
+      }
+    }
 
     const result: HandLandmarkerResult = this.landmarker.detectForVideo(
       video,
@@ -82,19 +144,30 @@ export class HandTracker {
     );
 
     if (!result.landmarks || result.landmarks.length === 0) {
-      return [];
+      return { hands: [], pose };
     }
+
+    // MediaPipe Pose landmarks: 15 = physical Left wrist, 16 = physical Right wrist
+    const poseLeftWrist = pose?.[15];
+    const poseRightWrist = pose?.[16];
 
     const hands: DetectedHand[] = [];
     for (let i = 0; i < result.landmarks.length; i++) {
       const rawLandmarks = result.landmarks[i];
       const rawWorld = result.worldLandmarks?.[i];
       const handInfo = result.handednesses?.[i]?.[0];
+      const wrist = rawLandmarks[0];
 
-      // MediaPipe assumes mirrored selfie input; raw <video> pixels are always unflipped
-      // regardless of CSS mirroring, so physical Right hand is always reported as 'Left'.
-      const rawIsLeft = handInfo?.categoryName === 'Left';
-      const handedness: Handedness = rawIsLeft ? 'Right' : 'Left';
+      let handedness: Handedness;
+      if (poseLeftWrist && poseRightWrist) {
+        // Match hand wrist to anatomical Pose wrist so L/R NEVER swaps!
+        const dLeft = Math.hypot(wrist.x - poseLeftWrist.x, wrist.y - poseLeftWrist.y);
+        const dRight = Math.hypot(wrist.x - poseRightWrist.x, wrist.y - poseRightWrist.y);
+        handedness = dLeft < dRight ? 'Left' : 'Right';
+      } else {
+        // Fallback when torso is out of frame: raw <video> is unmirrored selfie pixels
+        handedness = handInfo?.categoryName === 'Left' ? 'Right' : 'Left';
+      }
 
       hands.push({
         landmarks: rawLandmarks.map((p) => ({ x: p.x, y: p.y, z: p.z })),
@@ -106,120 +179,127 @@ export class HandTracker {
       });
     }
 
-    return hands;
+    // If two hands are detected and both snapped to the same side, disambiguate cleanly
+    if (hands.length === 2 && hands[0].handedness === hands[1].handedness && poseLeftWrist && poseRightWrist) {
+      const d0Left = Math.hypot(hands[0].landmarks[0].x - poseLeftWrist.x, hands[0].landmarks[0].y - poseLeftWrist.y);
+      const d1Left = Math.hypot(hands[1].landmarks[0].x - poseLeftWrist.x, hands[1].landmarks[0].y - poseLeftWrist.y);
+      hands[0].handedness = d0Left <= d1Left ? 'Left' : 'Right';
+      hands[1].handedness = hands[0].handedness === 'Left' ? 'Right' : 'Left';
+    }
+
+    return { hands, pose };
+  }
+
+  /** Legacy helper returning only hands array */
+  detect(video: HTMLVideoElement, timestampMs: number): DetectedHand[] {
+    return this.detectFrame(video, timestampMs).hands;
   }
 
   close(): void {
     this.landmarker?.close();
+    this.poseLandmarker?.close();
     this.landmarker = null;
+    this.poseLandmarker = null;
     this.initPromise = null;
   }
 }
 
-export interface OverlayOptions {
-  mirrored: boolean;
-  isRecording?: boolean;
-  showSkeleton?: boolean;
-  guideZone?: 'chin' | 'two-hand' | 'center';
-}
-
-/**
- * Draws a precision Leica-style optical viewfinder overlay onto the live webcam canvas:
- * - Quiet 1px corner crop marks
- * - Optional subtle target framing guide ("ระดับคาง" / "วาง 2 มือในกรอบ") during Practice
- * - Translucent bone lines & joints so real fingers stay clearly visible
- */
-export function drawHandsOverlay(
+export function drawTrackingOverlay(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  hands: readonly DetectedHand[],
+  frame: TrackingFrame,
   options: OverlayOptions,
 ): void {
   const { mirrored, isRecording = false, showSkeleton = true, guideZone } = options;
   ctx.clearRect(0, 0, width, height);
 
+  const mapX = (nx: number) => (mirrored ? (1 - nx) * width : nx * width);
+  const mapY = (ny: number) => ny * height;
+
   ctx.save();
-  const pad = 16;
-  const arm = 14;
-  ctx.strokeStyle = isRecording
-    ? 'rgba(220, 38, 38, 0.85)'
-    : 'rgba(246, 244, 239, 0.3)';
-  ctx.lineWidth = 1;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
 
-  const corners: Array<[number, number, number, number]> = [
-    [pad, pad, 1, 1],
-    [width - pad, pad, -1, 1],
-    [pad, height - pad, 1, -1],
-    [width - pad, height - pad, -1, -1],
-  ];
-  for (const [cx, cy, sx, sy] of corners) {
-    ctx.beginPath();
-    ctx.moveTo(cx + sx * arm, cy);
-    ctx.lineTo(cx, cy);
-    ctx.lineTo(cx, cy + sy * arm);
-    ctx.stroke();
-  }
-
-  // Optional subtle lesson framing guide
+  // Optional lesson framing guide
   if (guideZone === 'chin') {
     const gx = width * 0.28;
     const gy = height * 0.16;
     const gw = width * 0.44;
-    const gh = height * 0.36;
-    ctx.setLineDash([5, 5]);
-    ctx.strokeStyle = 'rgba(246, 244, 239, 0.35)';
-    ctx.lineWidth = 1.2;
+    const gh = height * 0.34;
+    ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(gx, gy, gw, gh, 10);
+    ctx.roundRect(gx, gy, gw, gh, 14);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.font = '500 12px "IBM Plex Sans Thai", sans-serif';
-    ctx.fillStyle = 'rgba(246, 244, 239, 0.72)';
+    ctx.font = '700 13px "Noto Sans Thai", sans-serif';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
     ctx.textAlign = 'center';
-    ctx.fillText('เริ่มยกมือในโซนระดับคางนี้ แล้วลากลง', width * 0.5, gy - 8);
+    ctx.fillText('เริ่มยกมือระดับคางตรงนี้ แล้วลากลง', width * 0.5, gy - 10);
   } else if (guideZone === 'two-hand') {
     const gx = width * 0.2;
     const gy = height * 0.24;
     const gw = width * 0.6;
-    const gh = height * 0.54;
-    ctx.setLineDash([5, 5]);
-    ctx.strokeStyle = 'rgba(246, 244, 239, 0.32)';
-    ctx.lineWidth = 1.2;
+    const gh = height * 0.52;
+    ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(gx, gy, gw, gh, 10);
+    ctx.roundRect(gx, gy, gw, gh, 14);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.font = '500 12px "IBM Plex Sans Thai", sans-serif';
-    ctx.fillStyle = 'rgba(246, 244, 239, 0.72)';
+    ctx.font = '700 13px "Noto Sans Thai", sans-serif';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
     ctx.textAlign = 'center';
-    ctx.fillText('ยกมือทั้ง 2 ข้างให้อยู่ในกรอบนี้', width * 0.5, gy - 8);
+    ctx.fillText('ยกมือทั้ง 2 ข้างให้อยู่ในกรอบนี้', width * 0.5, gy - 10);
   }
 
-  if (hands.length === 0 || !showSkeleton) {
+  if (!showSkeleton) {
     ctx.restore();
     return;
   }
 
-  const mapX = (nx: number) => (mirrored ? (1 - nx) * width : nx * width);
-  const mapY = (ny: number) => ny * height;
+  // 1. Draw upper-body pose skeleton (shoulders, arms, torso) cleanly
+  if (frame.pose) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+    ctx.lineWidth = 2.5;
+    for (const [aIdx, bIdx] of UPPER_BODY_CONNECTIONS) {
+      const a = frame.pose[aIdx];
+      const b = frame.pose[bIdx];
+      if (!a || !b) continue;
+      ctx.beginPath();
+      ctx.moveTo(mapX(a.x), mapY(a.y));
+      ctx.lineTo(mapX(b.x), mapY(b.y));
+      ctx.stroke();
+    }
 
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
+    for (const jIdx of UPPER_BODY_JOINTS) {
+      const pt = frame.pose[jIdx];
+      if (!pt) continue;
+      ctx.beginPath();
+      ctx.arc(mapX(pt.x), mapY(pt.y), 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = jIdx % 2 === 1 ? '#1cb0f6' : '#ff9600';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+    }
+  }
 
-  for (const hand of hands) {
+  // 2. Draw detailed 21-point hand skeletons for both hands
+  for (const hand of frame.hands) {
     const isLeft = hand.handedness === 'Left';
-    const boneColor = isRecording ? '#f87171' : '#f4f3ef';
-    const accentColor = isRecording
-      ? '#ef4444'
+    const strokeCol = isRecording
+      ? 'rgba(255, 75, 75, 0.85)'
       : isLeft
-        ? '#f4f3ef'
-        : '#ef5b32';
+        ? 'rgba(28, 176, 246, 0.88)'
+        : 'rgba(255, 150, 0, 0.9)';
+    const tipCol = isRecording ? '#ff4b4b' : isLeft ? '#1cb0f6' : '#ff9600';
 
-    ctx.lineWidth = 1.75;
-    ctx.strokeStyle = isLeft
-      ? 'rgba(244, 243, 239, 0.72)'
-      : 'rgba(239, 91, 50, 0.78)';
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = strokeCol;
 
     for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
       const a = hand.landmarks[startIdx];
@@ -238,31 +318,33 @@ export function drawHandsOverlay(
       const isTip = FINGERTIPS.has(i);
 
       ctx.beginPath();
-      ctx.arc(x, y, isWrist ? 4.5 : isTip ? 3.8 : 2.5, 0, Math.PI * 2);
-      ctx.fillStyle = isTip ? accentColor : boneColor;
+      ctx.arc(x, y, isWrist ? 5 : isTip ? 4.2 : 2.8, 0, Math.PI * 2);
+      ctx.fillStyle = isTip ? tipCol : '#ffffff';
       ctx.fill();
-      ctx.lineWidth = 1.1;
-      ctx.strokeStyle = 'rgba(17, 17, 16, 0.85)';
+      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = '#141c24';
       ctx.stroke();
     }
 
     const wrist = hand.landmarks[0];
-    const wx = Math.max(20, Math.min(width - 20, mapX(wrist.x)));
-    const wy = Math.min(height - 16, mapY(wrist.y) + 20);
-    const tag = isLeft ? 'L' : 'R';
+    const wx = Math.max(26, Math.min(width - 26, mapX(wrist.x)));
+    const wy = Math.min(height - 18, mapY(wrist.y) + 22);
+    const tag = isLeft ? 'ซ้าย (L)' : 'ขวา (R)';
 
-    ctx.font = '500 11px "IBM Plex Mono", ui-monospace, monospace';
+    ctx.font = '700 11px "Noto Sans Thai", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(17, 17, 16, 0.82)';
+    const bw = 54;
+    const bh = 20;
+    ctx.fillStyle = 'rgba(20, 28, 36, 0.88)';
     ctx.beginPath();
-    ctx.roundRect(wx - 11, wy - 9, 22, 18, 4);
+    ctx.roundRect(wx - bw / 2, wy - bh / 2, bw, bh, 999);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(244, 243, 239, 0.22)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = tipCol;
+    ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    ctx.fillStyle = accentColor;
+    ctx.fillStyle = '#ffffff';
     ctx.fillText(tag, wx, wy + 0.5);
   }
 
