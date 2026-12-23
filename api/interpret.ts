@@ -23,20 +23,37 @@ const MODELS = [
   'gemini-3.8-flash',
   'gemini-3.6-flash',
   'gemini-3.5-flash-lite',
-  'gemini-4-hydrogen',
+  'gemini-2.5-flash',
 ] as const;
+
+function extractInteractionText(interaction: unknown): string {
+  const obj = interaction as {
+    output_text?: string;
+    outputs?: Array<{ type?: string; text?: string }>;
+  };
+  if (obj?.output_text && obj.output_text.trim()) {
+    return obj.output_text;
+  }
+  if (Array.isArray(obj?.outputs)) {
+    const joined = obj.outputs
+      .filter((o) => typeof o?.text === 'string')
+      .map((o) => o.text)
+      .join('\n')
+      .trim();
+    if (joined) return joined;
+  }
+  return '';
+}
 
 function formatFriendlyError(raw: string): string {
   if (raw.includes('SERVICE_DISABLED') || raw.includes('aiplatform.googleapis.com')) {
-    const urlMatch = raw.match(/https:\/\/console\.developers\.google\.com\/[^\s"\\]+/);
-    const activateUrl = urlMatch?.[0] ?? 'https://console.cloud.google.com/apis/library/aiplatform.googleapis.com';
-    return `คีย์นี้เป็น Vertex AI (ขึ้นต้น AQ.) แต่ยังไม่ได้เปิดใช้ Agent Platform API ใน Google Cloud — กดเปิดได้ที่ ${activateUrl} หรือใช้คีย์ฟรีจาก Google AI Studio (ขึ้นต้น AIza...) แทนใน Vercel Environment Variables`;
+    return 'ระบบเรียก API ผิดฝั่ง (Vertex AI) — กรุณารออัปเดตหน้าเว็บแล้วลองใหม่อีกครั้งครับ';
   }
   if (raw.includes('API_KEY_INVALID') || raw.includes('401') || raw.includes('403')) {
-    return 'API Key ไม่ถูกต้องหรือไม่มีสิทธิ์ใช้งาน ลองตรวจสอบ GEMINI_API_KEY ใน Vercel (แนะนำคีย์ AIza... ฟรีจาก aistudio.google.com/apikey)';
+    return 'API Key ไม่ถูกต้องหรือไม่มีสิทธิ์ใช้งาน ลองตรวจสอบ GEMINI_API_KEY ใน Vercel แล้วกด Redeploy ครับ';
   }
   if (raw.includes('429') || raw.includes('RESOURCE_EXHAUSTED')) {
-    return 'ใช้งานเกินโควตาชั่วคราว (Rate Limit) รอสักครู่แล้วกดลองใหม่ครับ';
+    return 'ใช้งานเกินโควตา Free Tier ชั่วคราว รอสัก 15–30 วินาทีแล้วกดลองใหม่ครับ';
   }
   return raw.length > 260 ? `${raw.slice(0, 260)}…` : raw;
 }
@@ -111,9 +128,12 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
     data.replace(/^data:image\/[a-z]+;base64,/i, ''),
   );
 
-  // Detect Vertex AI Express Mode keys ("AQ.*") vs Google AI Studio keys ("AIza*")
-  const isVertexExpress = apiKey.startsWith('AQ.');
-  const client = isVertexExpress
+  // Always use Google AI Studio (Gemini Developer API) by default — works for both AQ.* and AIza* keys!
+  const envVars = (
+    globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }
+  ).process?.env;
+  const forceVertex = envVars?.GOOGLE_GENAI_USE_VERTEXAI === 'true';
+  const client = forceVertex
     ? new GoogleGenAI({ vertexai: true, apiKey })
     : new GoogleGenAI({ apiKey });
 
@@ -122,7 +142,27 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
   for (const model of MODELS) {
     try {
       let text = '';
-      if (isVertexExpress) {
+      if (!forceVertex) {
+        try {
+          const interaction = await client.interactions.create({
+            model,
+            input: [
+              { type: 'text' as const, text: prompt },
+              ...cleanFrames.map((data) => ({
+                type: 'image' as const,
+                data,
+                mime_type: 'image/jpeg' as const,
+              })),
+            ],
+            store: false,
+          });
+          text = extractInteractionText(interaction);
+        } catch {
+          text = '';
+        }
+      }
+
+      if (!text) {
         const resp = await client.models.generateContent({
           model,
           contents: [
@@ -138,26 +178,12 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
           ],
         });
         text = resp.text ?? '';
-      } else {
-        const interaction = await client.interactions.create({
-          model,
-          input: [
-            { type: 'text' as const, text: prompt },
-            ...cleanFrames.map((data) => ({
-              type: 'image' as const,
-              data,
-              mime_type: 'image/jpeg' as const,
-            })),
-          ],
-          store: false,
-        });
-        text = interaction.output_text ?? '';
       }
 
       const parsed = parseModelJson(text);
       res.status(200).json({
         model,
-        provider: isVertexExpress ? 'vertex-express' : 'ai-studio',
+        provider: forceVertex ? 'vertex' : 'ai-studio',
         ...parsed,
       });
       return;
