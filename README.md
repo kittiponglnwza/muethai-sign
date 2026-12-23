@@ -1,4 +1,4 @@
-# MueThai Sign
+# SIGNLINK
 
 Real-time, client-side dual-hand sign language tutor and translator built with **TypeScript**, **Vite**, and **MediaPipe Hand Landmarker** — architected with an isolated KNN engine (`src/engine/`) ready to swap to **Rust / WebAssembly** later.
 
