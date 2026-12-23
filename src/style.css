@@ -230,10 +230,9 @@ a:focus-visible {
 
 .camera-stage {
   position: relative;
-  width: 100%;
-  max-height: 68dvh;
+  width: min(100%, calc(68dvh * var(--cam-ar, 1.3333)));
   margin: 0 auto;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: var(--cam-ar, 4 / 3);
   background: #0a0a09;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
@@ -494,6 +493,10 @@ a:focus-visible {
   .reference-top {
     grid-template-columns: 1fr;
   }
+  .reference-plate {
+    max-width: 200px;
+    margin: 0 auto;
+  }
 }
 
 .reference-plate {
@@ -514,33 +517,42 @@ a:focus-visible {
   display: block;
 }
 
-/* Purposeful instructional hand-motion animations inside the reference diagram */
+/* Smooth non-teleporting instructional motion animations inside reference diagram */
 .anim-wave {
-  transform-origin: 95px 156px;
+  transform-box: view-box;
+  transform-origin: 95px 158px;
   animation: signWave 1.8s ease-in-out infinite;
 }
 
 @keyframes signWave {
-  0%, 100% { transform: rotate(-12deg); }
-  50% { transform: rotate(12deg); }
+  0%, 100% { transform: rotate(-11deg); }
+  50% { transform: rotate(11deg); }
 }
 
 .anim-thankyou {
-  animation: signThankYou 2.1s ease-in-out infinite;
+  animation: signThankYou 2.4s ease-in-out infinite;
 }
 
 @keyframes signThankYou {
-  0%, 15% { transform: translateY(-6px); opacity: 0.95; }
-  75%, 100% { transform: translateY(38px); opacity: 0.7; }
+  0%, 100% { transform: translateY(-4px); }
+  55% { transform: translateY(34px); }
 }
 
 .anim-lift {
-  animation: signLift 2s ease-in-out infinite;
+  animation: signLift 2.2s ease-in-out infinite;
 }
 
 @keyframes signLift {
-  0%, 15% { transform: translateY(10px); }
-  75%, 100% { transform: translateY(-18px); }
+  0%, 100% { transform: translateY(10px); }
+  55% { transform: translateY(-16px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-wave,
+  .anim-thankyou,
+  .anim-lift {
+    animation: none;
+  }
 }
 
 .lesson-meta-row {
@@ -674,6 +686,42 @@ a:focus-visible {
 
 .ai-coach-box.passed {
   border-color: rgba(84, 166, 120, 0.45);
+}
+
+.finger-bars {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.finger-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.finger-cell.matched {
+  border-color: rgba(84, 166, 120, 0.45);
+  background: var(--success-soft);
+}
+
+.finger-cell-name {
+  font-size: 11px;
+  color: var(--text);
+}
+
+.finger-cell-state {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.finger-cell.matched .finger-cell-state {
+  color: var(--success);
 }
 
 .practice-footer {
@@ -1099,6 +1147,12 @@ a:focus-visible {
   color: var(--text);
   border-color: var(--border-strong);
   background: var(--surface-2);
+}
+
+.btn-quiet[aria-pressed='true'] {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .btn-danger-quiet {

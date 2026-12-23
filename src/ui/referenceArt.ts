@@ -11,7 +11,6 @@ export interface AnimatedLessonMeta {
   motionCueTh: string;
   summaryTh: string;
   stepsTh: string[];
-  targetFingers?: Record<FingerName, 'extended' | 'curled' | 'curved'>;
 }
 
 export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
@@ -27,8 +26,8 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
     summaryTh: 'ยกฝ่ามือเปิดหันเข้าหากล้อง แล้วโบกมือซ้าย–ขวาเป็นจังหวะทักทาย',
     stepsTh: [
       'ยกมือขึ้นระดับอก หันฝ่ามือเข้าหากล้องและเหยียดนิ้วครบ 5 นิ้ว',
-      'โบกมือซ้าย–ขวาช้า ๆ 1–2 รอบ (ดูลูกศรเคลื่อนไหวในภาพตัวอย่าง)',
-      'ระบบจะตรวจทั้งรูปมือ + การขยับ และอ่านออกเสียง "สวัสดีครับ" เมื่อผ่าน',
+      'โบกมือซ้าย–ขวาช้า ๆ 1–2 รอบ (ตามลูกศรด้านบน)',
+      'ระบบตรวจทั้งรูปมือและการขยับ แล้วอ่านออกเสียงเมื่อผ่าน',
     ],
   },
   {
@@ -42,9 +41,9 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
     motionCueTh: 'ยกฝ่ามือระดับคาง แล้วลากยื่นลงด้านหน้า',
     summaryTh: 'เริ่มต้นด้วยฝ่ามือแบนบริเวณคาง แล้วลดมือยื่นออกไปด้านหน้าเข้าหาคู่สนทนา',
     stepsTh: [
-      'เหยียดนิ้วทั้ง 5 ยกฝ่ามือขึ้นใกล้ระดับคาง (ครึ่งบนของจอ)',
-      'ลากมือเคลื่อนลงและยื่นออกไปข้างหน้าอย่างนุ่มนวล',
-      'ทำซ้ำช้า ๆ จนแถบการขยับวิ่งเต็ม 100%',
+      'เหยียดนิ้วทั้ง 4 ชิดกัน ยกฝ่ามือขึ้นใกล้ระดับคาง (ครึ่งบนของจอ)',
+      'ลากมือเคลื่อนลงและยื่นออกไปด้านหน้าอย่างนุ่มนวล',
+      'ทำต่อเนื่องจากคางลงมาด้านหน้าจนแถบการขยับครบ 100%',
     ],
   },
   {
@@ -56,10 +55,10 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
     mode: 'dynamic',
     handCount: 2,
     motionCueTh: 'ใช้ 2 มือ: แบมือรองล่าง + กำมือวางบน แล้วยกขึ้นพร้อมกัน',
-    summaryTh: 'ท่าภาษามือ 2 มือ: แบฝ่ามือข้างหนึ่งรองรับไว้ด้านล่าง กำมืออีกข้างวางด้านบนแล้วยกขึ้น',
+    summaryTh: 'ท่าภาษามือ 2 มือ: แบฝ่ามือข้างหนึ่งรองรับด้านล่าง กำมืออีกข้างวางด้านบนแล้วยกขึ้น',
     stepsTh: [
-      'ยกมือทั้ง 2 ข้างเข้ากล้องให้เห็นป้าย L และ R พร้อมกัน',
-      'มือหนึ่งแบหงายรองด้านล่าง อีกมือกำหมัดวางซ้อนใกล้กัน',
+      'ยกมือทั้ง 2 ข้างเข้ากล้องให้เห็นทั้ง L และ R พร้อมกัน',
+      'มือล่างแบฝ่ามือรองไว้ มือบนกำหมัดวางซ้อนเหนือมือล่าง',
       'ยกมือทั้งสองข้างขึ้นพร้อมกันเบา ๆ',
     ],
   },
@@ -68,14 +67,15 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
     code: '04',
     titleTh: 'ใช่ / เยี่ยมมาก',
     titleEn: 'Yes / Good — Thumbs up',
-    category: 'Response',
-    mode: 'dynamic',
+    category: 'Response · Hold',
+    mode: 'static',
     handCount: 1,
-    motionCueTh: 'กำ 4 นิ้วลง ชูนิ้วโป้งขึ้นตรง',
+    motionCueTh: 'กำ 4 นิ้วลง ชูนิ้วโป้งขึ้นตรง แล้วค้างไว้ 0.7 วินาที',
     summaryTh: 'กำนิ้วชี้ กลาง นาง ก้อย แน่น แล้วชูนิ้วโป้งตั้งตรงชี้ขึ้นด้านบน',
     stepsTh: [
       'งอนิ้วชี้ กลาง นาง ก้อย เก็บเข้าฝ่ามือ',
-      'ชูนิ้วโป้งขึ้นตรง หันด้านข้างให้กล้องเห็นชัด',
+      'ชูนิ้วโป้งขึ้นตรง หันด้านข้างให้กล้องเห็นชัดเจน',
+      'ค้างท่านิ่งไว้ 0.7 วินาทีเพื่อผ่านด่าน',
     ],
   },
   {
@@ -83,14 +83,15 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
     code: '05',
     titleTh: 'ไม่ใช่ / ปฏิเสธ',
     titleEn: 'No — Thumbs down',
-    category: 'Response',
-    mode: 'dynamic',
+    category: 'Response · Hold',
+    mode: 'static',
     handCount: 1,
-    motionCueTh: 'กำ 4 นิ้วลง คว่ำนิ้วโป้งชี้ลง',
+    motionCueTh: 'กำ 4 นิ้วลง คว่ำนิ้วโป้งชี้ลง แล้วค้างไว้ 0.7 วินาที',
     summaryTh: 'กำนิ้วทั้ง 4 เก็บเข้าฝ่ามือ แล้วคว่ำนิ้วโป้งชี้ลงด้านล่างชัดเจน',
     stepsTh: [
       'งอนิ้วชี้ กลาง นาง ก้อย เก็บลง',
       'หมุนข้อมือให้นิ้วโป้งชี้ลงด้านล่างชัดเจน',
+      'ค้างท่านิ่งไว้ 0.7 วินาทีเพื่อผ่านด่าน',
     ],
   },
   {
@@ -98,14 +99,15 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
     code: '06',
     titleTh: 'โอเค / ตกลง',
     titleEn: 'OK — Pinch ring',
-    category: 'Response',
-    mode: 'dynamic',
+    category: 'Response · Hold',
+    mode: 'static',
     handCount: 1,
-    motionCueTh: 'แตะปลายนิ้วโป้งกับนิ้วชี้ เหยียด 3 นิ้วขึ้น',
+    motionCueTh: 'แตะปลายนิ้วโป้งกับนิ้วชี้ เหยียด 3 นิ้วขึ้น แล้วค้างไว้',
     summaryTh: 'แตะปลายนิ้วโป้งกับปลายนิ้วชี้ชนกันเป็นวงกลม เหยียดอีก 3 นิ้วขึ้นตรง',
     stepsTh: [
       'แตะปลายนิ้วโป้งกับนิ้วชี้เป็นวงกลม',
       'เหยียดนิ้วกลาง นาง ก้อย ขึ้นตรงหน้ากล้อง',
+      'ค้างท่านิ่งไว้ 0.7 วินาทีเพื่อผ่านด่าน',
     ],
   },
   {
@@ -113,14 +115,15 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
     code: '07',
     titleTh: 'รักนะ (ILY)',
     titleEn: 'I Love You',
-    category: 'Expression',
-    mode: 'dynamic',
+    category: 'Expression · Hold',
+    mode: 'static',
     handCount: 1,
-    motionCueTh: 'กางนิ้วโป้ง ชี้ ก้อย พับกลางกับนาง',
+    motionCueTh: 'กางนิ้วโป้ง ชี้ ก้อย พับกลางกับนาง แล้วค้างไว้',
     summaryTh: 'ภาษามือสากล I-L-Y: เหยียดนิ้วโป้ง นิ้วชี้ และนิ้วก้อย พับนิ้วกลางกับนิ้วนางลง',
     stepsTh: [
       'เหยียดนิ้วโป้ง นิ้วชี้ และนิ้วก้อยออก',
       'พับนิ้วกลางและนิ้วนางเก็บลงที่ฝ่ามือ',
+      'ค้างท่านิ่งไว้ 0.7 วินาทีเพื่อผ่านด่าน',
     ],
   },
   {
@@ -128,42 +131,42 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
     code: '08',
     titleTh: 'ตัว V / เลข 2',
     titleEn: 'ASL V — Peace / Two',
-    category: 'ASL Alphabet',
+    category: 'ASL · Hold',
     mode: 'static',
     handCount: 1,
-    motionCueTh: 'ชูนิ้วชี้กับนิ้วกลางแยกเป็นตัว V',
+    motionCueTh: 'ชูนิ้วชี้กับนิ้วกลางแยกเป็นตัว V แล้วค้างไว้',
     summaryTh: 'เหยียดนิ้วชี้และนิ้วกลางแยกออกเป็นตัว V พับนิ้วที่เหลือลง',
     stepsTh: [
       'เหยียดนิ้วชี้และนิ้วกลางขึ้นแล้วกางแยกออก',
       'งอนิ้วนาง นิ้วก้อย และพับนิ้วโป้งเก็บลง',
+      'ค้างท่านิ่งไว้ 0.7 วินาทีเพื่อผ่านด่าน',
     ],
   },
 ];
 
 /**
- * Renders an animated SVG motion guide showing both hand shape AND trajectory arrow
- * so first-time learners see immediately how to move their hand(s).
+ * Renders a smooth, non-teleporting SVG instructional guide for each lesson.
  */
 export function renderAnimatedLessonSvg(lessonId: string, fallbackStatic?: TutorialLesson): string {
   if (lessonId === 'hello-wave') {
     return `
       <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="Hello wave animated hand guide">
         <defs>
-          <marker id="arr-accent" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <marker id="arr-wave" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M 0 1 L 10 5 L 0 9 z" fill="#d47644" />
           </marker>
         </defs>
-        <!-- Curved wave trajectory guide -->
-        <path d="M 38 30 Q 90 12 142 30" fill="none" stroke="#d47644" stroke-width="1.6" stroke-dasharray="4 3"
-              marker-start="url(#arr-accent)" marker-end="url(#arr-accent)" opacity="0.85" />
+        <!-- Clean wave trajectory arc above fingertips -->
+        <path d="M 38 22 Q 90 8 142 22" fill="none" stroke="#d47644" stroke-width="1.6" stroke-dasharray="4 3"
+              marker-start="url(#arr-wave)" marker-end="url(#arr-wave)" opacity="0.9" />
         <g class="anim-wave" fill="none" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M62 156 L62 102 C62 92 70 88 88 88 L114 88 C126 88 132 96 132 108 L126 156"
+          <path d="M64 162 L64 110 C64 100 72 96 88 96 L112 96 C124 96 130 104 130 116 L124 162"
                 fill="rgba(242, 241, 237, 0.04)" stroke="#8c8b85" stroke-width="1.6"/>
-          <path d="M65 94 L62 42 C62 34 74 34 74 42 L77 92" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
-          <path d="M83 90 L83 34 C83 26 95 26 95 34 L95 90" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
-          <path d="M101 93 L104 42 C104 34 116 34 116 42 L113 94" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
-          <path d="M118 98 L128 56 C130 48 141 50 139 58 L129 104" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
-          <path d="M62 128 L34 98 C28 92 37 84 43 90 L66 112" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
+          <path d="M67 102 L64 52 C64 44 75 44 75 52 L78 100" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
+          <path d="M84 98 L84 44 C84 36 95 36 95 44 L95 98" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
+          <path d="M101 101 L104 52 C104 44 115 44 115 52 L112 102" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
+          <path d="M117 106 L126 66 C128 58 138 60 136 68 L127 112" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
+          <path d="M64 134 L36 106 C30 100 39 92 45 98 L68 118" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
         </g>
       </svg>
     `;
@@ -177,17 +180,21 @@ export function renderAnimatedLessonSvg(lessonId: string, fallbackStatic?: Tutor
             <path d="M 0 1 L 10 5 L 0 9 z" fill="#d47644" />
           </marker>
         </defs>
-        <!-- Chin reference arc -->
-        <path d="M 60 32 Q 90 54 120 32" fill="none" stroke="#706f69" stroke-width="1.5" stroke-dasharray="3 3"/>
-        <text x="90" y="24" text-anchor="middle" fill="#706f69" font-size="10" font-family="IBM Plex Sans Thai, sans-serif">ระดับคาง</text>
-        <!-- Downward-forward trajectory arrow -->
-        <path d="M 140 52 L 140 132" fill="none" stroke="#d47644" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-ty)"/>
+        <!-- Chin outline guide -->
+        <path d="M 60 28 Q 90 48 120 28" fill="none" stroke="#8c8b85" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <text x="90" y="20" text-anchor="middle" fill="#a8a7a0" font-size="10" font-family="IBM Plex Sans Thai, sans-serif">ระดับคาง</text>
+        <!-- Downward glide arrow -->
+        <path d="M 142 50 L 142 138" fill="none" stroke="#d47644" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-ty)"/>
+        <!-- Flat 4-finger hand gliding from chin downward -->
         <g class="anim-thankyou" fill="none" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M64 106 L64 70 C64 62 72 58 88 58 L112 58 C122 58 128 64 128 74 L122 108"
-                fill="rgba(212,118,68,0.14)" stroke="#d47644" stroke-width="1.7"/>
-          <line x1="78" y1="58" x2="78" y2="82" stroke="#d47644" stroke-width="1.3"/>
-          <line x1="94" y1="58" x2="94" y2="84" stroke="#d47644" stroke-width="1.3"/>
-          <line x1="110" y1="58" x2="110" y2="82" stroke="#d47644" stroke-width="1.3"/>
+          <path d="M66 118 L66 84 C66 78 72 74 88 74 L108 74 C118 74 122 80 122 88 L118 118 Z"
+                fill="rgba(242,241,237,0.05)" stroke="#8c8b85" stroke-width="1.5"/>
+          <path d="M68 78 L68 50 C68 44 77 44 77 50 L77 78" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.6"/>
+          <path d="M79 76 L79 46 C79 40 88 40 88 46 L88 76" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.6"/>
+          <path d="M90 76 L90 48 C90 42 99 42 99 48 L99 76" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.6"/>
+          <path d="M101 78 L101 54 C101 48 110 48 110 54 L110 78" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.6"/>
+          <!-- Tucked side thumb -->
+          <path d="M66 102 L56 86 C54 82 60 78 64 82 L68 92" fill="rgba(212,118,68,0.12)" stroke="#d47644" stroke-width="1.5"/>
         </g>
       </svg>
     `;
@@ -201,15 +208,20 @@ export function renderAnimatedLessonSvg(lessonId: string, fallbackStatic?: Tutor
             <path d="M 0 1 L 10 5 L 0 9 z" fill="#54a678" />
           </marker>
         </defs>
-        <!-- Upward lift arrows -->
-        <path d="M 28 126 L 28 54" fill="none" stroke="#54a678" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-help)"/>
-        <path d="M 152 126 L 152 54" fill="none" stroke="#54a678" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-help)"/>
+        <path d="M 24 134 L 24 52" fill="none" stroke="#54a678" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-help)"/>
+        <path d="M 156 134 L 156 52" fill="none" stroke="#54a678" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-help)"/>
         <g class="anim-lift" fill="none" stroke-linecap="round" stroke-linejoin="round">
-          <!-- Bottom flat palm (Left) -->
-          <rect x="44" y="114" width="92" height="18" rx="9" fill="rgba(84,166,120,0.16)" stroke="#54a678" stroke-width="1.7"/>
-          <!-- Top fist + thumb (Right) -->
-          <rect x="64" y="76" width="52" height="36" rx="10" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
-          <path d="M 80 76 L 80 56 C 80 48 92 48 92 56 L 92 76" fill="rgba(212,118,68,0.22)" stroke="#d47644" stroke-width="1.7"/>
+          <!-- Bottom open palm (L) -->
+          <path d="M40 124 C44 114 60 112 90 112 C120 112 136 114 140 124 C138 134 122 138 90 138 C58 138 42 134 40 124 Z"
+                fill="rgba(84,166,120,0.16)" stroke="#54a678" stroke-width="1.7"/>
+          <!-- Top thumbs-up fist (R) resting above palm -->
+          <path d="M68 112 L68 84 C68 74 76 68 88 68 L106 68 C116 68 122 74 122 84 L122 102 C122 108 116 112 108 112 Z"
+                fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
+          <path d="M78 68 L78 46 C78 38 90 38 90 46 L90 68"
+                fill="rgba(212,118,68,0.22)" stroke="#d47644" stroke-width="1.7"/>
+          <line x1="94" y1="80" x2="118" y2="80" stroke="#a8a7a0" stroke-width="1.2"/>
+          <line x1="94" y1="92" x2="118" y2="92" stroke="#a8a7a0" stroke-width="1.2"/>
+          <line x1="94" y1="103" x2="116" y2="103" stroke="#a8a7a0" stroke-width="1.2"/>
         </g>
       </svg>
     `;
@@ -361,34 +373,25 @@ export function renderReferenceHandSvg(lesson: TutorialLesson): string {
   }
 
   const vSpread = lesson.id === 'v-peace';
-  const together = lesson.id === 'asl-b';
 
   const indexPath = isExt('index')
     ? vSpread
       ? 'M68 92 L54 34 C52 26 64 24 66 32 L79 90'
-      : together
-        ? 'M68 90 L68 32 C68 24 80 24 80 32 L80 90'
-        : 'M65 92 L62 32 C62 24 74 24 74 32 L77 90'
+      : 'M65 92 L62 32 C62 24 74 24 74 32 L77 90'
     : 'M65 92 C65 78 78 78 78 92 L78 104 C78 110 65 110 65 104 Z';
 
   const middlePath = isExt('middle')
     ? vSpread
       ? 'M86 89 L98 28 C100 20 112 22 110 30 L98 91'
-      : together
-        ? 'M81 88 L81 26 C81 18 93 18 93 26 L93 88'
-        : 'M83 88 L83 24 C83 16 95 16 95 24 L95 88'
+      : 'M83 88 L83 24 C83 16 95 16 95 24 L95 88'
     : 'M83 90 C83 76 96 76 96 90 L96 104 C96 110 83 110 83 104 Z';
 
   const ringPath = isExt('ring')
-    ? together
-      ? 'M94 90 L94 30 C94 22 106 22 106 30 L106 90'
-      : 'M101 91 L104 32 C104 24 116 24 116 32 L113 92'
+    ? 'M101 91 L104 32 C104 24 116 24 116 32 L113 92'
     : 'M101 92 C101 78 114 78 114 92 L114 106 C114 112 101 112 101 106 Z';
 
   const pinkyPath = isExt('pinky')
-    ? together
-      ? 'M107 94 L107 46 C107 38 118 38 118 46 L118 96'
-      : 'M118 96 L128 48 C130 40 141 42 139 50 L129 102'
+    ? 'M118 96 L128 48 C130 40 141 42 139 50 L129 102'
     : 'M118 98 C118 85 130 85 130 98 L130 110 C130 116 118 116 118 110 Z';
 
   const thumbPath = isExt('thumb')

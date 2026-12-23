@@ -7,9 +7,10 @@ import {
 } from './ai/geminiInterpreter';
 import {
   CustomMotionSample,
-  evaluateBestHandForLesson,
   evaluateDataset,
   EvaluationResult,
+  FingerFeedback,
+  FingerState,
   KnnClassifier,
   MotionSignEngine,
   normalizeLandmarks,
@@ -37,6 +38,10 @@ const $ = <T extends HTMLElement>(id: string): T => {
 };
 
 const STORAGE_CUSTOM_MOTIONS = 'muethai_custom_motions_v1';
+const STATIC_HOLD_MS = 700;
+const PASS_LATCH_MS = 1800;
+const LABEL_AI_COACH = 'Check with Gemini Vision (2s)';
+const LABEL_GEMINI_TRANSLATE = 'Sign & translate with Gemini (2.2s)';
 
 // Core engines
 const store = new DatasetStore();
@@ -59,8 +64,15 @@ let latestPrimaryFeatures: Float32Array | null = null;
 // Practice & Quiz state
 let activeLessonIdx = 0;
 let quizMode = false;
+let quizQueue: number[] = [];
+const quizPassedIds = new Set<string>();
+const quizTotal = INTERACTIVE_LESSONS.length;
+let quizAdvanceTimer: number | null = null;
 const completedLessons = new Set<string>();
-let lastLessonPassAt = 0;
+let staticHoldStartMs: number | null = null;
+let passLatchedUntilMs = 0;
+let passLatchedLessonId: string | null = null;
+let geminiRequestSeq = 0;
 
 // Chat & Offline phrase dedupe state
 interface ChatMessage {
@@ -134,8 +146,10 @@ const practiceHintEl = $<HTMLSpanElement>('practice-hint');
 const practiceScoreEl = $<HTMLSpanElement>('practice-score');
 const meterShapeEl = $<HTMLDivElement>('meter-shape');
 const valShapeEl = $<HTMLSpanElement>('val-shape');
+const meter2LabelEl = $<HTMLSpanElement>('meter-2-label');
 const meterMotionEl = $<HTMLDivElement>('meter-motion');
 const valMotionEl = $<HTMLSpanElement>('val-motion');
+const fingerBarsEl = $<HTMLDivElement>('finger-bars');
 const aiCoachBoxEl = $<HTMLDivElement>('ai-coach-box');
 const btnAiCoach = $<HTMLButtonElement>('btn-ai-coach');
 const btnSpeakLesson = $<HTMLButtonElement>('btn-speak-lesson');
@@ -222,11 +236,19 @@ function nowTimeStr(): string {
   });
 }
 
+function stateLabelTh(state: FingerState): string {
+  if (state === 'extended') return 'เหยียด';
+  if (state === 'curved') return 'โค้ง';
+  return 'งอเก็บ';
+}
+
 function syncGeminiKeyStatus(): void {
   const key = getSavedGeminiKey();
   inputGeminiKey.value = key;
   if (key) {
-    geminiStatusBadge.textContent = 'Key saved · ready';
+    geminiStatusBadge.textContent = key.startsWith('AQ.')
+      ? 'Vertex key saved'
+      : 'Key saved · ready';
     geminiStatusBadge.classList.add('connected');
   } else {
     geminiStatusBadge.textContent = 'Server key or paste key';
@@ -238,13 +260,80 @@ function activeLesson(): AnimatedLessonMeta {
   return INTERACTIVE_LESSONS[activeLessonIdx];
 }
 
+function cancelPendingGeminiRequests(): void {
+  geminiRequestSeq++;
+  if (burstRemaining === 0) {
+    hudRecordingEl.classList.add('hidden');
+  }
+  btnAiCoach.textContent = LABEL_AI_COACH;
+  btnAiCoach.disabled = false;
+  btnGeminiTranslate.textContent = LABEL_GEMINI_TRANSLATE;
+  btnGeminiTranslate.disabled = false;
+}
+
+function resetPracticeTransientState(): void {
+  cancelPendingGeminiRequests();
+  motionEngine.clear();
+  staticHoldStartMs = null;
+  passLatchedUntilMs = 0;
+  passLatchedLessonId = null;
+  if (quizAdvanceTimer !== null) {
+    window.clearTimeout(quizAdvanceTimer);
+    quizAdvanceTimer = null;
+  }
+  aiCoachBoxEl.classList.add('hidden');
+}
+
+function resetPracticeMetersUI(): void {
+  const lesson = activeLesson();
+  practiceScoreEl.textContent = '0%';
+  practiceScoreEl.classList.remove('passed');
+  meterShapeEl.style.width = '0%';
+  meterShapeEl.classList.remove('passed');
+  valShapeEl.textContent = '0%';
+  meterMotionEl.style.width = '0%';
+  meterMotionEl.classList.remove('passed');
+  valMotionEl.textContent = '0%';
+  practiceHintEl.textContent = cameraActive
+    ? lesson.motionCueTh
+    : 'กด Start webcam เพื่อเริ่มฝึกและตรวจท่าแบบเรียลไทม์';
+  practiceHintEl.classList.remove('passed');
+  renderFingerBars(null);
+}
+
+function renderFingerBars(feedback: FingerFeedback[] | null): void {
+  const lesson = activeLesson();
+  // Show per-finger diagnostics on single-hand poses that define finger targets
+  if (!feedback || feedback.length === 0 || lesson.handCount === 2) {
+    fingerBarsEl.classList.add('hidden');
+    fingerBarsEl.innerHTML = '';
+    return;
+  }
+
+  fingerBarsEl.classList.remove('hidden');
+  fingerBarsEl.innerHTML = feedback
+    .map(
+      (fb) => `
+      <div class="finger-cell ${fb.matched ? 'matched' : ''}">
+        <span class="finger-cell-name">${fb.labelTh}</span>
+        <span class="finger-cell-state">${fb.matched ? 'ตรงแล้ว' : stateLabelTh(fb.expected)}</span>
+      </div>`,
+    )
+    .join('');
+}
+
 function renderLessonStrip(): void {
-  practiceProgressCountEl.textContent = `${completedLessons.size} / ${INTERACTIVE_LESSONS.length} passed`;
+  practiceProgressCountEl.textContent = quizMode
+    ? `Quiz: ${quizPassedIds.size} / ${quizTotal}`
+    : `${completedLessons.size} / ${INTERACTIVE_LESSONS.length} passed`;
+
   lessonStripEl.innerHTML = '';
 
   INTERACTIVE_LESSONS.forEach((lesson, idx) => {
     const isSelected = idx === activeLessonIdx;
-    const isCompleted = completedLessons.has(lesson.id);
+    const isCompleted = quizMode
+      ? quizPassedIds.has(lesson.id)
+      : completedLessons.has(lesson.id);
 
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -266,8 +355,10 @@ function renderLessonStrip(): void {
 
     btn.addEventListener('click', () => {
       activeLessonIdx = idx;
-      motionEngine.clear();
-      aiCoachBoxEl.classList.add('hidden');
+      if (quizMode) {
+        quizQueue = quizQueue.filter((qIdx) => qIdx !== idx);
+      }
+      resetPracticeTransientState();
       renderActiveLesson();
     });
 
@@ -284,9 +375,12 @@ function renderActiveLesson(): void {
   lessonTitleThEl.textContent = lesson.titleTh;
   lessonTitleEnEl.textContent = lesson.titleEn;
 
+  meter2LabelEl.textContent =
+    lesson.mode === 'dynamic' ? '2. การขยับ (Motion)' : '2. ค้างท่านิ่ง (Hold 0.7s)';
+
   if (quizMode) {
     referenceSvgHostEl.innerHTML = `<div class="muted-meta" style="text-align:center;padding:12px;">โหมดทดสอบความจำ<br/>ลองทำท่า "${escapeHtml(lesson.titleTh)}" โดยไม่ดูภาพเฉลย</div>`;
-    lessonSummaryEl.textContent = `ลองทำท่า "${lesson.titleTh}" ให้กล้องตรวจ หรือปิด Self-test quiz เพื่อดูภาพเคลื่อนไหวเฉลย`;
+    lessonSummaryEl.textContent = `ลองทำท่า "${lesson.titleTh}" ให้กล้องตรวจ หรือกด Exit quiz เพื่อดูภาพเคลื่อนไหวเฉลย`;
     lessonStepsEl.innerHTML = '';
   } else {
     const staticFallback = TUTORIAL_LESSONS.find((t) => t.id === lesson.id);
@@ -297,19 +391,39 @@ function renderActiveLesson(): void {
       .join('');
   }
 
-  practiceScoreEl.textContent = '0%';
-  practiceScoreEl.classList.remove('passed');
-  meterShapeEl.style.width = '0%';
-  meterShapeEl.classList.remove('passed');
-  valShapeEl.textContent = '0%';
-  meterMotionEl.style.width = '0%';
-  meterMotionEl.classList.remove('passed');
-  valMotionEl.textContent = '0%';
+  resetPracticeMetersUI();
+}
 
-  practiceHintEl.textContent = cameraActive
-    ? lesson.motionCueTh
-    : 'กด Start webcam แล้วทำท่าตามภาพเคลื่อนไหวด้านบน';
-  practiceHintEl.classList.remove('passed');
+function buildShuffledQuizQueue(excludeIdx: number): number[] {
+  const indices = INTERACTIVE_LESSONS.map((_, i) => i).filter((i) => i !== excludeIdx);
+  for (let i = indices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  indices.push(excludeIdx);
+  return indices;
+}
+
+function advanceLesson(): void {
+  resetPracticeTransientState();
+  if (quizMode) {
+    if (quizPassedIds.size >= quizTotal) {
+      quizPassedIds.clear();
+      quizQueue = buildShuffledQuizQueue(activeLessonIdx);
+      showToast('จบ Quiz ครบทุกท่าแล้ว — เริ่มรอบใหม่');
+    } else if (quizQueue.length === 0) {
+      // Queue only remaining unpassed lessons
+      const remaining = INTERACTIVE_LESSONS.map((_, i) => i).filter(
+        (i) => !quizPassedIds.has(INTERACTIVE_LESSONS[i].id) && i !== activeLessonIdx,
+      );
+      quizQueue =
+        remaining.length > 0 ? remaining : buildShuffledQuizQueue(activeLessonIdx);
+    }
+    activeLessonIdx = quizQueue.shift() ?? 0;
+  } else {
+    activeLessonIdx = (activeLessonIdx + 1) % INTERACTIVE_LESSONS.length;
+  }
+  renderActiveLesson();
 }
 
 function addChatMessage(msg: Omit<ChatMessage, 'time'>): void {
@@ -358,6 +472,7 @@ function renderCustomMotions(): void {
       motionEngine.setCustomMotions(customMotions);
       saveCustomMotions();
       renderCustomMotions();
+      syncClassifier();
     });
     motionListEl.appendChild(chip);
   }
@@ -427,7 +542,15 @@ function setMode(nextMode: 'practice' | 'translate' | 'collect'): void {
   panelCollect.classList.toggle('hidden', mode !== 'collect');
 
   smoother.reset();
-  motionEngine.clear();
+  resetPracticeTransientState();
+  resetPracticeMetersUI();
+}
+
+function syncCameraAspectRatio(): void {
+  if (videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+    const ar = videoEl.videoWidth / videoEl.videoHeight;
+    cameraStageEl.style.setProperty('--cam-ar', String(ar));
+  }
 }
 
 async function startCamera(): Promise<void> {
@@ -453,9 +576,7 @@ async function startCamera(): Promise<void> {
 
     canvasEl.width = videoEl.videoWidth || 640;
     canvasEl.height = videoEl.videoHeight || 480;
-    if (videoEl.videoWidth && videoEl.videoHeight) {
-      cameraStageEl.style.aspectRatio = `${videoEl.videoWidth} / ${videoEl.videoHeight}`;
-    }
+    syncCameraAspectRatio();
 
     cameraActive = true;
     placeholderEl.classList.add('hidden');
@@ -468,7 +589,7 @@ async function startCamera(): Promise<void> {
     fpsFrames = 0;
     fpsWindowStart = performance.now();
     lastVideoTime = -1;
-    motionEngine.clear();
+    resetPracticeTransientState();
     renderActiveLesson();
     loop();
   } catch (err) {
@@ -485,6 +606,7 @@ async function startCamera(): Promise<void> {
 function stopCamera(): void {
   cameraActive = false;
   burstRemaining = 0;
+  cancelPendingGeminiRequests();
   hudRecordingEl.classList.add('hidden');
 
   if (rafId !== null) {
@@ -498,7 +620,7 @@ function stopCamera(): void {
   }
 
   videoEl.srcObject = null;
-  cameraStageEl.style.aspectRatio = '';
+  cameraStageEl.style.removeProperty('--cam-ar');
   ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
   placeholderEl.classList.remove('hidden');
   liveHudEl.classList.add('hidden');
@@ -507,10 +629,12 @@ function stopCamera(): void {
   btnToggleCam.classList.remove('btn-secondary');
   btnToggleCam.classList.add('btn-primary');
   badgeFpsEl.textContent = '0 fps';
+  badgeInferEl.textContent = '0.00 ms';
   latestHands = [];
   latestPrimaryFeatures = null;
   smoother.reset();
-  motionEngine.clear();
+  resetPracticeTransientState();
+  resetPracticeMetersUI();
 }
 
 function updateHandsHud(hands: readonly DetectedHand[]): void {
@@ -542,9 +666,7 @@ function loop(): void {
     ) {
       canvasEl.width = videoEl.videoWidth;
       canvasEl.height = videoEl.videoHeight;
-      if (videoEl.videoWidth && videoEl.videoHeight) {
-        cameraStageEl.style.aspectRatio = `${videoEl.videoWidth} / ${videoEl.videoHeight}`;
-      }
+      syncCameraAspectRatio();
     }
 
     const hands = tracker.detect(videoEl, now);
@@ -583,7 +705,7 @@ function loop(): void {
     }
 
     if (mode === 'practice') {
-      updatePracticeFrame(hands, now);
+      updatePracticeFrame(now);
     } else if (mode === 'translate' && toggleLiveOffline.checked) {
       updateOfflineTranslateFrame(now);
     }
@@ -600,61 +722,123 @@ function loop(): void {
   rafId = requestAnimationFrame(loop);
 }
 
-function updatePracticeFrame(hands: readonly DetectedHand[], now: number): void {
-  const lesson = activeLesson();
-  const t0 = performance.now();
-
-  let shapePct = 0;
-  let motionPct = 0;
-  let overallPct = 0;
-  let passed = false;
-  let hintText = lesson.motionCueTh;
-
-  if (lesson.mode === 'dynamic') {
-    const evalRes = motionEngine.evaluateLessonMotion(lesson.id);
-    shapePct = Math.round(evalRes.shapeScore * 100);
-    motionPct = Math.round(evalRes.motionScore * 100);
-    overallPct = Math.round(evalRes.overallScore * 100);
-    passed = evalRes.passed;
-    hintText = evalRes.stageTh;
-  } else {
-    const staticDef = TUTORIAL_LESSONS.find((t) => t.id === lesson.id);
-    if (staticDef && hands.length > 0) {
-      const best = evaluateBestHandForLesson(hands, staticDef);
-      if (best) {
-        shapePct = Math.round(best.result.score * 100);
-        motionPct = best.result.passed ? 100 : Math.round(best.result.score * 65);
-        overallPct = shapePct;
-        passed = best.result.passed;
-        hintText = best.result.hintTh;
-      }
-    }
+function triggerLessonPass(lesson: AnimatedLessonMeta, now: number): void {
+  // Prevent double-scoring if offline engine and Gemini Coach pass within the same latch window
+  if (passLatchedLessonId === lesson.id && now < passLatchedUntilMs) {
+    return;
   }
 
+  passLatchedLessonId = lesson.id;
+  passLatchedUntilMs = now + PASS_LATCH_MS;
+  completedLessons.add(lesson.id);
+
+  if (quizMode) {
+    quizPassedIds.add(lesson.id);
+    const doneRound = quizPassedIds.size >= quizTotal;
+    showToast(
+      doneRound
+        ? `Quiz ครบ ${quizTotal}/${quizTotal} ท่าแล้ว`
+        : `Quiz ผ่าน: ${lesson.titleTh} (${quizPassedIds.size}/${quizTotal})`,
+    );
+    speakText(lesson.titleTh, 'th-TH');
+    renderLessonStrip();
+    if (quizAdvanceTimer !== null) window.clearTimeout(quizAdvanceTimer);
+    quizAdvanceTimer = window.setTimeout(() => {
+      quizAdvanceTimer = null;
+      if (quizMode && mode === 'practice') {
+        advanceLesson();
+      }
+    }, 1500);
+  } else {
+    showToast(`ผ่านด่าน ${lesson.code}: ${lesson.titleTh}`);
+    speakText(lesson.titleTh, 'th-TH');
+    renderLessonStrip();
+  }
+}
+
+function updatePracticeFrame(now: number): void {
+  const lesson = activeLesson();
+
+  // Keep celebratory 100% passed UI latched for PASS_LATCH_MS instead of snapping back
+  if (passLatchedLessonId === lesson.id && now < passLatchedUntilMs) {
+    meterShapeEl.style.width = '100%';
+    meterShapeEl.classList.add('passed');
+    valShapeEl.textContent = '100%';
+    meterMotionEl.style.width = '100%';
+    meterMotionEl.classList.add('passed');
+    valMotionEl.textContent = '100%';
+    practiceScoreEl.textContent = '100%';
+    practiceScoreEl.classList.add('passed');
+    practiceHintEl.textContent = quizMode
+      ? `ถูกต้อง! "${lesson.titleTh}" — กำลังไปข้อถัดไป…`
+      : `ผ่านท่า "${lesson.titleTh}" แล้ว กด Next lesson เพื่อไปท่าถัดไป`;
+    practiceHintEl.classList.add('passed');
+    return;
+  }
+
+  const t0 = performance.now();
+  const evalRes = motionEngine.evaluateLessonMotion(lesson.id);
   badgeInferEl.textContent = `${(performance.now() - t0).toFixed(2)} ms`;
 
+  renderFingerBars(evalRes.fingerFeedback ?? null);
+
+  if (lesson.mode === 'dynamic') {
+    const shapePct = Math.round(evalRes.shapeScore * 100);
+    const motionPct = Math.round(evalRes.motionScore * 100);
+    const overallPct = Math.round(evalRes.overallScore * 100);
+
+    meterShapeEl.style.width = `${shapePct}%`;
+    meterShapeEl.classList.toggle('passed', shapePct >= 78);
+    valShapeEl.textContent = `${shapePct}%`;
+
+    meterMotionEl.style.width = `${motionPct}%`;
+    meterMotionEl.classList.toggle('passed', evalRes.passed);
+    valMotionEl.textContent = `${motionPct}%`;
+
+    practiceScoreEl.textContent = `${overallPct}%`;
+    practiceScoreEl.classList.toggle('passed', evalRes.passed);
+    practiceHintEl.textContent = evalRes.stageTh;
+    practiceHintEl.classList.toggle('passed', evalRes.passed);
+
+    if (evalRes.passed) {
+      triggerLessonPass(lesson, now);
+    }
+    return;
+  }
+
+  // Static lessons (04-08): real 700ms steady hold requirement (no fake Motion bar!)
+  const shapePct = Math.round(evalRes.shapeScore * 100);
   meterShapeEl.style.width = `${shapePct}%`;
-  meterShapeEl.classList.toggle('passed', shapePct >= 80);
+  meterShapeEl.classList.toggle('passed', evalRes.passed);
   valShapeEl.textContent = `${shapePct}%`;
 
-  meterMotionEl.style.width = `${motionPct}%`;
-  meterMotionEl.classList.toggle('passed', passed);
-  valMotionEl.textContent = `${motionPct}%`;
+  let holdPct = 0;
+  let fullyPassed = false;
 
-  practiceScoreEl.textContent = `${overallPct}%`;
-  practiceScoreEl.classList.toggle('passed', passed);
-  practiceHintEl.textContent = hintText;
-  practiceHintEl.classList.toggle('passed', passed);
-
-  if (passed && now - lastLessonPassAt > 2500) {
-    lastLessonPassAt = now;
-    const newlyCompleted = !completedLessons.has(lesson.id);
-    completedLessons.add(lesson.id);
-    if (newlyCompleted) {
-      renderLessonStrip();
-      speakText(lesson.titleTh, 'th-TH');
-      showToast(`ผ่านด่าน ${lesson.code}: ${lesson.titleTh}`);
+  if (evalRes.passed) {
+    if (staticHoldStartMs === null) {
+      staticHoldStartMs = now;
     }
+    const elapsed = now - staticHoldStartMs;
+    holdPct = Math.min(100, Math.round((elapsed / STATIC_HOLD_MS) * 100));
+    fullyPassed = elapsed >= STATIC_HOLD_MS;
+  } else {
+    staticHoldStartMs = null;
+  }
+
+  meterMotionEl.style.width = `${holdPct}%`;
+  meterMotionEl.classList.toggle('passed', fullyPassed);
+  valMotionEl.textContent = `${holdPct}%`;
+
+  const overallPct = Math.round(shapePct * 0.6 + holdPct * 0.4);
+  practiceScoreEl.textContent = `${overallPct}%`;
+  practiceScoreEl.classList.toggle('passed', fullyPassed);
+  practiceHintEl.textContent = evalRes.stageTh;
+  practiceHintEl.classList.toggle('passed', evalRes.passed);
+
+  if (fullyPassed) {
+    staticHoldStartMs = null;
+    triggerLessonPass(lesson, now);
   }
 }
 
@@ -685,6 +869,7 @@ function updateOfflineTranslateFrame(now: number): void {
   }
 
   if (!latestPrimaryFeatures) {
+    smoother.update(null, now);
     predLabelEl.textContent = '—';
     predLabelEl.className = 'pred-glyph muted';
     stabilityBarEl.style.width = '0%';
@@ -742,8 +927,17 @@ async function runGeminiInterpret(targetMode: 'translate' | 'coach'): Promise<vo
     if (!cameraActive) return;
   }
 
+  const reqSeq = ++geminiRequestSeq;
+  const capturedLesson = activeLesson();
   const triggerBtn = targetMode === 'coach' ? btnAiCoach : btnGeminiTranslate;
-  const origLabel = triggerBtn.textContent ?? '';
+  const defaultLabel = targetMode === 'coach' ? LABEL_AI_COACH : LABEL_GEMINI_TRANSLATE;
+  const isStale = () =>
+    reqSeq !== geminiRequestSeq ||
+    !cameraActive ||
+    (targetMode === 'coach'
+      ? mode !== 'practice' || activeLesson().id !== capturedLesson.id
+      : mode !== 'translate');
+
   triggerBtn.disabled = true;
   hudRecordingEl.classList.remove('hidden');
 
@@ -754,10 +948,14 @@ async function runGeminiInterpret(targetMode: 'translate' | 'coach'): Promise<vo
       6,
       2000,
       (idx, total) => {
+        if (isStale()) return;
         hudRecordingEl.textContent = `Capturing frame ${idx}/${total}`;
         triggerBtn.textContent = `Signing… (${idx}/${total})`;
       },
+      isStale,
     );
+
+    if (isStale() || frames.length === 0) return;
 
     hudRecordingEl.textContent = 'Analyzing with Gemini…';
     triggerBtn.textContent = 'Gemini analyzing…';
@@ -767,9 +965,11 @@ async function runGeminiInterpret(targetMode: 'translate' | 'coach'): Promise<vo
       mode: targetMode,
       targetSign:
         targetMode === 'coach'
-          ? `${activeLesson().titleTh} (${activeLesson().titleEn})`
+          ? `${capturedLesson.titleTh} (${capturedLesson.titleEn})`
           : undefined,
     });
+
+    if (isStale()) return;
 
     if (targetMode === 'coach') {
       aiCoachBoxEl.classList.remove('hidden');
@@ -779,9 +979,7 @@ async function runGeminiInterpret(targetMode: 'translate' | 'coach'): Promise<vo
         <span class="muted-meta">${escapeHtml(result.coachingTipTh || result.english)}</span>
       `;
       if (result.passed) {
-        completedLessons.add(activeLesson().id);
-        renderLessonStrip();
-        speakText(activeLesson().titleTh, 'th-TH');
+        triggerLessonPass(capturedLesson, performance.now());
       }
     } else {
       addChatMessage({
@@ -795,6 +993,7 @@ async function runGeminiInterpret(targetMode: 'translate' | 'coach'): Promise<vo
       predStatusEl.textContent = result.coachingTipTh || result.english;
     }
   } catch (err) {
+    if (isStale()) return;
     const msg = err instanceof Error ? err.message : 'Gemini request failed';
     showToast(msg);
     if (targetMode === 'coach') {
@@ -803,9 +1002,13 @@ async function runGeminiInterpret(targetMode: 'translate' | 'coach'): Promise<vo
       aiCoachBoxEl.textContent = msg;
     }
   } finally {
-    hudRecordingEl.classList.add('hidden');
-    triggerBtn.textContent = origLabel;
-    triggerBtn.disabled = false;
+    if (reqSeq === geminiRequestSeq) {
+      if (burstRemaining === 0) {
+        hudRecordingEl.classList.add('hidden');
+      }
+      triggerBtn.textContent = defaultLabel;
+      triggerBtn.disabled = false;
+    }
   }
 }
 
@@ -876,19 +1079,16 @@ btnQuizToggle.addEventListener('click', () => {
   quizMode = !quizMode;
   btnQuizToggle.setAttribute('aria-pressed', String(quizMode));
   btnQuizToggle.textContent = quizMode ? 'Exit quiz' : 'Self-test quiz';
+  resetPracticeTransientState();
   if (quizMode) {
-    activeLessonIdx = Math.floor(Math.random() * INTERACTIVE_LESSONS.length);
+    quizPassedIds.clear();
+    quizQueue = buildShuffledQuizQueue(activeLessonIdx);
+    activeLessonIdx = quizQueue.shift() ?? 0;
   }
-  motionEngine.clear();
   renderActiveLesson();
 });
 
-btnNextLesson.addEventListener('click', () => {
-  activeLessonIdx = (activeLessonIdx + 1) % INTERACTIVE_LESSONS.length;
-  motionEngine.clear();
-  aiCoachBoxEl.classList.add('hidden');
-  renderActiveLesson();
-});
+btnNextLesson.addEventListener('click', () => advanceLesson());
 
 btnSpeakLesson.addEventListener('click', () => {
   speakText(activeLesson().titleTh, 'th-TH');

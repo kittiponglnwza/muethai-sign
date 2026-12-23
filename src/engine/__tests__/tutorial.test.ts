@@ -5,12 +5,8 @@ import {
   Point3D,
 } from '../index';
 
-/**
- * Generates an anatomically consistent synthetic 21-point hand skeleton
- * for verifying tutorial gesture recognition rules.
- */
 function buildSyntheticHand(options: {
-  thumb: 'extended' | 'curled' | 'up' | 'pinch';
+  thumb: 'extended' | 'curled' | 'up' | 'down' | 'pinch';
   index: 'extended' | 'curled' | 'pinch';
   middle: 'extended' | 'curled';
   ring: 'extended' | 'curled';
@@ -18,10 +14,8 @@ function buildSyntheticHand(options: {
   spreadV?: boolean;
 }): Point3D[] {
   const pts: Point3D[] = new Array(21);
-  // Wrist at bottom center
   pts[0] = { x: 0.5, y: 0.85, z: 0 };
 
-  // Palm knuckles (MCPs): index=5, middle=9, ring=13, pinky=17
   const mcps: Record<number, Point3D> = {
     5: { x: 0.42, y: 0.58, z: 0 },
     9: { x: 0.48, y: 0.56, z: 0 },
@@ -29,7 +23,6 @@ function buildSyntheticHand(options: {
     17: { x: 0.60, y: 0.61, z: 0 },
   };
 
-  // Thumb: 1 (CMC), 2 (MCP), 3 (IP), 4 (TIP)
   pts[1] = { x: 0.43, y: 0.76, z: 0 };
   if (options.thumb === 'extended') {
     pts[2] = { x: 0.36, y: 0.68, z: 0 };
@@ -39,12 +32,15 @@ function buildSyntheticHand(options: {
     pts[2] = { x: 0.39, y: 0.65, z: 0 };
     pts[3] = { x: 0.37, y: 0.53, z: 0 };
     pts[4] = { x: 0.35, y: 0.40, z: 0 };
+  } else if (options.thumb === 'down') {
+    pts[2] = { x: 0.39, y: 0.65, z: 0 };
+    pts[3] = { x: 0.37, y: 0.76, z: 0 };
+    pts[4] = { x: 0.35, y: 0.88, z: 0 };
   } else if (options.thumb === 'pinch') {
     pts[2] = { x: 0.38, y: 0.67, z: 0 };
     pts[3] = { x: 0.37, y: 0.58, z: 0 };
     pts[4] = { x: 0.40, y: 0.50, z: 0 };
   } else {
-    // curled across palm
     pts[2] = { x: 0.43, y: 0.68, z: 0 };
     pts[3] = { x: 0.48, y: 0.64, z: 0 };
     pts[4] = { x: 0.52, y: 0.63, z: 0 };
@@ -67,7 +63,6 @@ function buildSyntheticHand(options: {
       pts[baseIdx + 2] = { x: mcp.x - 0.03, y: mcp.y - 0.11, z: 0 };
       pts[baseIdx + 3] = { x: 0.41, y: 0.50, z: 0 };
     } else {
-      // curled into palm
       pts[baseIdx + 1] = { x: mcp.x, y: mcp.y - 0.04, z: -0.02 };
       pts[baseIdx + 2] = { x: mcp.x, y: mcp.y + 0.03, z: -0.03 };
       pts[baseIdx + 3] = { x: mcp.x, y: mcp.y + 0.08, z: -0.02 };
@@ -98,7 +93,7 @@ describe('Tutorial gesture recognizer', () => {
     expect(res.score).toBe(1);
   });
 
-  it('gives specific Thai feedback when a wrong hand pose is shown for "สวัสดีครับ"', () => {
+  it('gives specific Thai feedback when a wrong hand pose is shown', () => {
     const fist = buildSyntheticHand({
       thumb: 'curled',
       index: 'curled',
@@ -112,7 +107,7 @@ describe('Tutorial gesture recognizer', () => {
     expect(res.hintTh).toContain('เหยียดตรง');
   });
 
-  it('passes Good (Thumbs Up), OK, I Love You, V, B, L, and Y lessons', () => {
+  it('passes Good (Thumbs Up), No (Thumbs Down), OK, I Love You, and V lessons', () => {
     expect(
       evaluateTutorialPose(
         buildSyntheticHand({
@@ -122,7 +117,20 @@ describe('Tutorial gesture recognizer', () => {
           ring: 'curled',
           pinky: 'curled',
         }),
-        byId('good'),
+        byId('good-yes'),
+      ).passed,
+    ).toBe(true);
+
+    expect(
+      evaluateTutorialPose(
+        buildSyntheticHand({
+          thumb: 'down',
+          index: 'curled',
+          middle: 'curled',
+          ring: 'curled',
+          pinky: 'curled',
+        }),
+        byId('no-stop'),
       ).passed,
     ).toBe(true);
 
@@ -163,45 +171,6 @@ describe('Tutorial gesture recognizer', () => {
           spreadV: true,
         }),
         byId('v-peace'),
-      ).passed,
-    ).toBe(true);
-
-    expect(
-      evaluateTutorialPose(
-        buildSyntheticHand({
-          thumb: 'curled',
-          index: 'extended',
-          middle: 'extended',
-          ring: 'extended',
-          pinky: 'extended',
-        }),
-        byId('asl-b'),
-      ).passed,
-    ).toBe(true);
-
-    expect(
-      evaluateTutorialPose(
-        buildSyntheticHand({
-          thumb: 'extended',
-          index: 'extended',
-          middle: 'curled',
-          ring: 'curled',
-          pinky: 'curled',
-        }),
-        byId('asl-l'),
-      ).passed,
-    ).toBe(true);
-
-    expect(
-      evaluateTutorialPose(
-        buildSyntheticHand({
-          thumb: 'extended',
-          index: 'curled',
-          middle: 'curled',
-          ring: 'curled',
-          pinky: 'extended',
-        }),
-        byId('asl-y'),
       ).passed,
     ).toBe(true);
   });

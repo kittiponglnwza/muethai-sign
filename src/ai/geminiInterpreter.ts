@@ -42,6 +42,7 @@ export async function captureVideoKeyframes(
   frameCount = 6,
   durationMs = 2000,
   onProgress?: (captured: number, total: number) => void,
+  isCancelled?: () => boolean,
 ): Promise<string[]> {
   const scratch = document.createElement('canvas');
   scratch.width = 384;
@@ -53,6 +54,8 @@ export async function captureVideoKeyframes(
   const intervalMs = Math.max(150, Math.floor(durationMs / frameCount));
 
   for (let i = 0; i < frameCount; i++) {
+    if (isCancelled?.()) return [];
+
     sctx.save();
     if (mirrored) {
       sctx.translate(scratch.width, 0);
@@ -67,6 +70,7 @@ export async function captureVideoKeyframes(
 
     if (i < frameCount - 1) {
       await new Promise((r) => setTimeout(r, intervalMs));
+      if (isCancelled?.()) return [];
     }
   }
 

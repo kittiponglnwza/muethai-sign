@@ -22,7 +22,11 @@ export const HAND_CONNECTIONS: ReadonlyArray<[number, number]> = [
 const FINGERTIPS = new Set([4, 8, 12, 16, 20]);
 
 export interface DetectedHand {
+  /** Normalized image coordinates [0..1] for overlay drawing & screen position */
   landmarks: Point3D[];
+  /** Metric 3D world coordinates (meters, aspect-ratio invariant) for accurate finger geometry */
+  worldLandmarks?: Point3D[];
+  /** Physical handedness adjusted for webcam mirroring */
   handedness: Handedness;
   score: number;
 }
@@ -36,31 +40,37 @@ export class HandTracker {
     if (this.initPromise) return this.initPromise;
 
     this.initPromise = (async () => {
-      const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
-      const commonOptions = {
-        runningMode: 'VIDEO' as const,
-        numHands: 2,
-        minHandDetectionConfidence: 0.5,
-        minHandPresenceConfidence: 0.5,
-        minTrackingConfidence: 0.45,
-      };
-
       try {
-        this.landmarker = await HandLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath: HAND_MODEL_URL,
-            delegate: 'GPU',
-          },
-          ...commonOptions,
-        });
-      } catch {
-        this.landmarker = await HandLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath: HAND_MODEL_URL,
-            delegate: 'CPU',
-          },
-          ...commonOptions,
-        });
+        const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
+        const commonOptions = {
+          runningMode: 'VIDEO' as const,
+          numHands: 2,
+          minHandDetectionConfidence: 0.5,
+          minHandPresenceConfidence: 0.5,
+          minTrackingConfidence: 0.45,
+        };
+
+        try {
+          this.landmarker = await HandLandmarker.createFromOptions(vision, {
+            baseOptions: {
+              modelAssetPath: HAND_MODEL_URL,
+              delegate: 'GPU',
+            },
+            ...commonOptions,
+          });
+        } catch {
+          this.landmarker = await HandLandmarker.createFromOptions(vision, {
+            baseOptions: {
+              modelAssetPath: HAND_MODEL_URL,
+              delegate: 'CPU',
+            },
+            ...commonOptions,
+          });
+        }
+      } catch (err) {
+        // Clear cached promise so transient CDN/WASM errors can be retried cleanly
+        this.initPromise = null;
+        throw err;
       }
     })();
 
@@ -82,12 +92,19 @@ export class HandTracker {
     const hands: DetectedHand[] = [];
     for (let i = 0; i < result.landmarks.length; i++) {
       const rawLandmarks = result.landmarks[i];
+      const rawWorld = result.worldLandmarks?.[i];
       const handInfo = result.handednesses?.[i]?.[0];
-      const handedness: Handedness =
-        handInfo?.categoryName === 'Left' ? 'Left' : 'Right';
+
+      // MediaPipe assumes mirrored selfie input; raw <video> pixels are always unflipped
+      // regardless of CSS mirroring, so physical Right hand is always reported as 'Left'.
+      const rawIsLeft = handInfo?.categoryName === 'Left';
+      const handedness: Handedness = rawIsLeft ? 'Right' : 'Left';
 
       hands.push({
         landmarks: rawLandmarks.map((p) => ({ x: p.x, y: p.y, z: p.z })),
+        worldLandmarks: rawWorld
+          ? rawWorld.map((p) => ({ x: p.x, y: p.y, z: p.z }))
+          : undefined,
         handedness,
         score: handInfo?.score ?? 1,
       });
@@ -162,10 +179,9 @@ export function drawHandsOverlay(
       ctx.stroke();
     }
 
-    // Quiet wrist label ("L" / "R") so dual-hand tracking reads immediately
     const wrist = hand.landmarks[0];
     const wx = mapX(wrist.x);
-    const wy = mapY(wrist.y) + 20;
+    const wy = Math.min(height - 14, mapY(wrist.y) + 20);
     const tag = isLeft ? 'L' : 'R';
 
     ctx.font = '500 11px "IBM Plex Mono", ui-monospace, monospace';

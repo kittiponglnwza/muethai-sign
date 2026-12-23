@@ -10,6 +10,7 @@ export interface FingerAnalysis {
   ring: FingerState;
   pinky: FingerState;
   thumbPointingUp: boolean;
+  thumbPointingDown: boolean;
   thumbIndexPinch: boolean;
   indexMiddleSpread: boolean;
 }
@@ -24,6 +25,7 @@ export interface TutorialLesson {
   stepsTh: string[];
   targetFingers: Record<FingerName, FingerState>;
   requireThumbUp?: boolean;
+  requireThumbDown?: boolean;
   requirePinch?: boolean;
   requireVSpread?: boolean;
   requireTogether?: boolean;
@@ -102,10 +104,10 @@ function classifyFinger(
   const pipToWrist = dist(pip, wrist);
   const ratio = pipToWrist > 1e-6 ? tipToWrist / pipToWrist : 1;
 
-  if (avgAngle >= 150 && ratio >= 1.12) {
+  if (avgAngle >= 138 && ratio >= 1.07) {
     return 'extended';
   }
-  if (avgAngle <= 118 || ratio <= 1.0) {
+  if (avgAngle <= 122 || ratio <= 1.02) {
     return 'curled';
   }
   return 'curved';
@@ -119,40 +121,59 @@ function classifyThumb(landmarks: readonly Point3D[], palmWidth: number): Finger
   const indexMcp = landmarks[5];
   const pinkyMcp = landmarks[17];
 
-  const angle = jointAngleDeg(cmc, mcp, ip);
+  const mcpAngle = jointAngleDeg(cmc, mcp, ip);
   const ipAngle = jointAngleDeg(mcp, ip, tip);
   const tipToPinky = dist(tip, pinkyMcp) / palmWidth;
   const tipToIndex = dist(tip, indexMcp) / palmWidth;
 
-  if (angle >= 145 && ipAngle >= 142 && tipToPinky >= 1.15 && tipToIndex >= 0.55) {
+  // Tolerates natural slight human thumb curve (~130-145 deg)
+  if (mcpAngle >= 130 && ipAngle >= 128 && tipToPinky >= 1.02 && tipToIndex >= 0.45) {
     return 'extended';
   }
-  if (tipToPinky < 0.95 || ipAngle < 125) {
+  if (tipToPinky < 0.92 || ipAngle < 118) {
     return 'curled';
   }
   return 'curved';
 }
 
-export function analyzeHandPose(landmarks: readonly Point3D[]): FingerAnalysis {
-  if (landmarks.length !== 21) {
-    throw new Error(`Expected 21 landmarks, got ${landmarks.length}`);
+/**
+ * Analyzes finger states using metric 3D worldLandmarks when available
+ * (falls back to normalized image landmarks).
+ */
+export function analyzeHandPose(
+  landmarks: readonly Point3D[],
+  worldLandmarks?: readonly Point3D[],
+): FingerAnalysis {
+  const geom =
+    worldLandmarks && worldLandmarks.length === 21 ? worldLandmarks : landmarks;
+  if (geom.length !== 21) {
+    throw new Error(`Expected 21 landmarks, got ${geom.length}`);
   }
 
-  const palmWidth = Math.max(dist(landmarks[5], landmarks[17]), 1e-4);
+  const palmWidth = Math.max(dist(geom[5], geom[17]), 1e-4);
 
-  const thumb = classifyThumb(landmarks, palmWidth);
-  const index = classifyFinger(landmarks, 5, 6, 7, 8);
-  const middle = classifyFinger(landmarks, 9, 10, 11, 12);
-  const ring = classifyFinger(landmarks, 13, 14, 15, 16);
-  const pinky = classifyFinger(landmarks, 17, 18, 19, 20);
+  const thumb = classifyThumb(geom, palmWidth);
+  const index = classifyFinger(geom, 5, 6, 7, 8);
+  const middle = classifyFinger(geom, 9, 10, 11, 12);
+  const ring = classifyFinger(geom, 13, 14, 15, 16);
+  const pinky = classifyFinger(geom, 17, 18, 19, 20);
+
+  // Screen-space Y direction normalized by screen palm width (works regardless of camera distance)
+  const screenPalm = Math.max(dist(landmarks[5], landmarks[17]), 1e-4);
+  const thumbDy = landmarks[2].y - landmarks[4].y; // positive = pointing UP
 
   const thumbPointingUp =
     landmarks[4].y < landmarks[3].y &&
     landmarks[3].y < landmarks[2].y &&
-    landmarks[2].y - landmarks[4].y > palmWidth * 0.35;
+    thumbDy > screenPalm * 0.28;
 
-  const thumbIndexPinch = dist(landmarks[4], landmarks[8]) / palmWidth < 0.45;
-  const indexMiddleSpread = dist(landmarks[8], landmarks[12]) / palmWidth > 0.42;
+  const thumbPointingDown =
+    landmarks[4].y > landmarks[3].y &&
+    landmarks[3].y > landmarks[2].y &&
+    -thumbDy > screenPalm * 0.28;
+
+  const thumbIndexPinch = dist(geom[4], geom[8]) / palmWidth < 0.48;
+  const indexMiddleSpread = dist(geom[8], geom[12]) / palmWidth > 0.36;
 
   return {
     thumb,
@@ -161,6 +182,7 @@ export function analyzeHandPose(landmarks: readonly Point3D[]): FingerAnalysis {
     ring,
     pinky,
     thumbPointingUp,
+    thumbPointingDown,
     thumbIndexPinch,
     indexMiddleSpread,
   };
@@ -177,7 +199,6 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
     stepsTh: [
       'ยกมือขึ้นระดับอก หันฝ่ามือเข้าหากล้อง',
       'เหยียดนิ้วทั้ง 5 นิ้วให้ตรงและเปิดฝ่ามือ',
-      'ค้างไว้ประมาณ 0.8 วินาทีเพื่อผ่านด่าน',
     ],
     targetFingers: {
       thumb: 'extended',
@@ -188,16 +209,15 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
     },
   },
   {
-    id: 'good',
-    code: '02',
-    titleTh: 'เยี่ยม / ดีมาก',
-    titleEn: 'Good — Thumbs up',
+    id: 'good-yes',
+    code: '04',
+    titleTh: 'ใช่ / เยี่ยมมาก',
+    titleEn: 'Yes / Good — Thumbs up',
     category: 'Response',
     summaryTh: 'กำนิ้วทั้ง 4 ลง แล้วชูนิ้วโป้งตั้งตรงด้านบน',
     stepsTh: [
       'งอนิ้วชี้ กลาง นาง ก้อย เก็บเข้าฝ่ามือ',
       'ชูนิ้วโป้งตั้งตรงชี้ขึ้นด้านบน',
-      'หันด้านข้างมือให้เห็นนิ้วโป้งชัดเจน',
     ],
     targetFingers: {
       thumb: 'extended',
@@ -209,8 +229,28 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
     requireThumbUp: true,
   },
   {
+    id: 'no-stop',
+    code: '05',
+    titleTh: 'ไม่ใช่ / ปฏิเสธ',
+    titleEn: 'No — Thumbs down',
+    category: 'Response',
+    summaryTh: 'กำนิ้วทั้ง 4 ลง แล้วคว่ำนิ้วโป้งชี้ลงด้านล่าง',
+    stepsTh: [
+      'งอนิ้วชี้ กลาง นาง ก้อย เก็บเข้าฝ่ามือ',
+      'คว่ำนิ้วโป้งชี้ลงด้านล่างให้ชัดเจน',
+    ],
+    targetFingers: {
+      thumb: 'extended',
+      index: 'curled',
+      middle: 'curled',
+      ring: 'curled',
+      pinky: 'curled',
+    },
+    requireThumbDown: true,
+  },
+  {
     id: 'ok',
-    code: '03',
+    code: '06',
     titleTh: 'โอเค / ตกลง',
     titleEn: 'OK — Pinch ring',
     category: 'Response',
@@ -218,7 +258,6 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
     stepsTh: [
       'แตะปลายนิ้วโป้งกับปลายนิ้วชี้ชนกันเป็นวงกลม',
       'เหยียดนิ้วกลาง นาง ก้อย ขึ้นตรง',
-      'ค้างมือให้นิ่งหน้ากล้อง',
     ],
     targetFingers: {
       thumb: 'curved',
@@ -231,7 +270,7 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
   },
   {
     id: 'ily',
-    code: '04',
+    code: '07',
     titleTh: 'รักนะ (ILY)',
     titleEn: 'I Love You',
     category: 'Expression',
@@ -239,7 +278,6 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
     stepsTh: [
       'เหยียดนิ้วโป้ง นิ้วชี้ และนิ้วก้อยออก',
       'งอนิ้วกลางและนิ้วนางเก็บลงที่ฝ่ามือ',
-      'หันฝ่ามือเข้าหากล้องแล้วค้างไว้',
     ],
     targetFingers: {
       thumb: 'extended',
@@ -251,7 +289,7 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
   },
   {
     id: 'v-peace',
-    code: '05',
+    code: '08',
     titleTh: 'ตัว V / เลข 2',
     titleEn: 'ASL V — Peace',
     category: 'ASL',
@@ -269,71 +307,14 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
     },
     requireVSpread: true,
   },
-  {
-    id: 'asl-b',
-    code: '06',
-    titleTh: 'ตัวอักษร B',
-    titleEn: 'ASL Letter B',
-    category: 'ASL',
-    summaryTh: 'เหยียดนิ้วทั้ง 4 ชิดติดกันขึ้นตรง พับนิ้วโป้งแนบฝ่ามือ',
-    stepsTh: [
-      'เหยียดนิ้วชี้ กลาง นาง ก้อย ขึ้นตรงชิดกัน',
-      'พับนิ้วโป้งพาดเข้ามาที่กลางฝ่ามือ',
-    ],
-    targetFingers: {
-      thumb: 'curled',
-      index: 'extended',
-      middle: 'extended',
-      ring: 'extended',
-      pinky: 'extended',
-    },
-    requireTogether: true,
-  },
-  {
-    id: 'asl-l',
-    code: '07',
-    titleTh: 'ตัวอักษร L',
-    titleEn: 'ASL Letter L',
-    category: 'ASL',
-    summaryTh: 'ชูนิ้วชี้ขึ้นตรงและกางนิ้วโป้งออกด้านข้างเป็นรูปตัว L',
-    stepsTh: [
-      'เหยียดนิ้วชี้ขึ้นตรงและกางนิ้วโป้งออกตั้งฉาก',
-      'งอนิ้วกลาง นาง และก้อยลงให้สนิท',
-    ],
-    targetFingers: {
-      thumb: 'extended',
-      index: 'extended',
-      middle: 'curled',
-      ring: 'curled',
-      pinky: 'curled',
-    },
-  },
-  {
-    id: 'asl-y',
-    code: '08',
-    titleTh: 'ตัวอักษร Y',
-    titleEn: 'ASL Letter Y',
-    category: 'ASL',
-    summaryTh: 'กางนิ้วโป้งกับนิ้วก้อยออก พับสามนิ้วตรงกลางลง',
-    stepsTh: [
-      'เหยียดนิ้วโป้งและนิ้วก้อยกางออกด้านข้าง',
-      'งอนิ้วชี้ นิ้วกลาง และนิ้วนางเก็บเข้าฝ่ามือ',
-    ],
-    targetFingers: {
-      thumb: 'extended',
-      index: 'curled',
-      middle: 'curled',
-      ring: 'curled',
-      pinky: 'extended',
-    },
-  },
 ];
 
 export function evaluateTutorialPose(
   landmarks: readonly Point3D[],
   lesson: TutorialLesson,
+  worldLandmarks?: readonly Point3D[],
 ): TutorialMatchResult {
-  const analysis = analyzeHandPose(landmarks);
+  const analysis = analyzeHandPose(landmarks, worldLandmarks);
   const fingerNames: FingerName[] = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 
   const fingerFeedback: FingerFeedback[] = [];
@@ -345,7 +326,21 @@ export function evaluateTutorialPose(
     const actual = analysis[finger];
 
     let matched = expected === actual;
-    if (!matched && expected === 'curved' && lesson.requirePinch && analysis.thumbIndexPinch) {
+    if (
+      !matched &&
+      expected === 'curved' &&
+      lesson.requirePinch &&
+      analysis.thumbIndexPinch
+    ) {
+      matched = true;
+    }
+    // For thumb up/down, pointing cleanly up or down counts as thumb matched
+    if (
+      !matched &&
+      finger === 'thumb' &&
+      ((lesson.requireThumbUp && analysis.thumbPointingUp) ||
+        (lesson.requireThumbDown && analysis.thumbPointingDown))
+    ) {
       matched = true;
     }
 
@@ -355,7 +350,7 @@ export function evaluateTutorialPose(
       (expected === 'extended' && actual === 'curved') ||
       (expected === 'curled' && actual === 'curved')
     ) {
-      pointsEarned += 0.35;
+      pointsEarned += 0.45;
     }
 
     fingerFeedback.push({
@@ -368,13 +363,25 @@ export function evaluateTutorialPose(
   }
 
   let extraHint: string | null = null;
+  let hardRequirementMet = true;
 
   if (lesson.requireThumbUp) {
-    totalPoints += 1;
+    totalPoints += 1.2;
     if (analysis.thumbPointingUp) {
-      pointsEarned += 1;
+      pointsEarned += 1.2;
     } else {
+      hardRequirementMet = false;
       extraHint = 'ยกนิ้วโป้งชี้ขึ้นด้านบนให้ชัดเจน';
+    }
+  }
+
+  if (lesson.requireThumbDown) {
+    totalPoints += 1.2;
+    if (analysis.thumbPointingDown) {
+      pointsEarned += 1.2;
+    } else {
+      hardRequirementMet = false;
+      extraHint = 'คว่ำนิ้วโป้งชี้ลงด้านล่างให้ชัดเจน';
     }
   }
 
@@ -383,6 +390,7 @@ export function evaluateTutorialPose(
     if (analysis.thumbIndexPinch) {
       pointsEarned += 1.5;
     } else {
+      hardRequirementMet = false;
       extraHint = 'แตะปลายนิ้วโป้งกับนิ้วชี้ให้ชนกันเป็นวงกลม';
     }
   }
@@ -392,6 +400,7 @@ export function evaluateTutorialPose(
     if (analysis.indexMiddleSpread) {
       pointsEarned += 1;
     } else {
+      hardRequirementMet = false;
       extraHint = 'กางนิ้วชี้กับนิ้วกลางแยกออกเป็นตัว V';
     }
   }
@@ -406,9 +415,9 @@ export function evaluateTutorialPose(
   }
 
   const score = Math.max(0, Math.min(1, pointsEarned / totalPoints));
-  const passed = score >= 0.82;
+  const passed = hardRequirementMet && score >= 0.8;
 
-  let hintTh = 'ท่าถูกต้องแล้ว ค้างไว้สักครู่';
+  let hintTh = 'ท่าถูกต้องแล้ว ค้างนิ่งไว้ 0.7 วินาที';
   if (!passed) {
     const firstMismatch = fingerFeedback.find((f) => !f.matched);
     if (extraHint) {
@@ -429,16 +438,27 @@ export function evaluateTutorialPose(
 }
 
 export function evaluateBestHandForLesson(
-  hands: ReadonlyArray<{ landmarks: readonly Point3D[] }>,
+  hands: ReadonlyArray<{
+    landmarks: readonly Point3D[];
+    worldLandmarks?: readonly Point3D[];
+  }>,
   lesson: TutorialLesson,
 ): { handIndex: number; result: TutorialMatchResult } | null {
   if (hands.length === 0) return null;
 
   let bestIdx = 0;
-  let bestResult = evaluateTutorialPose(hands[0].landmarks, lesson);
+  let bestResult = evaluateTutorialPose(
+    hands[0].landmarks,
+    lesson,
+    hands[0].worldLandmarks,
+  );
 
   for (let i = 1; i < hands.length; i++) {
-    const candidate = evaluateTutorialPose(hands[i].landmarks, lesson);
+    const candidate = evaluateTutorialPose(
+      hands[i].landmarks,
+      lesson,
+      hands[i].worldLandmarks,
+    );
     if (candidate.score > bestResult.score) {
       bestIdx = i;
       bestResult = candidate;

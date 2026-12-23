@@ -184,7 +184,7 @@
                   <span id="practice-score" class="match-score">0%</span>
                 </div>
 
-                <!-- Two-stage live feedback: Hand Shape + Motion -->
+                <!-- Two-stage live feedback: Hand Shape + Motion/Hold -->
                 <div class="stage-meters">
                   <div class="stage-meter-row">
                     <span class="stage-meter-label">1. รูปมือ (Shape)</span>
@@ -194,13 +194,15 @@
                     <span id="val-shape" class="mono-stat">0%</span>
                   </div>
                   <div class="stage-meter-row">
-                    <span class="stage-meter-label">2. การขยับ (Motion)</span>
+                    <span id="meter-2-label" class="stage-meter-label">2. การขยับ (Motion)</span>
                     <div class="meter-track">
                       <div id="meter-motion" class="meter-fill"></div>
                     </div>
                     <span id="val-motion" class="mono-stat">0%</span>
                   </div>
                 </div>
+
+                <div id="finger-bars" class="finger-bars hidden" aria-label="Per-finger status"></div>
 
                 <div id="ai-coach-box" class="ai-coach-box hidden"></div>
 
