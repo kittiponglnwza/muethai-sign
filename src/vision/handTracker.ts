@@ -117,10 +117,10 @@ export class HandTracker {
 }
 
 /**
- * Draws a J.A.R.V.I.S. / Iron Man holographic tactical overlay onto the live webcam canvas:
- * - Subtle optical targeting corner brackets & center horizon ticks
- * - Glowing neural hand vector mesh for both hands (Right = Amber/Gold, Left = Hologram Cyan)
- * - Rotating Arc-Reactor reticle around each wrist with live coordinates & L/R lock callout
+ * Draws a precision Leica-style optical viewfinder overlay onto the live webcam canvas:
+ * - Quiet 1px corner crop marks (zero neon glow, zero scanlines)
+ * - Clean bone lines & joints for both hands (Right = Signal Vermilion, Left = Crisp Ivory)
+ * - Compact high-contrast L/R wrist keycap tag
  */
 export function drawHandsOverlay(
   ctx: CanvasRenderingContext2D,
@@ -132,16 +132,15 @@ export function drawHandsOverlay(
 ): void {
   ctx.clearRect(0, 0, width, height);
 
-  const nowSec = performance.now() * 0.001;
-
-  // 1. Subtle Iron Man visor framing brackets
   ctx.save();
+  // Quiet camera viewfinder crop marks
   const pad = 16;
-  const arm = 22;
-  ctx.strokeStyle = isRecording ? 'rgba(255, 59, 92, 0.7)' : 'rgba(0, 229, 255, 0.36)';
-  ctx.lineWidth = 1.5;
+  const arm = 14;
+  ctx.strokeStyle = isRecording
+    ? 'rgba(220, 38, 38, 0.8)'
+    : 'rgba(246, 244, 239, 0.28)';
+  ctx.lineWidth = 1;
 
-  // 4 corners
   const corners: Array<[number, number, number, number]> = [
     [pad, pad, 1, 1],
     [width - pad, pad, -1, 1],
@@ -153,20 +152,6 @@ export function drawHandsOverlay(
     ctx.moveTo(cx + sx * arm, cy);
     ctx.lineTo(cx, cy);
     ctx.lineTo(cx, cy + sy * arm);
-    ctx.stroke();
-  }
-
-  // Subtle side altitude ticks
-  ctx.strokeStyle = 'rgba(0, 229, 255, 0.22)';
-  ctx.lineWidth = 1;
-  for (let i = -2; i <= 2; i++) {
-    const ty = height * 0.5 + i * 26;
-    const len = i === 0 ? 12 : 6;
-    ctx.beginPath();
-    ctx.moveTo(pad, ty);
-    ctx.lineTo(pad + len, ty);
-    ctx.moveTo(width - pad, ty);
-    ctx.lineTo(width - pad - len, ty);
     ctx.stroke();
   }
 
@@ -183,23 +168,21 @@ export function drawHandsOverlay(
 
   for (const hand of hands) {
     const isLeft = hand.handedness === 'Left';
-    const primary = isRecording
-      ? '#ff3b5c'
+    const boneColor = isRecording
+      ? '#f87171'
       : isLeft
-        ? '#00e5ff'
-        : '#ffb020';
-    const secondary = isRecording
-      ? '#ff8599'
+        ? '#f4f3ef'
+        : '#f4f3ef';
+    const accentColor = isRecording
+      ? '#ef4444'
       : isLeft
-        ? '#8cf6ff'
-        : '#ffe099';
+        ? '#f4f3ef'
+        : '#ef5b32';
 
-    // Neural bone mesh with holographic glow
-    ctx.save();
     ctx.lineWidth = 2;
-    ctx.strokeStyle = primary;
-    ctx.shadowColor = primary;
-    ctx.shadowBlur = 10;
+    ctx.strokeStyle = isLeft
+      ? 'rgba(244, 243, 239, 0.82)'
+      : 'rgba(239, 91, 50, 0.88)';
 
     for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
       const a = hand.landmarks[startIdx];
@@ -209,78 +192,42 @@ export function drawHandsOverlay(
       ctx.lineTo(mapX(b.x), mapY(b.y));
       ctx.stroke();
     }
-    ctx.restore();
 
-    // Joints & glowing fingertip targeting pips
     for (let i = 0; i < hand.landmarks.length; i++) {
       const pt = hand.landmarks[i];
       const x = mapX(pt.x);
       const y = mapY(pt.y);
+      const isWrist = i === 0;
       const isTip = FINGERTIPS.has(i);
 
-      if (isTip) {
-        ctx.beginPath();
-        ctx.arc(x, y, 8, 0, Math.PI * 2);
-        ctx.strokeStyle = primary;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
-
       ctx.beginPath();
-      ctx.arc(x, y, isTip ? 3.5 : 2.6, 0, Math.PI * 2);
-      ctx.fillStyle = isTip ? secondary : '#e6fbff';
+      ctx.arc(x, y, isWrist ? 5 : isTip ? 4 : 2.75, 0, Math.PI * 2);
+      ctx.fillStyle = isTip ? accentColor : boneColor;
       ctx.fill();
+      ctx.lineWidth = 1.25;
+      ctx.strokeStyle = '#111110';
+      ctx.stroke();
     }
 
-    // Rotating Arc-Reactor reticle around the wrist (landmark 0)
+    // Minimal crisp wrist tag
     const wrist = hand.landmarks[0];
-    const wx = mapX(wrist.x);
-    const wy = mapY(wrist.y);
+    const wx = Math.max(20, Math.min(width - 20, mapX(wrist.x)));
+    const wy = Math.min(height - 16, mapY(wrist.y) + 20);
+    const tag = isLeft ? 'L' : 'R';
 
-    ctx.save();
-    ctx.translate(wx, wy);
-    ctx.rotate(nowSec * (isLeft ? 1.1 : -1.1));
-    ctx.strokeStyle = primary;
-    ctx.lineWidth = 1.4;
-    for (let seg = 0; seg < 4; seg++) {
-      const a0 = seg * (Math.PI / 2) + 0.2;
-      const a1 = a0 + 0.9;
-      ctx.beginPath();
-      ctx.arc(0, 0, 17, a0, a1);
-      ctx.stroke();
-    }
-    ctx.rotate(-nowSec * (isLeft ? 2.4 : -2.4));
-    ctx.strokeStyle = secondary;
-    ctx.lineWidth = 1;
-    for (let seg = 0; seg < 3; seg++) {
-      const a0 = seg * ((Math.PI * 2) / 3) + 0.15;
-      ctx.beginPath();
-      ctx.arc(0, 0, 11, a0, a0 + 1.1);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // Tactical HUD callout tag with leader line
-    const tagX = Math.max(52, Math.min(width - 52, wx));
-    const tagY = Math.min(height - 18, wy + 30);
-    const label = `${isLeft ? 'L' : 'R'}-HAND ${Math.round(hand.score * 100)}%`;
-
-    ctx.font = '600 10px "IBM Plex Mono", ui-monospace, monospace';
+    ctx.font = '500 11px "IBM Plex Mono", ui-monospace, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const boxW = 76;
-    const boxH = 18;
-
-    ctx.fillStyle = 'rgba(2, 12, 24, 0.86)';
+    ctx.fillStyle = 'rgba(17, 17, 16, 0.85)';
     ctx.beginPath();
-    ctx.roundRect(tagX - boxW / 2, tagY - boxH / 2, boxW, boxH, 2);
+    ctx.roundRect(wx - 11, wy - 9, 22, 18, 4);
     ctx.fill();
-    ctx.strokeStyle = primary;
+    ctx.strokeStyle = 'rgba(244, 243, 239, 0.22)';
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    ctx.fillStyle = secondary;
-    ctx.fillText(label, tagX, tagY + 0.5);
+    ctx.fillStyle = accentColor;
+    ctx.fillText(tag, wx, wy + 0.5);
   }
 
   ctx.restore();

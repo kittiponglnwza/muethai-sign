@@ -770,7 +770,7 @@ function updatePracticeFrame(now: number): void {
     practiceScoreEl.textContent = '100%';
     practiceScoreEl.classList.add('passed');
     practiceHintEl.textContent = quizMode
-      ? `ถูกต้อง! "${lesson.titleTh}" — กำลังไปข้อถัดไป…`
+      ? `ถูกต้อง "${lesson.titleTh}" — กำลังไปข้อถัดไป`
       : `ผ่านท่า "${lesson.titleTh}" แล้ว กด Next lesson เพื่อไปท่าถัดไป`;
     practiceHintEl.classList.add('passed');
     return;
