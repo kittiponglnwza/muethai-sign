@@ -5,7 +5,7 @@ import {
   PoseLandmarker,
   PoseLandmarkerResult,
 } from '@mediapipe/tasks-vision';
-import { Handedness, Point3D } from '../engine';
+import { analyzeHandPose, Handedness, Point3D } from '../engine';
 
 const MEDIAPIPE_WASM_ROOT =
   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm';
@@ -57,6 +57,8 @@ export class HandTracker {
   private landmarker: HandLandmarker | null = null;
   private poseLandmarker: PoseLandmarker | null = null;
   private initPromise: Promise<void> | null = null;
+  private frameCounter = 0;
+  private cachedPose: Point3D[] | null = null;
 
   async init(): Promise<void> {
     if (this.landmarker) return;
@@ -123,8 +125,8 @@ export class HandTracker {
       return { hands: [], pose: null };
     }
 
-    let pose: Point3D[] | null = null;
-    if (this.poseLandmarker) {
+    let pose: Point3D[] | null = this.cachedPose;
+    if (this.poseLandmarker && (this.frameCounter % 3 === 0 || !this.cachedPose)) {
       try {
         const poseRes: PoseLandmarkerResult = this.poseLandmarker.detectForVideo(
           video,
@@ -132,11 +134,16 @@ export class HandTracker {
         );
         if (poseRes.landmarks?.[0]?.length) {
           pose = poseRes.landmarks[0].map((p) => ({ x: p.x, y: p.y, z: p.z }));
+          this.cachedPose = pose;
+        } else {
+          pose = null;
+          this.cachedPose = null;
         }
       } catch {
-        pose = null;
+        pose = this.cachedPose;
       }
     }
+    this.frameCounter++;
 
     const result: HandLandmarkerResult = this.landmarker.detectForVideo(
       video,
@@ -200,8 +207,90 @@ export class HandTracker {
     this.poseLandmarker?.close();
     this.landmarker = null;
     this.poseLandmarker = null;
+    this.cachedPose = null;
+    this.frameCounter = 0;
     this.initPromise = null;
   }
+}
+
+function describeHandZone(
+  handCenter: Point3D,
+  pose: readonly Point3D[] | null,
+): string {
+  if (pose && pose.length > 12) {
+    const nose = pose[0];
+    const mouthY = pose[9] && pose[10] ? (pose[9].y + pose[10].y) / 2 : nose.y + 0.06;
+    const shoulderY = (pose[11].y + pose[12].y) / 2;
+    const chestX = (pose[11].x + pose[12].x) / 2;
+    const shoulderSpan = Math.max(Math.abs(pose[11].x - pose[12].x), 0.14);
+
+    if (handCenter.y <= nose.y + 0.03) return 'forehead/head';
+    if (handCenter.y <= mouthY + 0.08 && Math.abs(handCenter.x - nose.x) < shoulderSpan * 0.8) {
+      return 'chin/mouth';
+    }
+    if (handCenter.y <= shoulderY + 0.22 && Math.abs(handCenter.x - chestX) < shoulderSpan * 0.75) {
+      return 'chest-center';
+    }
+    if (handCenter.y > shoulderY + 0.22) return 'lower-torso';
+    return 'side-space';
+  }
+
+  if (handCenter.y < 0.34) return 'upper-frame/head';
+  if (handCenter.y < 0.68) return 'mid-frame/chest';
+  return 'lower-frame';
+}
+
+function describeHandShape(hand: DetectedHand): string {
+  try {
+    const a = analyzeHandPose(hand.landmarks, hand.worldLandmarks);
+    const ext = (['thumb', 'index', 'middle', 'ring', 'pinky'] as const).filter(
+      (f) => a[f] === 'extended',
+    );
+    if (a.thumbIndexPinch && a.middle === 'extended' && a.ring === 'extended') return 'ok-pinch';
+    if (a.thumbPointingUp && ext.length <= 2 && a.index === 'curled') return 'thumbs-up';
+    if (a.thumbPointingDown && ext.length <= 2 && a.index === 'curled') return 'thumbs-down';
+    if (ext.length === 5) return 'open-5';
+    if (ext.length === 0) return 'fist/closed';
+    if (ext.length === 1 && ext[0] === 'index') return 'index-point';
+    if (ext.length === 2 && a.index === 'extended' && a.middle === 'extended') {
+      return a.indexMiddleSpread ? 'v-spread' : 'index+middle-together';
+    }
+    if (ext.length === 2 && a.thumb === 'extended' && a.pinky === 'extended') return 'y/phone';
+    if (ext.length === 3 && a.thumb === 'extended' && a.index === 'extended' && a.pinky === 'extended') {
+      return 'ily';
+    }
+    return `ext:[${ext.join(',')}]`;
+  } catch {
+    return 'hand';
+  }
+}
+
+/**
+ * Generates compact kinematic telemetry for Gemini Vision multimodal fusion.
+ */
+export function summarizeFrameKinematics(
+  frame: TrackingFrame,
+  elapsedSec: number,
+): string {
+  if (frame.hands.length === 0) {
+    return `t=${elapsedSec.toFixed(1)}s: no hands visible`;
+  }
+  const parts = frame.hands.map((h) => {
+    const center = h.landmarks[9];
+    const zone = describeHandZone(center, frame.pose);
+    const shape = describeHandShape(h);
+    const side = h.handedness === 'Left' ? 'L' : 'R';
+    return `${side}(${shape} @ ${zone}, x=${center.x.toFixed(2)}, y=${center.y.toFixed(2)})`;
+  });
+  let twoHandNote = '';
+  if (frame.hands.length === 2) {
+    const d = Math.hypot(
+      frame.hands[0].landmarks[9].x - frame.hands[1].landmarks[9].x,
+      frame.hands[0].landmarks[9].y - frame.hands[1].landmarks[9].y,
+    );
+    if (d < 0.16) twoHandNote = ' [hands-touching/close]';
+  }
+  return `t=${elapsedSec.toFixed(1)}s: ${parts.join(' + ')}${twoHandNote}`;
 }
 
 export function drawTrackingOverlay(

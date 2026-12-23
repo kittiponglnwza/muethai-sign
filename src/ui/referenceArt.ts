@@ -1,6 +1,6 @@
 import { FingerName, TutorialLesson } from '../engine';
 
-export type LessonModule = 'greeting' | 'everyday';
+export type LessonModule = 'intro' | 'response' | 'daily' | 'sentence';
 
 export interface AnimatedLessonMeta {
   id: string;
@@ -11,7 +11,7 @@ export interface AnimatedLessonMeta {
   category: string;
   mode: 'dynamic' | 'static';
   handCount: 1 | 2;
-  photoUrl: string;
+  photoUrl?: string;
   motionTagTh?: string;
   guideZone?: 'chin' | 'two-hand' | 'center';
   motionCueTh: string;
@@ -22,11 +22,13 @@ export interface AnimatedLessonMeta {
 }
 
 export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
-  // MODULE 1: ทักทายและขอความช่วยเหลือ (01-03 · ขยับมือจริง & 2 มือ)
+  // ========================================================
+  // MODULE 1: ทักทายและแนะนำตัว (01–06)
+  // ========================================================
   {
     id: 'hello-wave',
     code: '01',
-    module: 'greeting',
+    module: 'intro',
     titleTh: 'สวัสดีครับ',
     titleEn: 'Hello — Open palm wave',
     category: 'ทักทาย · ขยับมือ',
@@ -40,15 +42,98 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
     summaryTh: 'ยกฝ่ามือเปิดหันเข้าหากล้อง เหยียดครบ 5 นิ้ว แล้วโบกซ้าย–ขวาอย่างเป็นธรรมชาติ',
     stepsTh: [
       'ยกมือขึ้นระดับอก หันฝ่ามือตรงเข้าหากล้องและเหยียดครบ 5 นิ้ว',
-      'โบกมือไปทางซ้ายและขวาช้า ๆ 1–2 รอบ',
+      'โบกมือไปทางซ้ายและขวาช้า ๆ 1–2 รอบ (หรือแตะหน้าผากเลื่อนออกในภาษามือไทย)',
       'เมื่อผ่าน ระบบจะพูดคำว่า "สวัสดีครับ" ให้อัตโนมัติ',
     ],
     commonMistakeTh: 'อย่าหันสันมือข้างเข้ากล้อง ให้หันฝ่ามือตรงเพื่อให้จับครบทั้ง 5 นิ้ว',
   },
   {
-    id: 'thank-you',
+    id: 'me-point',
     code: '02',
-    module: 'greeting',
+    module: 'intro',
+    titleTh: 'ฉัน / ผม',
+    titleEn: 'I / Me — Point to chest',
+    category: 'แนะนำตัว · ตำแหน่งอก',
+    mode: 'static',
+    handCount: 1,
+    motionTagTh: 'ชี้ปลายนิ้วชี้เข้ากลางหน้าอกตัวเอง',
+    guideZone: 'center',
+    motionCueTh: 'ชูนิ้วชี้เข้ากลางหน้าอกตัวเอง แล้วค้างไว้ 0.7 วินาที',
+    useCaseTh: 'ขึ้นต้นประโยคแนะนำตัว เช่น "ฉันชื่อ..." หรือ "ฉันอยากได้..."',
+    summaryTh: 'ใช้ปลายนิ้วชี้ของมือข้างที่ถนัด ชี้เข้ามาที่บริเวณกลางหน้าอกของตัวเอง',
+    stepsTh: [
+      'เหยียดเฉพาะนิ้วชี้ พับนิ้วกลาง นาง ก้อย เก็บเข้าฝ่ามือ',
+      'หันปลายนิ้วชี้แตะหรือชี้เข้าที่กลางหน้าอกตัวเอง',
+      'ค้างท่านิ่งไว้ 0.7 วินาที ระบบจับตำแหน่งอกและนิ้วชี้ให้อัตโนมัติ',
+    ],
+    commonMistakeTh: 'ระวังอย่าชูนิ้วชี้ขึ้นเพดานเหมือนเลข 1 ให้ชี้เข้าหาหน้าอกตัวเองชัดเจน',
+  },
+  {
+    id: 'name-sign',
+    code: '03',
+    module: 'intro',
+    titleTh: 'ชื่อ',
+    titleEn: 'Name — Two-hand H-tap',
+    category: 'แนะนำตัว · 2 มือ',
+    mode: 'dynamic',
+    handCount: 2,
+    motionTagTh: '2 มือ ชูนิ้วชี้+กลางแตะสลับกันที่อก',
+    guideZone: 'two-hand',
+    motionCueTh: 'ใช้ 2 มือ ชูนิ้วชี้+กลางชิดกันทั้งสองข้าง แล้วแตะเคาะกันเบา ๆ 2 ครั้ง',
+    useCaseTh: 'ใช้บอกชื่อตัวเอง ("ฉันชื่อ...") หรือถามชื่อคู่สนทนา ("คุณชื่ออะไร")',
+    summaryTh: 'ภาษามือไทย & สากล: ชูนิ้วชี้และนิ้วกลางชิดกันทั้งสองมือ นำมาแตะเคาะกันเบา ๆ 2 ครั้งที่ระดับอก',
+    stepsTh: [
+      'ยกมือทั้ง 2 ข้างระดับอก เหยียดนิ้วชี้กับนิ้วกลางชิดกัน พับนิ้วนางและก้อยลง',
+      'นำนิ้วของมือขวาแตะทับ/เคาะกับนิ้วของมือซ้ายเบา ๆ 2 ครั้ง',
+      'เวลาแนะนำตัวจริง ให้ต่อด้วยการสะกดนิ้วเป็นชื่อของคุณได้เลย',
+    ],
+    commonMistakeTh: 'ยกให้เห็นมือครบทั้ง ซ้าย (L) และ ขวา (R) และขยับแตะกันให้เห็นจังหวะชัดเจน',
+  },
+  {
+    id: 'intro-sentence',
+    code: '04',
+    module: 'intro',
+    titleTh: 'ประโยค: สวัสดี ฉันชื่อ...',
+    titleEn: 'Sentence: Hello, my name is...',
+    category: 'ฝึกทำประโยค · ต่อเนื่อง',
+    mode: 'dynamic',
+    handCount: 2,
+    motionTagTh: 'สวัสดี → ฉัน → ชื่อ → สะกดชื่อ',
+    guideZone: 'center',
+    motionCueTh: 'ทำต่อเนื่อง 3 ท่า: โบกมือ "สวัสดี" → ชี้อก "ฉัน" → แตะ 2 มือ "ชื่อ"',
+    useCaseTh: 'แนะนำตัวครบประโยคเวลาพบกันครั้งแรก เช่น "สวัสดีครับ ฉันชื่อท็อป"',
+    summaryTh: 'เชื่อม 3 คำพื้นฐานเป็นประโยคแนะนำตัวจริง แล้วกด "ให้ Gemini ตรวจ" เพื่อให้ AI อ่านประโยคเต็ม',
+    stepsTh: [
+      'ขั้นที่ 1: โบกมือ "สวัสดี" พร้อมยิ้มให้คู่สนทนา',
+      'ขั้นที่ 2: ชี้นิ้วเข้าอก "ฉัน" ต่อด้วย 2 มือแตะกัน "ชื่อ"',
+      'ขั้นที่ 3: สะกดชื่อเล่นหรือชื่อจริง แล้วลองกด "ให้ Gemini ตรวจ" หรือไปลองในหน้าล่ามสด!',
+    ],
+    commonMistakeTh: 'เว้นจังหวะสั้น ๆ ประมาณ 0.5 วิ ระหว่างแต่ละคำเพื่อให้ล่าม AI แยกคำได้ชัดที่สุด',
+  },
+  {
+    id: 'nice-to-meet',
+    code: '05',
+    module: 'intro',
+    titleTh: 'ยินดีที่ได้รู้จัก',
+    titleEn: 'Nice to meet you',
+    category: 'แนะนำตัว · ขยับมือ',
+    mode: 'dynamic',
+    handCount: 1,
+    motionTagTh: 'วนฝ่ามือที่อก + แตะข้างแก้ม',
+    guideZone: 'center',
+    motionCueTh: 'วนฝ่ามือเบา ๆ บริเวณหน้าอก (ยินดี) แล้วยกนิ้วแตะข้างแก้ม (รู้จัก)',
+    useCaseTh: 'พูดปิดท้ายหลังแนะนำตัวกับเพื่อนใหม่หรือคู่สนทนา',
+    summaryTh: 'ภาษามือไทย: คว่ำฝ่ามือวนเป็นวงกลมเบา ๆ ที่หน้าอก (ยินดี) แล้วใช้ปลายนิ้วแตะข้างแก้ม (รู้จัก)',
+    stepsTh: [
+      'วางฝ่ามือหน้าอก วนเป็นวงกลมเบา ๆ พร้อมรอยยิ้ม (แปลว่า ยินดี/ดีใจ)',
+      'ยกปลายนิ้วชี้+กลางขึ้นแตะเบา ๆ ข้างแก้มหรือมุมปาก (แปลว่า รู้จัก)',
+    ],
+    commonMistakeTh: 'สีหน้ายิ้มแย้มสำคัญมากในภาษามือ เพราะช่วยสื่ออารมณ์ "ยินดี" ให้ชัดเจน',
+  },
+  {
+    id: 'thank-you',
+    code: '06',
+    module: 'intro',
     titleTh: 'ขอบคุณครับ',
     titleEn: 'Thank you — Chin forward',
     category: 'ทักทาย · ขยับมือ',
@@ -67,34 +152,34 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
     ],
     commonMistakeTh: 'ต้องเริ่มจากระดับคาง (ครึ่งบนของจอ) ก่อนแล้วค่อยลากลง หากเริ่มต่ำเกินไปจะไม่นับ',
   },
-  {
-    id: 'help-two-hand',
-    code: '03',
-    module: 'greeting',
-    titleTh: 'ช่วยด้วยครับ',
-    titleEn: 'Help — Two hands lifting',
-    category: 'ขอความช่วยเหลือ · 2 มือ',
-    mode: 'dynamic',
-    handCount: 2,
-    photoUrl: '/signs/help-two-hand.jpg',
-    motionTagTh: 'ใช้ 2 มือ ยกขึ้นพร้อมกัน',
-    guideZone: 'two-hand',
-    motionCueTh: 'มือล่างแบฝ่ามือ + มือบนกำหมัดชูโป้งวางซ้อน แล้วยกขึ้นพร้อมกัน',
-    useCaseTh: 'ขอความช่วยเหลือจากพนักงาน ร้านค้า โรงพยาบาล หรือคนรอบข้าง',
-    summaryTh: 'ท่าภาษามือ 2 มือ: แบฝ่ามือข้างหนึ่งรองรับด้านล่าง กำมืออีกข้างวางซ้อนด้านบนแล้วยกขึ้น',
-    stepsTh: [
-      'ยกมือทั้ง 2 ข้างเข้ากรอบกลางกล้องให้ขึ้นครบทั้ง ซ้าย (L) และ ขวา (R)',
-      'มือล่างแบฝ่ามือหงายรองไว้ มือบนกำหมัดชูโป้งวางซ้อนด้านบน',
-      'ยกมือทั้งสองข้างขึ้นพร้อมกันเบา ๆ',
-    ],
-    commonMistakeTh: 'อย่าเอามือบนบังมือล่างจนมิด ขยับเยื้องเล็กน้อยเพื่อให้กล้องเห็นทั้ง 2 มือชัด',
-  },
 
-  // MODULE 2: ตอบรับและสื่อสารจริง (04-10 · ค้างท่า 0.7 วิ)
+  // ========================================================
+  // MODULE 2: มารยาทและการตอบรับ (07–11)
+  // ========================================================
+  {
+    id: 'sorry-chest',
+    code: '07',
+    module: 'response',
+    titleTh: 'ขอโทษครับ',
+    titleEn: 'Sorry — Chest circle',
+    category: 'มารยาท · ขยับมือ',
+    mode: 'dynamic',
+    handCount: 1,
+    motionTagTh: 'วนมือเป็นวงกลมบนหน้าอก',
+    guideZone: 'center',
+    motionCueTh: 'วางมือหรือกำปั้นกลางหน้าอก แล้ววนเป็นวงกลมเบา ๆ 1–2 รอบ',
+    useCaseTh: 'ขอโทษ ขอทาง หรือขออภัยเมื่อสื่อสารผิดพลาด',
+    summaryTh: 'วางมือหรือกำปั้นหลวม ๆ บริเวณกลางหน้าอก แล้ววนเป็นวงกลมเบา ๆ (หรือวนบนฝ่ามืออีกข้างในภาษามือไทย)',
+    stepsTh: [
+      'ยกมือข้างที่ถนัดมาวางที่กลางหน้าอก',
+      'วนมือเป็นวงกลมตามเข็มนาฬิกาเบา ๆ 1–2 รอบพร้อมทำสีหน้ารู้สึกผิด',
+    ],
+    commonMistakeTh: 'ให้วนมือเป็นวงกว้างพอสมควรที่ระดับอกเพื่อให้กล้องจับการเคลื่อนไหวครบวง',
+  },
   {
     id: 'good-yes',
-    code: '04',
-    module: 'everyday',
+    code: '08',
+    module: 'response',
     titleTh: 'ใช่ / เข้าใจแล้ว',
     titleEn: 'Yes / Good — Thumbs up',
     category: 'ตอบรับ · ค้างนิ่ง',
@@ -114,8 +199,8 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
   },
   {
     id: 'no-stop',
-    code: '05',
-    module: 'everyday',
+    code: '09',
+    module: 'response',
     titleTh: 'ไม่ใช่ / ไม่เอา',
     titleEn: 'No — Thumbs down',
     category: 'ตอบรับ · ค้างนิ่ง',
@@ -135,8 +220,8 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
   },
   {
     id: 'ok',
-    code: '06',
-    module: 'everyday',
+    code: '10',
+    module: 'response',
     titleTh: 'โอเค / ตกลง',
     titleEn: 'OK — Pinch ring',
     category: 'ตอบรับ · ค้างนิ่ง',
@@ -156,11 +241,11 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
   },
   {
     id: 'stop-wait',
-    code: '07',
-    module: 'everyday',
+    code: '11',
+    module: 'response',
     titleTh: 'หยุด / รอก่อน',
     titleEn: 'Stop / Wait — Hold open palm',
-    category: 'สื่อสารจริง · ค้างนิ่ง',
+    category: 'ตอบรับ · ค้างนิ่ง',
     mode: 'static',
     handCount: 1,
     photoUrl: '/signs/stop-wait.jpg',
@@ -174,13 +259,119 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
     ],
     commonMistakeTh: 'กางนิ้วโป้งออกเล็กน้อยและถือมือให้นิ่ง เพื่อให้ระบบแยกชัดจากท่าโบกมือ',
   },
+
+  // ========================================================
+  // MODULE 3: ชีวิตประจำวันและขอความช่วยเหลือ (12–17)
+  // ========================================================
+  {
+    id: 'help-two-hand',
+    code: '12',
+    module: 'daily',
+    titleTh: 'ช่วยด้วยครับ',
+    titleEn: 'Help — Two hands lifting',
+    category: 'ขอความช่วยเหลือ · 2 มือ',
+    mode: 'dynamic',
+    handCount: 2,
+    photoUrl: '/signs/help-two-hand.jpg',
+    motionTagTh: 'ใช้ 2 มือ ยกขึ้นพร้อมกัน',
+    guideZone: 'two-hand',
+    motionCueTh: 'มือล่างแบฝ่ามือ + มือบนกำหมัดชูโป้งวางซ้อน แล้วยกขึ้นพร้อมกัน',
+    useCaseTh: 'ขอความช่วยเหลือจากพนักงาน ร้านค้า โรงพยาบาล หรือคนรอบข้าง',
+    summaryTh: 'ท่าภาษามือ 2 มือ: แบฝ่ามือข้างหนึ่งรองรับด้านล่าง กำมืออีกข้างวางซ้อนด้านบนแล้วยกขึ้น',
+    stepsTh: [
+      'ยกมือทั้ง 2 ข้างเข้ากรอบกลางกล้องให้ขึ้นครบทั้ง ซ้าย (L) และ ขวา (R)',
+      'มือล่างแบฝ่ามือหงายรองไว้ มือบนกำหมัดชูโป้งวางซ้อนด้านบน',
+      'ยกมือทั้งสองข้างขึ้นพร้อมกันเบา ๆ',
+    ],
+    commonMistakeTh: 'อย่าเอามือบนบังมือล่างจนมิด ขยับเยื้องเล็กน้อยเพื่อให้กล้องเห็นทั้ง 2 มือชัด',
+  },
+  {
+    id: 'eat-food',
+    code: '13',
+    module: 'daily',
+    titleTh: 'กินข้าว / หิว',
+    titleEn: 'Eat / Food — Tap mouth',
+    category: 'ชีวิตประจำวัน · ตำแหน่งปาก',
+    mode: 'dynamic',
+    handCount: 1,
+    motionTagTh: 'จีบนิ้วแตะเข้า–ออกใกล้ปาก',
+    guideZone: 'chin',
+    motionCueTh: 'จีบปลายนิ้วเข้าหากัน แล้วยกแตะเข้า–ออกใกล้ปาก 1–2 ครั้ง',
+    useCaseTh: 'สั่งอาหาร ถามร้านข้าว หรือบอกว่าหิวข้าว',
+    summaryTh: 'รวบปลายนิ้วทั้ง 5 แตะกันเป็นทรงจีบ แล้วยกเข้าใกล้ปากขยับขึ้นลงเบา ๆ เหมือนตักอาหาร',
+    stepsTh: [
+      'จีบปลายนิ้วทั้ง 5 เข้าหากัน หันปลายนิ้วเข้าหาปาก',
+      'ยกขึ้นมาบริเวณปากแล้วแตะเข้า–ออกเบา ๆ 1–2 ครั้ง',
+    ],
+    commonMistakeTh: 'ยกให้สูงถึงระดับปาก (ในกรอบด้านบน) เพื่อให้กล้องแยกออกจากการขยับมือระดับอก',
+  },
+  {
+    id: 'drink-water',
+    code: '14',
+    module: 'daily',
+    titleTh: 'ดื่มน้ำ / หิวน้ำ',
+    titleEn: 'Drink / Water — Cup to mouth',
+    category: 'ชีวิตประจำวัน · ตำแหน่งปาก',
+    mode: 'dynamic',
+    handCount: 1,
+    motionTagTh: 'ทำมือรูปตัว C ยกดื่มระดับปาก',
+    guideZone: 'chin',
+    motionCueTh: 'ทำมือโค้งรูปตัว C เหมือนจับแก้ว แล้วยกเอียงขึ้นดื่มที่ระดับปาก',
+    useCaseTh: 'ขอน้ำดื่ม สั่งเครื่องดื่ม หรือบอกว่ากระหายน้ำ',
+    summaryTh: 'โค้งมือเป็นรูปตัว C เหมือนจับแก้วน้ำ แล้วยกเอียงขึ้นเข้าหาปากเหมือนกำลังดื่ม',
+    stepsTh: [
+      'โค้งนิ้วทั้ง 5 เป็นรูปตัว C เหมือนกำลังถือแก้วน้ำ',
+      'ยกขึ้นใกล้ปากแล้วกระดกข้อมือเอียงเข้าหาปากเบา ๆ',
+    ],
+    commonMistakeTh: 'ยกให้สูงถึงระดับปากและขยับขึ้นลงให้ชัด ระบบจะจับตำแหน่งปากให้อัตโนมัติ',
+  },
+  {
+    id: 'bathroom-t',
+    code: '15',
+    module: 'daily',
+    titleTh: 'ห้องน้ำอยู่ไหน',
+    titleEn: 'Bathroom — T-hand shake',
+    category: 'ชีวิตประจำวัน · ขยับมือ',
+    mode: 'dynamic',
+    handCount: 1,
+    motionTagTh: 'กำมือตัว T สะบัดซ้าย–ขวา',
+    guideZone: 'center',
+    motionCueTh: 'กำมือหลวม ๆ สอดนิ้วโป้งใต้ชี้ (ตัว T) แล้วสะบัดซ้าย–ขวา 2 ครั้ง',
+    useCaseTh: 'ถามทางไปห้องน้ำในห้าง ร้านอาหาร โรงพยาบาล หรือสถานีรถไฟฟ้า',
+    summaryTh: 'ทำมือรูปตัว T (กำมือสอดนิ้วโป้งระหว่างนิ้วชี้กับนิ้วกลาง) แล้วสะบัดข้อมือซ้าย–ขวา 2 ครั้ง',
+    stepsTh: [
+      'กำมือหลวม ๆ สอดปลายนิ้วโป้งโผล่ระหว่างนิ้วชี้กับนิ้วกลาง',
+      'ยกขึ้นระดับอกแล้วสะบัดข้อมือซ้าย–ขวาเบา ๆ 2 ครั้ง (ทำสีหน้าถามเมื่อถามว่า "อยู่ไหน")',
+    ],
+    commonMistakeTh: 'สะบัดข้อมือซ้าย–ขวาให้เห็นระยะขยับชัดพอสมควร ไม่ต้องเร็วเกินไป',
+  },
+  {
+    id: 'dont-understand',
+    code: '16',
+    module: 'daily',
+    titleTh: 'ไม่เข้าใจ / พูดช้า ๆ',
+    titleEn: "Don't understand",
+    category: 'ชีวิตประจำวัน · ระดับศีรษะ',
+    mode: 'dynamic',
+    handCount: 1,
+    motionTagTh: 'ยกมือระดับขมับ/หน้าผาก ส่ายเบา ๆ',
+    guideZone: 'chin',
+    motionCueTh: 'ยกมือขึ้นข้างขมับ/หน้าผาก แล้วส่ายเบา ๆ พร้อมสีหน้าสงสัย',
+    useCaseTh: 'แจ้งคู่สนทนาว่ายังไม่เข้าใจ ขอให้อธิบายใหม่หรือพูดช้าลง',
+    summaryTh: 'ยกนิ้วชี้หรือมือขึ้นใกล้ระดับขมับ/หน้าผาก แล้วส่ายหรือหมุนเบา ๆ พร้อมขมวดคิ้วเล็กน้อย',
+    stepsTh: [
+      'ยกมือขึ้นบริเวณข้างศีรษะหรือขมับ',
+      'ส่ายมือ/นิ้วเบา ๆ ซ้าย–ขวา พร้อมทำสีหน้าสงสัย',
+    ],
+    commonMistakeTh: 'ยกมือให้สูงถึงระดับใบหน้า/ขมับ เพื่อให้ระบบรู้ว่าสื่อถึงความคิด/ความเข้าใจ',
+  },
   {
     id: 'one-up',
-    code: '08',
-    module: 'everyday',
+    code: '17',
+    module: 'daily',
     titleTh: 'ขอ 1 อัน / แป๊บหนึ่ง',
     titleEn: 'One / Just a moment',
-    category: 'สื่อสารจริง · ค้างนิ่ง',
+    category: 'ชีวิตประจำวัน · ค้างนิ่ง',
     mode: 'static',
     handCount: 1,
     photoUrl: '/signs/one-up.jpg',
@@ -195,13 +386,17 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
     ],
     commonMistakeTh: 'พับนิ้วโป้งเก็บเข้ามาด้านหน้า อย่ากางนิ้วโป้งออกด้านข้าง',
   },
+
+  // ========================================================
+  // MODULE 4: ติดต่อและประโยคสื่อสารจริง (18–20)
+  // ========================================================
   {
     id: 'asl-y',
-    code: '09',
-    module: 'everyday',
+    code: '18',
+    module: 'sentence',
     titleTh: 'โทรหาฉัน / ติดต่อ',
     titleEn: 'Call me — Phone / ASL Y',
-    category: 'สื่อสารจริง · ค้างนิ่ง',
+    category: 'ติดต่อสื่อสาร · ค้างนิ่ง',
     mode: 'static',
     handCount: 1,
     photoUrl: '/signs/asl-y.jpg',
@@ -218,8 +413,8 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
   },
   {
     id: 'ily',
-    code: '10',
-    module: 'everyday',
+    code: '19',
+    module: 'sentence',
     titleTh: 'รักนะ (ILY)',
     titleEn: 'I Love You — Universal sign',
     category: 'ความรู้สึก · ค้างนิ่ง',
@@ -237,7 +432,140 @@ export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
     ],
     commonMistakeTh: 'กางนิ้วโป้งออกด้านข้างชัดเจน ถ้างอนิ้วโป้งเก็บเข้าฝ่ามือจะไม่ผ่าน',
   },
+  {
+    id: 'daily-sentence',
+    code: '20',
+    module: 'sentence',
+    titleTh: 'ประโยค: ช่วยด้วย / ขอบคุณมาก',
+    titleEn: 'Sentence: Please help me, thank you',
+    category: 'ฝึกทำประโยค · ต่อเนื่อง',
+    mode: 'dynamic',
+    handCount: 2,
+    motionTagTh: 'ช่วยด้วย (2 มือ) → ขอบคุณ (คางลง)',
+    guideZone: 'two-hand',
+    motionCueTh: 'ทำต่อเนื่อง: ยก 2 มือ "ช่วยด้วย" แล้วต่อด้วยแตะคางลากลง "ขอบคุณ"',
+    useCaseTh: 'ใช้จริงเมื่อขอความช่วยเหลือและขอบคุณในสถานการณ์ประจำวัน',
+    summaryTh: 'เชื่อมท่า 2 มือ "ช่วยด้วย" ต่อเนื่องกับท่า "ขอบคุณ" แล้วให้ AI ล่ามตรวจประโยคเต็ม',
+    stepsTh: [
+      'ขั้นที่ 1: แบมือรองล่าง + กำมือชูโป้งวางบน แล้วยกขึ้น ("ช่วยด้วยครับ")',
+      'ขั้นที่ 2: ยกฝ่ามือแตะคางแล้วลากยื่นลงด้านหน้า ("ขอบคุณครับ")',
+      'ขั้นที่ 3: กดปุ่ม "ให้ Gemini ตรวจ" หรือสลับไปแท็บ "ล่ามภาษามือสด" เพื่อลองพูดประโยคอิสระ!',
+    ],
+    commonMistakeTh: 'ค่อย ๆ เชื่อมท่าทีละคำ ไม่ต้องรีบ เพื่อให้ทั้งกล้องและ AI ล่ามจับความหมายได้ครบ 100%',
+  },
 ];
+
+function renderBodyGuideIllustration(lesson: AnimatedLessonMeta): string {
+  const id = lesson.id;
+
+  // Shared friendly Duolingo upper-body silhouette base (head + shoulders + chest)
+  const bodyBase = `
+    <circle cx="90" cy="44" r="22" fill="#fff4e6" stroke="#3c3c3c" stroke-width="2.5"/>
+    <path d="M 38 158 C 40 106 58 84 90 84 C 122 84 140 106 142 158" fill="#ddf4ff" stroke="#1899d6" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="82" cy="42" r="2.2" fill="#3c3c3c"/>
+    <circle cx="98" cy="42" r="2.2" fill="#3c3c3c"/>
+    <path d="M 83 52 Q 90 58 97 52" fill="none" stroke="#3c3c3c" stroke-width="2" stroke-linecap="round"/>
+  `;
+
+  if (id === 'me-point') {
+    return `
+      <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="ชี้เข้าอก ฉัน/ผม">
+        ${bodyBase}
+        <circle cx="90" cy="116" r="14" fill="rgba(88,204,2,0.22)" stroke="#58cc02" stroke-width="2.2" stroke-dasharray="4 3"/>
+        <path d="M 140 116 L 106 116" stroke="#1cb0f6" stroke-width="4" stroke-linecap="round"/>
+        <polygon points="104,116 114,109 114,123" fill="#1cb0f6"/>
+        <circle cx="144" cy="116" r="11" fill="#ff9600" stroke="#ffffff" stroke-width="2"/>
+      </svg>
+    `;
+  }
+
+  if (id === 'name-sign') {
+    return `
+      <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="ท่า ชื่อ 2 มือแตะกัน">
+        ${bodyBase}
+        <rect x="44" y="114" width="44" height="14" rx="7" fill="#1cb0f6" stroke="#ffffff" stroke-width="2"/>
+        <rect x="92" y="102" width="44" height="14" rx="7" fill="#ff9600" stroke="#ffffff" stroke-width="2"/>
+        <path d="M 90 92 L 90 132" stroke="#58cc02" stroke-width="3" stroke-dasharray="3 3"/>
+        <circle cx="90" cy="112" r="7" fill="#58cc02"/>
+      </svg>
+    `;
+  }
+
+  if (id === 'sorry-chest' || id === 'nice-to-meet') {
+    const extraCheek =
+      id === 'nice-to-meet'
+        ? `<circle cx="110" cy="50" r="9" fill="rgba(88,204,2,0.28)" stroke="#58cc02" stroke-width="2.2"/>
+           <path d="M 108 98 Q 126 76 116 58" fill="none" stroke="#58cc02" stroke-width="2.6" stroke-dasharray="4 3"/>`
+        : '';
+    return `
+      <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="${lesson.titleTh}">
+        ${bodyBase}
+        <circle cx="90" cy="118" r="22" fill="none" stroke="#ff9600" stroke-width="3.2" stroke-dasharray="7 5"/>
+        <polygon points="112,114 105,124 118,124" fill="#ff9600"/>
+        <circle cx="90" cy="118" r="10" fill="#ff9600" stroke="#ffffff" stroke-width="2"/>
+        ${extraCheek}
+      </svg>
+    `;
+  }
+
+  if (id === 'eat-food' || id === 'drink-water') {
+    return `
+      <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="${lesson.titleTh}">
+        ${bodyBase}
+        <circle cx="90" cy="56" r="11" fill="rgba(28,176,246,0.22)" stroke="#1cb0f6" stroke-width="2.2" stroke-dasharray="3 3"/>
+        <path d="M 128 102 Q 124 72 104 60" fill="none" stroke="#58cc02" stroke-width="3.5" stroke-linecap="round"/>
+        <polygon points="100,58 112,56 107,68" fill="#58cc02"/>
+        <circle cx="128" cy="106" r="12" fill="#ff9600" stroke="#ffffff" stroke-width="2"/>
+      </svg>
+    `;
+  }
+
+  if (id === 'bathroom-t') {
+    return `
+      <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="ห้องน้ำ ตัว T เขย่า">
+        <path d="M 42 54 Q 90 36 138 54" fill="none" stroke="#1cb0f6" stroke-width="3.5" stroke-dasharray="5 4" stroke-linecap="round"/>
+        <polygon points="38,56 50,48 48,60" fill="#1cb0f6"/>
+        <polygon points="142,56 130,48 132,60" fill="#1cb0f6"/>
+        <rect x="64" y="72" width="52" height="58" rx="18" fill="#ff9600" stroke="#3c3c3c" stroke-width="2.5"/>
+        <text x="90" y="109" text-anchor="middle" fill="#ffffff" font-size="28" font-weight="800">T</text>
+      </svg>
+    `;
+  }
+
+  if (id === 'dont-understand') {
+    return `
+      <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="ไม่เข้าใจ">
+        ${bodyBase}
+        <circle cx="118" cy="36" r="14" fill="rgba(255,200,0,0.3)" stroke="#e5a500" stroke-width="2.4" stroke-dasharray="4 3"/>
+        <text x="118" y="42" text-anchor="middle" fill="#9e6b00" font-size="18" font-weight="800">?</text>
+        <path d="M 134 86 L 122 52" stroke="#ff9600" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    `;
+  }
+
+  // Multi-word sentence cards ("สวัสดี ฉันชื่อ..." / "ช่วยด้วย ขอบคุณ")
+  const pills =
+    id === 'intro-sentence'
+      ? ['1. สวัสดี', '2. ฉัน', '3. ชื่อ...']
+      : ['1. ช่วยด้วย', '2. ขอบคุณครับ'];
+
+  return `
+    <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="${lesson.titleTh}">
+      <rect x="14" y="18" width="152" height="36" rx="12" fill="#ddf4ff" stroke="#1cb0f6" stroke-width="2"/>
+      <text x="90" y="41" text-anchor="middle" fill="#1899d6" font-size="15" font-weight="800">${pills[0]}</text>
+      <text x="90" y="68" text-anchor="middle" fill="#58cc02" font-size="16" font-weight="800">↓</text>
+      <rect x="14" y="74" width="152" height="36" rx="12" fill="#e9f9d8" stroke="#58cc02" stroke-width="2"/>
+      <text x="90" y="97" text-anchor="middle" fill="#46a302" font-size="15" font-weight="800">${pills[1]}</text>
+      ${
+        pills[2]
+          ? `<text x="90" y="124" text-anchor="middle" fill="#ff9600" font-size="16" font-weight="800">↓</text>
+             <rect x="14" y="130" width="152" height="36" rx="12" fill="#fff6d6" stroke="#ffc800" stroke-width="2"/>
+             <text x="90" y="153" text-anchor="middle" fill="#9e6b00" font-size="15" font-weight="800">${pills[2]}</text>`
+          : ''
+      }
+    </svg>
+  `;
+}
 
 export function renderLessonReferenceMedia(
   lesson: AnimatedLessonMeta,
@@ -247,17 +575,25 @@ export function renderLessonReferenceMedia(
     ? `<span class="ref-motion-badge">${lesson.motionTagTh}</span>`
     : '';
 
-  const fallbackSvg = renderAnimatedLessonSvg(lesson.id, fallbackStatic);
+  if (lesson.photoUrl) {
+    const fallbackSvg = renderAnimatedLessonSvg(lesson.id, fallbackStatic);
+    return `
+      <img
+        class="ref-photo"
+        src="${lesson.photoUrl}"
+        alt="ภาพตัวอย่างท่าภาษามือ ${lesson.titleTh} (${lesson.titleEn})"
+        loading="eager"
+        onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+      />
+      <div class="ref-fallback-svg" style="display:none;width:100%;height:100%;">${fallbackSvg}</div>
+      ${motionBadge}
+    `;
+  }
 
   return `
-    <img
-      class="ref-photo"
-      src="${lesson.photoUrl}"
-      alt="ภาพตัวอย่างท่าภาษามือ ${lesson.titleTh} (${lesson.titleEn})"
-      loading="eager"
-      onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
-    />
-    <div class="ref-fallback-svg" style="display:none;width:100%;height:100%;">${fallbackSvg}</div>
+    <div class="ref-illustration-wrap">
+      ${renderBodyGuideIllustration(lesson)}
+    </div>
     ${motionBadge}
   `;
 }
@@ -285,7 +621,7 @@ export function renderAnimatedLessonSvg(lessonId: string, fallbackStatic?: Tutor
 
   return renderReferenceHandSvg({
     id: 'good-yes',
-    code: '04',
+    code: '08',
     titleTh: 'ใช่',
     titleEn: 'Yes',
     category: 'Response',
@@ -344,8 +680,6 @@ export function renderReferenceHandSvg(lesson: TutorialLesson): string {
 
 export const ICONS = {
   check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
-  mic: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`,
   volume: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
   hand: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>`,
-  sparkle: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>`,
 };

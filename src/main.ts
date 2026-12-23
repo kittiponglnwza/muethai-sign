@@ -1,19 +1,21 @@
 import './style.css';
 import {
+  captureSingleKeyframe,
   captureVideoKeyframes,
+  GeminiSignResponse,
   interpretSignFrames,
 } from './ai/geminiInterpreter';
 import {
   FingerFeedback,
   FingerState,
-  KnnClassifier,
   MotionSignEngine,
-  normalizeLandmarks,
-  TemporalSmoother,
   TUTORIAL_LESSONS,
 } from './engine';
-import { speakText, VoiceListener } from './speech/voiceBridge';
-import { DatasetStore } from './storage/datasetStore';
+import {
+  getActiveThaiVoiceName,
+  speakText,
+  stopSpeaking,
+} from './speech/voiceBridge';
 import {
   AnimatedLessonMeta,
   ICONS,
@@ -24,6 +26,7 @@ import {
 import {
   drawTrackingOverlay,
   HandTracker,
+  summarizeFrameKinematics,
   TrackingFrame,
 } from './vision/handTracker';
 
@@ -33,23 +36,25 @@ const $ = <T extends HTMLElement>(id: string): T => {
   return el as T;
 };
 
-const STORAGE_COMPLETED_LESSONS = 'signlink_completed_lessons_v2';
+const STORAGE_COMPLETED_LESSONS = 'signlink_completed_lessons_v3';
 const STATIC_HOLD_MS = 700;
 const PASS_LATCH_MS = 1800;
 const XP_PER_LESSON = 20;
-const LABEL_AI_COACH = 'ให้ Gemini ตรวจ (2 วิ)';
-const LABEL_GEMINI_TRANSLATE = 'จับท่าแปลด้วย Gemini Vision (2 วิ)';
+const LABEL_AI_COACH = 'ให้ Gemini ตรวจ (3 วิ)';
 
-// Core engines (standard ASL dataset stays active silently for 2-Way Chat offline recognition)
-const store = new DatasetStore();
-const classifier = new KnnClassifier();
-classifier.setSamples(store.getSamples());
-const smoother = new TemporalSmoother();
+// Sign-VAD & Live Interpreter tuning constants
+const AUTO_SAMPLE_INTERVAL_MS = 400;
+const AUTO_PAUSE_COMMIT_MS = 1100;
+const AUTO_MAX_FRAMES = 12;
+const AUTO_MIN_FRAMES = 3;
+const MANUAL_SAMPLE_INTERVAL_MS = 650;
+const MANUAL_MAX_FRAMES = 12;
+
+// Core engines
 const tracker = new HandTracker();
-const motionEngine = new MotionSignEngine(1700);
-const voiceListener = new VoiceListener();
+const motionEngine = new MotionSignEngine(2000);
 
-// App state (2 clean modes only: practice & translate)
+// App state
 let mode: 'practice' | 'translate' = 'practice';
 let cameraActive = false;
 let mirrored = true;
@@ -59,7 +64,7 @@ let activeModuleFilter: 'all' | LessonModule = 'all';
 let rafId: number | null = null;
 let mediaStream: MediaStream | null = null;
 let lastVideoTime = -1;
-let latestPrimaryFeatures: Float32Array | null = null;
+let latestFrame: TrackingFrame = { hands: [], pose: null };
 
 // Practice & Quiz state
 let activeLessonIdx = 0;
@@ -74,17 +79,31 @@ let passLatchedUntilMs = 0;
 let passLatchedLessonId: string | null = null;
 let geminiRequestSeq = 0;
 
-// Chat & Offline phrase dedupe state
-interface ChatMessage {
-  role: 'signer' | 'speaker';
-  textTh: string;
-  subText?: string;
-  source: string;
+// Live Broadcast Interpreter state (Sign-VAD Auto + Manual Long Sentence)
+interface SpokenTranscriptItem {
+  thai: string;
+  english: string;
+  glosses: string[];
+  confidence: string;
   time: string;
 }
-const chatMessages: ChatMessage[] = [];
-let lastOfflinePhraseId = '';
-let lastOfflinePhraseAt = 0;
+const spokenHistory: SpokenTranscriptItem[] = [];
+
+let autoInterpreterEnabled = false;
+let autoCapturing = false;
+let autoFrames: string[] = [];
+let autoKinematics: string[] = [];
+let autoStartAt = 0;
+let autoLastSampleAt = 0;
+let autoLastActiveHandAt = 0;
+let prevHandAnchor: { x: number; y: number } | null = null;
+let interpreterBusy = false;
+
+let manualRecording = false;
+let manualFrames: string[] = [];
+let manualKinematics: string[] = [];
+let manualStartAt = 0;
+let manualLastSampleAt = 0;
 
 // FPS tracking
 let fpsFrames = 0;
@@ -152,26 +171,37 @@ const btnAiCoach = $<HTMLButtonElement>('btn-ai-coach');
 const btnSpeakLesson = $<HTMLButtonElement>('btn-speak-lesson');
 const btnNextLesson = $<HTMLButtonElement>('btn-next-lesson');
 
-// 2-Way Chat DOM
+// Live AI Interpreter DOM (Tab 2)
+const voiceNameBadgeEl = $<HTMLSpanElement>('voice-name-badge');
+const btnAutoInterpreter = $<HTMLButtonElement>('btn-auto-interpreter');
+const btnRecordSentence = $<HTMLButtonElement>('btn-record-sentence');
 const toggleAutoSpeak = $<HTMLInputElement>('toggle-autospeak');
-const toggleLiveOffline = $<HTMLInputElement>('toggle-live-offline');
-const btnGeminiTranslate = $<HTMLButtonElement>('btn-gemini-translate');
-const predLabelEl = $<HTMLDivElement>('pred-label');
-const predStatusEl = $<HTMLSpanElement>('pred-status-text');
-const stabilityBarEl = $<HTMLDivElement>('stability-bar');
-const candidatesListEl = $<HTMLDivElement>('candidates-list');
-const chatFeedEl = $<HTMLDivElement>('chat-feed');
-const formHearingReply = $<HTMLFormElement>('form-hearing-reply');
-const btnMicReply = $<HTMLButtonElement>('btn-mic-reply');
-const inputHearingReply = $<HTMLInputElement>('input-hearing-reply');
-const quickReplyBtns = Array.from(
-  document.querySelectorAll<HTMLButtonElement>('.quick-chip'),
-);
+const toggleSlowVoice = $<HTMLInputElement>('toggle-slow-voice');
+const btnStopVoice = $<HTMLButtonElement>('btn-stop-voice');
+const teleprompterBoxEl = $<HTMLDivElement>('teleprompter-box');
+const interpStatePillEl = $<HTMLSpanElement>('interp-state-pill');
+const speakingWaveEl = $<HTMLDivElement>('speaking-wave');
+const btnReplayLatest = $<HTMLButtonElement>('btn-replay-latest');
+const liveSpokenThaiEl = $<HTMLDivElement>('live-spoken-thai');
+const liveGlossRowEl = $<HTMLDivElement>('live-gloss-row');
+const liveSpokenEnEl = $<HTMLDivElement>('live-spoken-en');
+const liveCoachNoteEl = $<HTMLDivElement>('live-coach-note');
+const vadStatusLabelEl = $<HTMLSpanElement>('vad-status-label');
+const vadProgressBarEl = $<HTMLDivElement>('vad-progress-bar');
+const transcriptFeedEl = $<HTMLDivElement>('transcript-feed');
 
 const toastEl = $<HTMLDivElement>('toast');
 let toastTimer: number | null = null;
 
 placeholderIconEl.innerHTML = ICONS.hand;
+
+function syncVoiceBadge(): void {
+  voiceNameBadgeEl.textContent = `เสียงไทย: ${getActiveThaiVoiceName()}`;
+}
+syncVoiceBadge();
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  window.speechSynthesis.addEventListener?.('voiceschanged', syncVoiceBadge);
+}
 
 function loadCompletedLessons(): Set<string> {
   try {
@@ -210,7 +240,7 @@ function showToast(message: string): void {
   if (toastTimer !== null) window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {
     toastEl.classList.add('hidden');
-  }, 2600);
+  }, 2800);
 }
 
 function nowTimeStr(): string {
@@ -242,13 +272,60 @@ function updateDuoProgressHeader(): void {
     : `${passedCount} / ${totalCount} ผ่านแล้ว`;
 }
 
+function setTeleprompterState(
+  state: 'idle' | 'listening' | 'analyzing' | 'speaking',
+  label: string,
+): void {
+  teleprompterBoxEl.classList.toggle('listening', state === 'listening' || state === 'analyzing');
+  teleprompterBoxEl.classList.toggle('speaking', state === 'speaking');
+  speakingWaveEl.classList.toggle('hidden', state !== 'speaking');
+  interpStatePillEl.textContent = label;
+}
+
+function speakInterpretedThai(textTh: string): void {
+  const rate = toggleSlowVoice.checked ? 0.85 : 1.02;
+  speakText(textTh, {
+    lang: 'th-TH',
+    rate,
+    onStart: () => setTeleprompterState('speaking', 'AI กำลังพูดเสียงออกลำโพง…'),
+    onEnd: () => {
+      if (autoInterpreterEnabled) {
+        setTeleprompterState('idle', 'ล่ามสดเปิดอยู่ · ยกมือทำท่าต่อได้เลย');
+      } else {
+        setTeleprompterState('idle', 'พร้อมเป็นล่าม');
+      }
+    },
+  });
+}
+
+function resetAutoBuffer(): void {
+  autoCapturing = false;
+  autoFrames = [];
+  autoKinematics = [];
+  autoStartAt = 0;
+  autoLastSampleAt = 0;
+  autoLastActiveHandAt = 0;
+  prevHandAnchor = null;
+}
+
+function resetManualBuffer(): void {
+  manualRecording = false;
+  manualFrames = [];
+  manualKinematics = [];
+  manualStartAt = 0;
+  manualLastSampleAt = 0;
+  btnRecordSentence.setAttribute('aria-pressed', 'false');
+  btnRecordSentence.textContent = 'เริ่มอัดประโยคยาวเอง (สูงสุด 10 วิ)';
+}
+
 function cancelPendingGeminiRequests(): void {
   geminiRequestSeq++;
+  interpreterBusy = false;
+  resetAutoBuffer();
+  resetManualBuffer();
   hudRecordingEl.classList.add('hidden');
   btnAiCoach.textContent = LABEL_AI_COACH;
   btnAiCoach.disabled = false;
-  btnGeminiTranslate.textContent = LABEL_GEMINI_TRANSLATE;
-  btnGeminiTranslate.disabled = false;
 }
 
 function resetPracticeTransientState(): void {
@@ -430,54 +507,150 @@ function advanceLesson(): void {
   renderActiveLesson();
 }
 
-function addChatMessage(msg: Omit<ChatMessage, 'time'>): void {
-  chatMessages.push({ ...msg, time: nowTimeStr() });
-  renderChatFeed();
-
-  if (msg.role === 'signer' && toggleAutoSpeak.checked) {
-    speakText(msg.textTh, 'th-TH');
-  }
-}
-
-function renderChatFeed(): void {
-  if (chatMessages.length === 0) {
-    chatFeedEl.innerHTML = `
+function renderTranscriptFeed(): void {
+  if (spokenHistory.length === 0) {
+    transcriptFeedEl.innerHTML = `
       <div class="chat-empty">
-        <p class="chat-empty-title">เริ่มบทสนทนาได้เลย</p>
-        <p class="chat-empty-sub">ฝั่งซ้าย = ข้อความแปลจากภาษามือ · ฝั่งขวา = ข้อความหรือเสียงพูดตอบกลับ</p>
+        <p class="chat-empty-title">ยังไม่มีประวัติการแปล</p>
+        <p class="chat-empty-sub">ทุกประโยคที่ล่าม AI แปลและพูดออกเสียงจะถูกบันทึกไว้ที่นี่ กดฟังซ้ำได้ตลอดเวลา</p>
       </div>
     `;
     return;
   }
 
-  chatFeedEl.innerHTML = chatMessages
+  transcriptFeedEl.innerHTML = spokenHistory
+    .slice()
+    .reverse()
     .map(
-      (m, idx) => `
-      <div class="chat-bubble ${m.role}">
-        <div class="bubble-meta">
-          <span class="bubble-role-tag">${m.role === 'signer' ? 'ผู้ทำภาษามือ' : 'ฝั่งเสียงพูด / ตอบกลับ'} · ${escapeHtml(m.source)}</span>
-          <span>${m.time}</span>
-        </div>
-        <div class="bubble-main">${escapeHtml(m.textTh)}</div>
-        ${m.subText ? `<div class="bubble-sub">${escapeHtml(m.subText)}</div>` : ''}
-        ${
-          m.role === 'signer'
-            ? `<button type="button" class="bubble-speak-btn" data-speak-idx="${idx}">${ICONS.volume} ฟังเสียงซ้ำ</button>`
-            : ''
-        }
-      </div>`,
+      (item, revIdx) => {
+        const origIdx = spokenHistory.length - 1 - revIdx;
+        const glossLine =
+          item.glosses.length > 0 ? ` · [${item.glosses.join(' → ')}]` : '';
+        return `
+          <div class="transcript-item">
+            <div class="bubble-meta">
+              <span>ล่าม AI · ความมั่นใจ: ${escapeHtml(item.confidence)}</span>
+              <span>${item.time}</span>
+            </div>
+            <div class="bubble-main">${escapeHtml(item.thai)}</div>
+            <div class="bubble-sub">${escapeHtml(item.english)}${escapeHtml(glossLine)}</div>
+            <button type="button" class="bubble-speak-btn" data-replay-idx="${origIdx}">
+              ${ICONS.volume} พูดซ้ำ
+            </button>
+          </div>
+        `;
+      },
     )
     .join('');
 
-  chatFeedEl.querySelectorAll<HTMLButtonElement>('.bubble-speak-btn').forEach((btn) => {
+  transcriptFeedEl.querySelectorAll<HTMLButtonElement>('.bubble-speak-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.speakIdx);
-      const item = chatMessages[idx];
-      if (item) speakText(item.textTh, 'th-TH');
+      const idx = Number(btn.dataset.replayIdx);
+      const item = spokenHistory[idx];
+      if (item) speakInterpretedThai(item.thai);
     });
   });
+}
 
-  chatFeedEl.scrollTop = chatFeedEl.scrollHeight;
+function displayInterpretedOutput(result: GeminiSignResponse): void {
+  liveSpokenThaiEl.textContent = result.thai;
+  liveSpokenThaiEl.classList.remove('placeholder');
+  btnReplayLatest.classList.remove('hidden');
+
+  if (result.signsDetected.length > 0) {
+    liveGlossRowEl.classList.remove('hidden');
+    liveGlossRowEl.innerHTML = result.signsDetected
+      .map((g) => `<span class="gloss-chip">${escapeHtml(g)}</span>`)
+      .join('');
+  } else {
+    liveGlossRowEl.classList.add('hidden');
+    liveGlossRowEl.innerHTML = '';
+  }
+
+  if (result.english) {
+    liveSpokenEnEl.classList.remove('hidden');
+    liveSpokenEnEl.textContent = result.english;
+  } else {
+    liveSpokenEnEl.classList.add('hidden');
+  }
+
+  if (result.coachingTipTh) {
+    liveCoachNoteEl.classList.remove('hidden');
+    liveCoachNoteEl.textContent = `สิ่งที่ล่ามเห็น: ${result.coachingTipTh}`;
+  } else {
+    liveCoachNoteEl.classList.add('hidden');
+  }
+
+  spokenHistory.push({
+    thai: result.thai,
+    english: result.english,
+    glosses: result.signsDetected,
+    confidence: result.confidence,
+    time: nowTimeStr(),
+  });
+  renderTranscriptFeed();
+
+  if (toggleAutoSpeak.checked) {
+    speakInterpretedThai(result.thai);
+  } else {
+    setTeleprompterState(
+      'idle',
+      autoInterpreterEnabled ? 'ล่ามสดเปิดอยู่ · ยกมือทำท่าต่อได้เลย' : 'แปลเสร็จแล้ว',
+    );
+  }
+}
+
+async function submitInterpreterSequence(
+  frames: string[],
+  kinematics: string[],
+  fromAuto: boolean,
+): Promise<void> {
+  if (frames.length === 0 || interpreterBusy) return;
+
+  const reqSeq = ++geminiRequestSeq;
+  interpreterBusy = true;
+  hudRecordingEl.classList.remove('hidden');
+  hudRecordingEl.textContent = 'AI ล่ามกำลังเรียบเรียงประโยค…';
+  setTeleprompterState('analyzing', 'AI ล่ามกำลังวิเคราะห์ภาษามือ…');
+  vadStatusLabelEl.textContent = `กำลังส่ง ${frames.length} เฟรม + พิกัดร่างกายให้ Gemini AI…`;
+  vadProgressBarEl.style.width = '100%';
+
+  try {
+    const result = await interpretSignFrames({
+      frames,
+      kinematics,
+      recentContext: spokenHistory.slice(-3).map((h) => h.thai),
+      mode: 'translate',
+    });
+
+    if (reqSeq !== geminiRequestSeq || mode !== 'translate') return;
+
+    // In Auto Live Mode, ignore accidental idle frames so AI doesn't hallucinate speech
+    if (fromAuto && (result.isSigning === false || result.confidence === 'low')) {
+      setTeleprompterState('idle', 'ล่ามสดเปิดอยู่ · ยกมือทำท่าได้เลย');
+      vadStatusLabelEl.textContent = 'ยังจับท่าไม่ชัด — ยกมือทำท่าให้ชัดขึ้นแล้วหยุดสั้น ๆ';
+      vadProgressBarEl.style.width = '0%';
+      return;
+    }
+
+    displayInterpretedOutput(result);
+    vadStatusLabelEl.textContent = autoInterpreterEnabled
+      ? 'แปลเสร็จแล้ว! ยกมือทำประโยคต่อไปได้เลย'
+      : 'แปลเสร็จแล้ว! กดปุ่มเพื่ออัดประโยคใหม่';
+    vadProgressBarEl.style.width = '0%';
+  } catch (err) {
+    if (reqSeq !== geminiRequestSeq) return;
+    const msg = err instanceof Error ? err.message : 'เรียก Gemini Vision ไม่สำเร็จ';
+    showToast(msg);
+    setTeleprompterState('idle', 'เกิดข้อผิดพลาด — ลองใหม่อีกครั้ง');
+    vadStatusLabelEl.textContent = msg;
+    vadProgressBarEl.style.width = '0%';
+  } finally {
+    if (reqSeq === geminiRequestSeq) {
+      interpreterBusy = false;
+      hudRecordingEl.classList.add('hidden');
+    }
+  }
 }
 
 function setMode(nextMode: 'practice' | 'translate'): void {
@@ -491,7 +664,12 @@ function setMode(nextMode: 'practice' | 'translate'): void {
   panelTranslate.classList.toggle('hidden', mode !== 'translate');
   workspaceEl.classList.toggle('chat-mode', mode === 'translate');
 
-  smoother.reset();
+  if (mode !== 'translate' && autoInterpreterEnabled) {
+    autoInterpreterEnabled = false;
+    btnAutoInterpreter.setAttribute('aria-pressed', 'false');
+    btnAutoInterpreter.textContent = 'เปิดล่ามสดอัตโนมัติ (ยกมือทำท่าได้เลย)';
+  }
+
   resetPracticeTransientState();
   resetPracticeMetersUI();
 }
@@ -556,6 +734,9 @@ async function startCamera(): Promise<void> {
 
 function stopCamera(): void {
   cameraActive = false;
+  autoInterpreterEnabled = false;
+  btnAutoInterpreter.setAttribute('aria-pressed', 'false');
+  btnAutoInterpreter.textContent = 'เปิดล่ามสดอัตโนมัติ (ยกมือทำท่าได้เลย)';
   cancelPendingGeminiRequests();
 
   if (rafId !== null) {
@@ -580,8 +761,7 @@ function stopCamera(): void {
   btnToggleCam.classList.add('btn-green');
   badgeFpsEl.textContent = '0 fps';
   badgeInferEl.textContent = '0.00 ms';
-  latestPrimaryFeatures = null;
-  smoother.reset();
+  latestFrame = { hands: [], pose: null };
   resetPracticeTransientState();
   resetPracticeMetersUI();
 }
@@ -606,6 +786,112 @@ function updateTrackingHud(frame: TrackingFrame): void {
   hudHandsCountEl.textContent = `จับ ${sideTh} อยู่`;
 }
 
+function updateLiveInterpreterFrame(frame: TrackingFrame, now: number): void {
+  if (interpreterBusy) return;
+
+  // 1. Manual Long-Sentence Recording Mode
+  if (manualRecording) {
+    const elapsedSec = (now - manualStartAt) / 1000;
+    if (now - manualLastSampleAt >= MANUAL_SAMPLE_INTERVAL_MS || manualFrames.length === 0) {
+      manualFrames.push(captureSingleKeyframe(videoEl, mirrored));
+      manualKinematics.push(summarizeFrameKinematics(frame, elapsedSec));
+      manualLastSampleAt = now;
+    }
+
+    const pct = Math.min(100, Math.round((manualFrames.length / MANUAL_MAX_FRAMES) * 100));
+    vadProgressBarEl.style.width = `${pct}%`;
+    vadStatusLabelEl.textContent = `กำลังอัดประโยค (${elapsedSec.toFixed(1)} วิ · ${manualFrames.length}/${MANUAL_MAX_FRAMES} เฟรม) — กดปุ่มแดงเมื่อทำท่าจบ`;
+    hudRecordingEl.classList.remove('hidden');
+    hudRecordingEl.textContent = `อัดประโยค ${elapsedSec.toFixed(1)} วิ`;
+
+    if (manualFrames.length >= MANUAL_MAX_FRAMES) {
+      const framesToSend = manualFrames.slice();
+      const kinToSend = manualKinematics.slice();
+      resetManualBuffer();
+      void submitInterpreterSequence(framesToSend, kinToSend, false);
+    }
+    return;
+  }
+
+  // 2. Auto Continuous Live Interpreter Mode (Sign-VAD)
+  if (!autoInterpreterEnabled) return;
+
+  const hasHands = frame.hands.length > 0;
+  let handMoved = false;
+  if (hasHands) {
+    const anchor = frame.hands[0].landmarks[9];
+    if (prevHandAnchor) {
+      const delta = Math.hypot(anchor.x - prevHandAnchor.x, anchor.y - prevHandAnchor.y);
+      handMoved = delta > 0.014;
+    } else {
+      handMoved = true;
+    }
+    prevHandAnchor = { x: anchor.x, y: anchor.y };
+  } else {
+    prevHandAnchor = null;
+  }
+
+  if (!autoCapturing) {
+    if (hasHands) {
+      autoCapturing = true;
+      autoStartAt = now;
+      autoLastActiveHandAt = now;
+      autoLastSampleAt = now;
+      autoFrames = [captureSingleKeyframe(videoEl, mirrored)];
+      autoKinematics = [summarizeFrameKinematics(frame, 0)];
+      setTeleprompterState('listening', 'กำลังอ่านภาษามือ… ทำประโยคต่อได้เลย');
+      hudRecordingEl.classList.remove('hidden');
+      hudRecordingEl.textContent = 'กำลังอ่านท่าทาง…';
+    } else {
+      vadStatusLabelEl.textContent = 'ล่ามสดเปิดอยู่: ยกมือขึ้นทำท่าทางหรือประโยคอะไรก็ได้ได้เลย';
+      vadProgressBarEl.style.width = '0%';
+    }
+    return;
+  }
+
+  // Currently capturing a live signing utterance
+  const elapsedSec = (now - autoStartAt) / 1000;
+  if (hasHands && (handMoved || autoFrames.length < 2)) {
+    autoLastActiveHandAt = now;
+  }
+
+  if (
+    hasHands &&
+    autoFrames.length < AUTO_MAX_FRAMES &&
+    now - autoLastSampleAt >= AUTO_SAMPLE_INTERVAL_MS
+  ) {
+    autoFrames.push(captureSingleKeyframe(videoEl, mirrored));
+    autoKinematics.push(summarizeFrameKinematics(frame, elapsedSec));
+    autoLastSampleAt = now;
+  }
+
+  const pauseMs = now - autoLastActiveHandAt;
+  const pct = Math.min(100, Math.round((autoFrames.length / AUTO_MAX_FRAMES) * 100));
+  vadProgressBarEl.style.width = `${pct}%`;
+  vadStatusLabelEl.textContent = hasHands
+    ? `กำลังอ่านท่าทาง (${elapsedSec.toFixed(1)} วิ · ${autoFrames.length} เฟรม) — วางมือลงหรือหยุด 1 วิเพื่อแปลเป็นเสียงพูด`
+    : `หยุดทำท่าแล้ว — กำลังส่งแปลใน ${Math.max(0, (AUTO_PAUSE_COMMIT_MS - pauseMs) / 1000).toFixed(1)} วิ…`;
+
+  const shouldCommit =
+    autoFrames.length >= AUTO_MAX_FRAMES ||
+    (!hasHands && pauseMs >= AUTO_PAUSE_COMMIT_MS) ||
+    (hasHands && pauseMs >= AUTO_PAUSE_COMMIT_MS + 450 && autoFrames.length >= AUTO_MIN_FRAMES);
+
+  if (shouldCommit) {
+    if (autoFrames.length >= AUTO_MIN_FRAMES) {
+      const framesToSend = autoFrames.slice();
+      const kinToSend = autoKinematics.slice();
+      resetAutoBuffer();
+      void submitInterpreterSequence(framesToSend, kinToSend, true);
+    } else {
+      resetAutoBuffer();
+      hudRecordingEl.classList.add('hidden');
+      setTeleprompterState('idle', 'ล่ามสดเปิดอยู่ · ยกมือทำท่าได้เลย');
+      vadProgressBarEl.style.width = '0%';
+    }
+  }
+}
+
 function loop(): void {
   if (!cameraActive) return;
   const now = performance.now();
@@ -623,25 +909,21 @@ function loop(): void {
     }
 
     const frame = tracker.detectFrame(videoEl, now);
-    motionEngine.push(frame.hands, now);
+    latestFrame = frame;
+    motionEngine.push(frame.hands, now, frame.pose);
     drawTrackingOverlay(ctx, canvasEl.width, canvasEl.height, frame, {
       mirrored,
-      isRecording: !hudRecordingEl.classList.contains('hidden'),
+      isRecording: manualRecording || autoCapturing || !hudRecordingEl.classList.contains('hidden'),
       showSkeleton,
       guideZone:
         mode === 'practice' && !quizMode ? activeLesson().guideZone : undefined,
     });
     updateTrackingHud(frame);
 
-    const primaryHand = frame.hands[0] ?? null;
-    latestPrimaryFeatures = primaryHand
-      ? normalizeLandmarks(primaryHand.landmarks)
-      : null;
-
     if (mode === 'practice') {
       updatePracticeFrame(now);
-    } else if (mode === 'translate' && toggleLiveOffline.checked) {
-      updateOfflineTranslateFrame(now);
+    } else {
+      updateLiveInterpreterFrame(frame, now);
     }
 
     fpsFrames++;
@@ -672,7 +954,7 @@ function triggerLessonPass(lesson: AnimatedLessonMeta, now: number): void {
     const doneRound = quizPassedIds.size >= quizTotal;
     showToast(
       doneRound
-        ? `ยอดเยี่ยม! สอบครบ ${quizTotal}/${quizTotal} ท่าแล้ว`
+        ? `ยอดเยี่ยม! สอบครบ ${quizTotal}/${quizTotal} บทแล้ว`
         : `ถูกต้อง! ${lesson.titleTh} (${quizPassedIds.size}/${quizTotal})`,
     );
     speakText(lesson.titleTh, 'th-TH');
@@ -687,7 +969,7 @@ function triggerLessonPass(lesson: AnimatedLessonMeta, now: number): void {
   } else {
     showToast(
       isNew
-        ? `ผ่านด่าน ${lesson.code}: ${lesson.titleTh} (+${XP_PER_LESSON} XP)`
+        ? `ผ่านบทที่ ${lesson.code}: ${lesson.titleTh} (+${XP_PER_LESSON} XP)`
         : `เยี่ยมมาก! ท่า ${lesson.titleTh} ผ่านแล้ว`,
     );
     speakText(lesson.titleTh, 'th-TH');
@@ -709,7 +991,7 @@ function updatePracticeFrame(now: number): void {
     practiceScoreEl.classList.add('passed');
     const passedMsg = quizMode
       ? `ถูกต้อง "${lesson.titleTh}" — กำลังไปข้อถัดไป`
-      : `ผ่านท่า "${lesson.titleTh}" แล้ว กด "ท่าถัดไป" ได้เลย`;
+      : `ผ่านท่า "${lesson.titleTh}" แล้ว กด "บทถัดไป" ได้เลย`;
     practiceHintEl.textContent = passedMsg;
     practiceHintEl.classList.add('passed');
     updateOnCameraCoachBar(`${lesson.code} ${lesson.titleTh}`, passedMsg, 100, true);
@@ -793,92 +1075,7 @@ function updatePracticeFrame(now: number): void {
   }
 }
 
-function updateOfflineTranslateFrame(now: number): void {
-  const t0 = performance.now();
-  const phrase = motionEngine.detectLivePhrase();
-
-  if (phrase) {
-    badgeInferEl.textContent = `${(performance.now() - t0).toFixed(2)} ms`;
-    predLabelEl.textContent = phrase.labelTh;
-    predLabelEl.className = 'pred-pill committed';
-    predStatusEl.textContent = `${phrase.labelEn} (${Math.round(phrase.confidence * 100)}%)`;
-    stabilityBarEl.style.width = '100%';
-    stabilityBarEl.classList.add('passed');
-    candidatesListEl.classList.add('hidden');
-    candidatesListEl.innerHTML = '';
-
-    if (phrase.id !== lastOfflinePhraseId || now - lastOfflinePhraseAt > 3200) {
-      lastOfflinePhraseId = phrase.id;
-      lastOfflinePhraseAt = now;
-      addChatMessage({
-        role: 'signer',
-        textTh: phrase.labelTh,
-        subText: phrase.labelEn,
-        source: phrase.isDynamic ? 'จับการเคลื่อนไหว' : 'จับท่าพื้นฐาน',
-      });
-    }
-    return;
-  }
-
-  if (!latestPrimaryFeatures) {
-    smoother.update(null, now);
-    predLabelEl.textContent = 'รอท่ามือ…';
-    predLabelEl.className = 'pred-pill muted';
-    predStatusEl.textContent = 'ยกมือทำท่า หรือกดปุ่ม Gemini Vision ด้านบนเพื่อแปลประโยคเต็ม';
-    stabilityBarEl.style.width = '0%';
-    stabilityBarEl.classList.remove('passed');
-    candidatesListEl.classList.add('hidden');
-    candidatesListEl.innerHTML = '';
-    return;
-  }
-
-  const pred = classifier.predict(latestPrimaryFeatures);
-  badgeInferEl.textContent = `${(performance.now() - t0).toFixed(2)} ms`;
-
-  const smooth = smoother.update(pred, now);
-  const isMuted =
-    pred.status === 'empty' || pred.status === 'none' || pred.status === 'uncertain';
-
-  predLabelEl.textContent = isMuted ? 'กำลังดูท่า…' : `ASL: ${pred.label}`;
-  predLabelEl.className = [
-    'pred-pill',
-    isMuted ? 'muted' : '',
-    smooth.justCommitted ? 'committed' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-
-  stabilityBarEl.style.width = `${Math.round(smooth.progress * 100)}%`;
-  stabilityBarEl.classList.toggle('passed', Boolean(smooth.justCommitted));
-
-  predStatusEl.textContent = isMuted
-    ? 'ท่าอิสระ — กดปุ่ม Gemini Vision ด้านบนเพื่อให้ AI แปลเป็นประโยค'
-    : `จับได้ตัว ${pred.label} (${Math.round(pred.confidence * 100)}%) · ค้างนิ่งเพื่อส่ง`;
-
-  if (pred.candidates.length > 0 && !isMuted) {
-    candidatesListEl.classList.remove('hidden');
-    candidatesListEl.innerHTML = pred.candidates
-      .map(
-        (c) =>
-          `<span class="candidate-chip">${escapeHtml(c.label)} ${Math.round(c.score * 100)}%</span>`,
-      )
-      .join('');
-  } else {
-    candidatesListEl.classList.add('hidden');
-    candidatesListEl.innerHTML = '';
-  }
-
-  if (smooth.justCommitted) {
-    addChatMessage({
-      role: 'signer',
-      textTh: `สะกดนิ้ว: ${smooth.justCommitted}`,
-      subText: `ASL Fingerspelling "${smooth.justCommitted}"`,
-      source: 'จับนิ้วออฟไลน์',
-    });
-  }
-}
-
-async function runGeminiInterpret(targetMode: 'translate' | 'coach'): Promise<void> {
+async function runGeminiPracticeCoach(): Promise<void> {
   if (!cameraActive) {
     await startCamera();
     if (!cameraActive) return;
@@ -886,88 +1083,74 @@ async function runGeminiInterpret(targetMode: 'translate' | 'coach'): Promise<vo
 
   const reqSeq = ++geminiRequestSeq;
   const capturedLesson = activeLesson();
-  const triggerBtn = targetMode === 'coach' ? btnAiCoach : btnGeminiTranslate;
-  const defaultLabel = targetMode === 'coach' ? LABEL_AI_COACH : LABEL_GEMINI_TRANSLATE;
   const isStale = () =>
     reqSeq !== geminiRequestSeq ||
     !cameraActive ||
-    (targetMode === 'coach'
-      ? mode !== 'practice' || activeLesson().id !== capturedLesson.id
-      : mode !== 'translate');
+    mode !== 'practice' ||
+    activeLesson().id !== capturedLesson.id;
 
-  triggerBtn.disabled = true;
+  btnAiCoach.disabled = true;
   hudRecordingEl.classList.remove('hidden');
+
+  const capturedKinematics: string[] = [];
 
   try {
     const frames = await captureVideoKeyframes(
       videoEl,
       mirrored,
-      6,
-      2000,
+      7,
+      2800,
       (idx, total) => {
         if (isStale()) return;
         hudRecordingEl.textContent = `กำลังถ่ายท่า (${idx}/${total})`;
-        triggerBtn.textContent = `กำลังจับท่า… (${idx}/${total})`;
+        btnAiCoach.textContent = `กำลังจับท่า… (${idx}/${total})`;
       },
       isStale,
+      (_idx, elapsedSec) => {
+        capturedKinematics.push(summarizeFrameKinematics(latestFrame, elapsedSec));
+      },
     );
 
     if (isStale() || frames.length === 0) return;
 
-    hudRecordingEl.textContent = 'Gemini กำลังวิเคราะห์…';
-    triggerBtn.textContent = 'Gemini กำลังแปล…';
+    hudRecordingEl.textContent = 'Gemini กำลังตรวจท่า…';
+    btnAiCoach.textContent = 'Gemini กำลังตรวจ…';
 
     const result = await interpretSignFrames({
       frames,
-      mode: targetMode,
-      targetSign:
-        targetMode === 'coach'
-          ? `${capturedLesson.titleTh} (${capturedLesson.titleEn})`
-          : undefined,
+      kinematics: capturedKinematics,
+      mode: 'coach',
+      targetSign: `${capturedLesson.titleTh} (${capturedLesson.titleEn})`,
     });
 
     if (isStale()) return;
 
-    if (targetMode === 'coach') {
-      aiCoachBoxEl.classList.remove('hidden');
-      aiCoachBoxEl.classList.toggle('passed', Boolean(result.passed));
-      aiCoachBoxEl.innerHTML = `
-        <strong>Gemini Vision (${result.score ?? 0}%):</strong> ${escapeHtml(result.thai)}<br/>
-        <span class="muted-meta">${escapeHtml(result.coachingTipTh || result.english)}</span>
-      `;
-      if (result.passed) {
-        triggerLessonPass(capturedLesson, performance.now());
-      }
-    } else {
-      addChatMessage({
-        role: 'signer',
-        textTh: result.thai,
-        subText: `${result.english}${result.signsDetected.length ? ` · [${result.signsDetected.join(', ')}]` : ''}`,
-        source: `Gemini Vision (${result.confidence})`,
-      });
-      predLabelEl.textContent = result.thai.slice(0, 14);
-      predLabelEl.className = 'pred-pill committed';
-      predStatusEl.textContent = result.coachingTipTh || result.english;
+    aiCoachBoxEl.classList.remove('hidden');
+    aiCoachBoxEl.classList.toggle('passed', Boolean(result.passed));
+    aiCoachBoxEl.innerHTML = `
+      <strong>Gemini Vision (${result.score ?? 0}%):</strong> ${escapeHtml(result.thai)}<br/>
+      <span class="muted-meta">${escapeHtml(result.coachingTipTh || result.english)}</span>
+    `;
+    if (result.passed) {
+      triggerLessonPass(capturedLesson, performance.now());
     }
   } catch (err) {
     if (isStale()) return;
     const msg = err instanceof Error ? err.message : 'เรียก Gemini Vision ไม่สำเร็จ';
     showToast(msg);
-    if (targetMode === 'coach') {
-      aiCoachBoxEl.classList.remove('hidden');
-      aiCoachBoxEl.classList.remove('passed');
-      aiCoachBoxEl.textContent = msg;
-    }
+    aiCoachBoxEl.classList.remove('hidden');
+    aiCoachBoxEl.classList.remove('passed');
+    aiCoachBoxEl.textContent = msg;
   } finally {
     if (reqSeq === geminiRequestSeq) {
       hudRecordingEl.classList.add('hidden');
-      triggerBtn.textContent = defaultLabel;
-      triggerBtn.disabled = false;
+      btnAiCoach.textContent = LABEL_AI_COACH;
+      btnAiCoach.disabled = false;
     }
   }
 }
 
-// Navigation (2 tabs only)
+// Navigation (2 modes)
 tabPractice.addEventListener('click', () => setMode('practice'));
 tabTranslate.addEventListener('click', () => setMode('translate'));
 
@@ -997,7 +1180,7 @@ btnExpandCam.addEventListener('click', () => {
   btnExpandCam.textContent = cameraExpanded ? 'ย่อกล้อง' : 'ขยายกล้อง';
 });
 
-// Module filters
+// Module filters (Tab 1)
 for (const btn of moduleFilterBtns) {
   btn.addEventListener('click', () => {
     const nextMod = (btn.dataset.module as 'all' | LessonModule) || 'all';
@@ -1023,7 +1206,7 @@ for (const btn of moduleFilterBtns) {
   });
 }
 
-// Practice actions
+// Practice actions (Tab 1)
 btnQuizToggle.addEventListener('click', () => {
   quizMode = !quizMode;
   btnQuizToggle.setAttribute('aria-pressed', String(quizMode));
@@ -1038,84 +1221,108 @@ btnQuizToggle.addEventListener('click', () => {
 });
 
 btnNextLesson.addEventListener('click', () => advanceLesson());
+btnSpeakLesson.addEventListener('click', () => speakText(activeLesson().titleTh, 'th-TH'));
+btnAiCoach.addEventListener('click', () => void runGeminiPracticeCoach());
 
-btnSpeakLesson.addEventListener('click', () => {
-  speakText(activeLesson().titleTh, 'th-TH');
-});
-
-btnAiCoach.addEventListener('click', () => void runGeminiInterpret('coach'));
-
-// 2-Way Chat actions
-btnGeminiTranslate.addEventListener('click', () => void runGeminiInterpret('translate'));
-
-for (const chip of quickReplyBtns) {
-  chip.addEventListener('click', () => {
-    const reply = chip.dataset.reply?.trim();
-    if (!reply) return;
-    addChatMessage({
-      role: 'speaker',
-      textTh: reply,
-      source: 'ตอบด่วน',
-    });
-  });
-}
-
-btnMicReply.addEventListener('click', () => {
-  if (voiceListener.isListening()) {
-    voiceListener.stop();
-    btnMicReply.textContent = 'พูดตอบ (ไมค์)';
-    return;
+// Live AI Interpreter actions (Tab 2)
+btnAutoInterpreter.addEventListener('click', async () => {
+  if (!autoInterpreterEnabled) {
+    if (!cameraActive) {
+      await startCamera();
+      if (!cameraActive) return;
+    }
+    resetManualBuffer();
+    resetAutoBuffer();
+    autoInterpreterEnabled = true;
+    btnAutoInterpreter.setAttribute('aria-pressed', 'true');
+    btnAutoInterpreter.textContent = 'หยุดล่ามสดอัตโนมัติ';
+    setTeleprompterState('idle', 'ล่ามสดเปิดอยู่ · ยกมือทำท่าได้เลย');
+    vadStatusLabelEl.textContent = 'ยกมือทำท่าประโยคอะไรก็ได้ เช่น "สวัสดี ฉันชื่อท็อป" แล้ววางมือลงเพื่อแปลเป็นเสียงพูด';
+    showToast('เปิดล่ามภาษามือสดแล้ว! ยกมือทำท่าได้เลย');
+  } else {
+    autoInterpreterEnabled = false;
+    resetAutoBuffer();
+    hudRecordingEl.classList.add('hidden');
+    btnAutoInterpreter.setAttribute('aria-pressed', 'false');
+    btnAutoInterpreter.textContent = 'เปิดล่ามสดอัตโนมัติ (ยกมือทำท่าได้เลย)';
+    setTeleprompterState('idle', 'พร้อมเป็นล่าม');
+    vadStatusLabelEl.textContent = 'สถานะมือ: ปิดโหมดอัตโนมัติ';
+    vadProgressBarEl.style.width = '0%';
   }
-
-  voiceListener.start('th-TH', {
-    onInterim: (text) => {
-      inputHearingReply.value = text;
-    },
-    onFinal: (text) => {
-      inputHearingReply.value = '';
-      addChatMessage({
-        role: 'speaker',
-        textTh: text,
-        source: 'เสียงพูด (ไมค์)',
-      });
-    },
-    onStateChange: (listening) => {
-      btnMicReply.textContent = listening ? 'กำลังฟัง… (กดหยุด)' : 'พูดตอบ (ไมค์)';
-    },
-    onError: (msg) => showToast(msg),
-  });
 });
 
-formHearingReply.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const text = inputHearingReply.value.trim();
-  if (!text) return;
-  inputHearingReply.value = '';
-  addChatMessage({
-    role: 'speaker',
-    textTh: text,
-    source: 'พิมพ์ตอบ',
-  });
+btnRecordSentence.addEventListener('click', async () => {
+  if (!manualRecording) {
+    if (!cameraActive) {
+      await startCamera();
+      if (!cameraActive) return;
+    }
+    if (interpreterBusy) return;
+    if (autoInterpreterEnabled) {
+      autoInterpreterEnabled = false;
+      btnAutoInterpreter.setAttribute('aria-pressed', 'false');
+      btnAutoInterpreter.textContent = 'เปิดล่ามสดอัตโนมัติ (ยกมือทำท่าได้เลย)';
+      resetAutoBuffer();
+    }
+    manualRecording = true;
+    manualFrames = [];
+    manualKinematics = [];
+    manualStartAt = performance.now();
+    manualLastSampleAt = 0;
+    btnRecordSentence.setAttribute('aria-pressed', 'true');
+    btnRecordSentence.textContent = 'จบประโยค → แปลและพูดออกเสียงทันที';
+    setTeleprompterState('listening', 'กำลังอัดประโยคภาษามือ… ทำท่าต่อเนื่องได้เลย');
+    showToast('เริ่มอัดประโยคแล้ว! ทำภาษามือต่อเนื่องแล้วกดปุ่มแดงเมื่อจบ');
+  } else {
+    const framesToSend = manualFrames.slice();
+    const kinToSend = manualKinematics.slice();
+    resetManualBuffer();
+    if (framesToSend.length === 0) {
+      showToast('ยังจับภาพไม่ทัน ลองกดใหม่อีกครั้งครับ');
+      return;
+    }
+    void submitInterpreterSequence(framesToSend, kinToSend, false);
+  }
+});
+
+btnStopVoice.addEventListener('click', () => {
+  stopSpeaking();
+  setTeleprompterState(
+    'idle',
+    autoInterpreterEnabled ? 'ล่ามสดเปิดอยู่ · ยกมือทำท่าต่อได้เลย' : 'หยุดเสียงแล้ว',
+  );
+});
+
+btnReplayLatest.addEventListener('click', () => {
+  const latest = spokenHistory[spokenHistory.length - 1];
+  if (latest) speakInterpretedThai(latest.thai);
 });
 
 $('btn-clear-text').addEventListener('click', () => {
-  chatMessages.length = 0;
-  renderChatFeed();
+  spokenHistory.length = 0;
+  liveSpokenThaiEl.textContent =
+    'กด "เปิดล่ามสดอัตโนมัติ" แล้วยกมือทำท่า หรือกด "เริ่มอัดประโยคยาวเอง" เพื่อทำประโยคเต็ม';
+  liveSpokenThaiEl.classList.add('placeholder');
+  liveGlossRowEl.classList.add('hidden');
+  liveSpokenEnEl.classList.add('hidden');
+  liveCoachNoteEl.classList.add('hidden');
+  btnReplayLatest.classList.add('hidden');
+  renderTranscriptFeed();
 });
 
 $('btn-copy').addEventListener('click', async () => {
-  if (chatMessages.length === 0) return;
-  const text = chatMessages
-    .map((m) => `[${m.role === 'signer' ? 'ภาษามือ' : 'เสียงพูด'}] ${m.textTh}`)
+  if (spokenHistory.length === 0) return;
+  const text = spokenHistory
+    .map((m) => `[${m.time}] ${m.thai}`)
     .join('\n');
   try {
     await navigator.clipboard.writeText(text);
-    showToast('คัดลอกบทสนทนาแล้ว');
+    showToast('คัดลอกประวัติคำแปลแล้ว');
   } catch {
     showToast('ไม่สามารถคัดลอกลงคลิปบอร์ดได้');
   }
 });
 
 // Initial render
-renderChatFeed();
+renderTranscriptFeed();
 renderActiveLesson();

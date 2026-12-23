@@ -2,6 +2,8 @@ import { GoogleGenAI } from '@google/genai';
 
 interface InterpretRequestBody {
   frames?: string[];
+  kinematics?: string[];
+  recentContext?: string[];
   mode?: 'translate' | 'coach';
   targetSign?: string;
   apiKey?: string;
@@ -26,6 +28,74 @@ const MODELS = [
   'gemini-2.5-flash',
 ] as const;
 
+const TSL_LEXICON_GUIDE = `
+Reference Thai Sign Language (ภาษามือไทย / TSL) & ASL Knowledge:
+- สวัสดี (Hello): open palm near forehead moving forward/out, OR open palm waving side-to-side, OR palms pressed together (Thai wai) at chest.
+- ฉัน / ผม (I / Me): index finger pointing inward at own chest.
+- คุณ / เธอ (You): index finger pointing forward toward camera/viewer.
+- ชื่อ (Name): both hands with index+middle extended together tapping/crossing each other near chest (often followed by fingerspelling a name, e.g., T-O-P = ท็อป).
+- ยินดีที่ได้รู้จัก (Nice to meet you): circular hand motion on chest (ยินดี) + fingertips touching cheek/side of mouth (รู้จัก).
+- ขอบคุณ (Thank you): flat hand starting at chin/mouth moving forward & down, OR two flat palms parallel at chest spreading outward, OR Thai wai with slight bow.
+- ขอโทษ (Sorry): fist or open hand making circular rubbing motion on chest, OR fingertips circling on opposite palm.
+- ช่วยด้วย (Help): one flat palm facing up underneath + opposite thumbs-up fist resting on top, lifting upward together.
+- กินข้าว / หิว (Eat / Hungry): pinched fingertips tapping toward mouth 1-2 times.
+- ดื่มน้ำ / หิวน้ำ (Drink / Water): C-shaped hand tilting toward mouth like holding a cup.
+- ห้องน้ำ (Bathroom): T-handshape (thumb tucked between index & middle) shaking/twisting wrist side-to-side.
+- ใช่ / เข้าใจแล้ว (Yes / Understood): thumbs up or nodding fist.
+- ไม่ใช่ / ไม่เอา (No): thumbs down, wagging index finger, or index+middle snapping onto thumb.
+- ไม่เข้าใจ (Don't understand): hand/index near forehead/temple twisting or waving with puzzled expression.
+- โอเค / ตกลง (OK): thumb+index pinched ring with 3 fingers up.
+- หยุด / รอก่อน (Stop / Wait): open palm held firmly forward without waving.
+- ขอ 1 อัน / แป๊บหนึ่ง (One / Just a moment): single index finger held straight up.
+- โทรหาฉัน / ติดต่อ (Call me): thumb + pinky extended (Y/phone handshape) near ear or facing camera.
+- รักนะ (I Love You): thumb + index + pinky extended (ILY).
+- Fingerspelling & natural gestures: read ASL/Thai fingerspelled letters when sequential letters appear (e.g. spelling names like Top, Mint, Beam), and interpret expressive everyday gestures + facial expressions naturally!
+`.trim();
+
+function buildPrompt(
+  mode: 'translate' | 'coach',
+  targetSign?: string,
+  kinematics?: string[],
+  recentContext?: string[],
+): string {
+  const kinBlock =
+    kinematics && kinematics.length > 0
+      ? `\nMediaPipe Pose + 2-Hand Telemetry per frame (use alongside visual frames for spatial accuracy):\n${kinematics.join('\n')}\n`
+      : '';
+
+  const ctxBlock =
+    recentContext && recentContext.length > 0
+      ? `\nRecent spoken sentences in this session (for conversational continuity):\n- ${recentContext.slice(-3).join('\n- ')}\n`
+      : '';
+
+  if (mode === 'coach' && targetSign) {
+    return [
+      'You are an encouraging, expert Thai Sign Language (TSL) & ASL tutor reviewing chronological webcam frames (oldest to newest).',
+      TSL_LEXICON_GUIDE,
+      kinBlock,
+      `The learner is practicing: "${targetSign}".`,
+      'Examine hand shapes, both hands, body placement (forehead, chin, mouth, chest), movement across frames, and facial expression.',
+      'Return ONLY valid JSON with no markdown fences:',
+      '{"passed": boolean, "score": number (0-100), "isSigning": boolean, "thai": "short Thai summary of what they signed", "english": "short English summary", "signsDetected": ["list of Thai glosses"], "confidence": "high"|"medium"|"low", "coachingTipTh": "clear, warm 1-sentence Thai coaching advice telling them what looked great or exactly how to adjust"}',
+    ].join('\n');
+  }
+
+  return [
+    'You are a professional live broadcast Thai Sign Language (TSL) & ASL Interpreter (ล่ามภาษามือสดอาชีพ).',
+    'The attached images are chronological webcam keyframes (oldest to newest) showing a Deaf or signing user communicating freely — they may sign a single word, a full multi-word sentence (such as "สวัสดีครับ ฉันชื่อท็อป ยินดีที่ได้รู้จัก"), or everyday expressive gestures.',
+    TSL_LEXICON_GUIDE,
+    kinBlock,
+    ctxBlock,
+    'Rules for live interpretation:',
+    '1. Watch the FULL sequence from first frame to last frame to detect multi-word sentences, transitions, and fingerspelled names.',
+    '2. Translate into natural, fluent, polite spoken Thai (ready to be read aloud immediately by AI voice — NOT robotic word-by-word glosses).',
+    '3. If the person is merely sitting idle, resting, or not actively signing, set "isSigning": false and "confidence": "low".',
+    '4. Never hallucinate words that were not signed; if partially unclear, give the most likely natural interpretation with confidence "medium" and briefly note what was seen in coachingTipTh.',
+    'Return ONLY valid JSON with no markdown fences:',
+    '{"isSigning": boolean, "thai": "natural fluent spoken Thai sentence ready for TTS", "english": "natural English translation", "signsDetected": ["ordered Thai glosses e.g. สวัสดี, ฉัน, ชื่อ"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note describing the observed gestures"}',
+  ].join('\n');
+}
+
 function extractInteractionText(interaction: unknown): string {
   const obj = interaction as {
     output_text?: string;
@@ -47,36 +117,15 @@ function extractInteractionText(interaction: unknown): string {
 
 function formatFriendlyError(raw: string): string {
   if (raw.includes('SERVICE_DISABLED') || raw.includes('aiplatform.googleapis.com')) {
-    return 'ระบบเรียก API ผิดฝั่ง (Vertex AI) — กรุณารออัปเดตหน้าเว็บแล้วลองใหม่อีกครั้งครับ';
+    return 'ระบบเรียก API ผิดฝั่ง — กรุณารีเฟรชหน้าเว็บแล้วลองใหม่อีกครั้งครับ';
   }
   if (raw.includes('API_KEY_INVALID') || raw.includes('401') || raw.includes('403')) {
     return 'API Key ไม่ถูกต้องหรือไม่มีสิทธิ์ใช้งาน ลองตรวจสอบ GEMINI_API_KEY ใน Vercel แล้วกด Redeploy ครับ';
   }
   if (raw.includes('429') || raw.includes('RESOURCE_EXHAUSTED')) {
-    return 'ใช้งานเกินโควตา Free Tier ชั่วคราว รอสัก 15–30 วินาทีแล้วกดลองใหม่ครับ';
+    return 'ใช้งานเกินโควตา Free Tier ชั่วคราว รอสัก 15–30 วินาทีแล้วลองใหม่ครับ';
   }
   return raw.length > 260 ? `${raw.slice(0, 260)}…` : raw;
-}
-
-function buildPrompt(mode: 'translate' | 'coach', targetSign?: string): string {
-  if (mode === 'coach' && targetSign) {
-    return [
-      'You are an encouraging Thai & ASL sign language tutor reviewing a chronological sequence of webcam frames (oldest to newest).',
-      `The learner is practicing the sign: "${targetSign}".`,
-      'Examine hand shape, finger placement, motion across frames, two-hand coordination, and body position.',
-      'Return ONLY valid JSON with no markdown fences:',
-      '{"passed": boolean, "score": number (0-100), "thai": "short Thai summary of what they signed", "english": "short English summary", "signsDetected": ["..."], "confidence": "high"|"medium"|"low", "coachingTipTh": "clear, specific 1-sentence Thai coaching advice on what they did well or how to fix their hand/motion"}',
-    ].join('\n');
-  }
-
-  return [
-    'You are an expert Thai Sign Language (TSL) and American Sign Language (ASL) real-time video interpreter.',
-    'The attached images are sequential webcam frames captured over ~2 seconds (in chronological order, oldest to newest) from a Deaf or signing user communicating with a hearing person.',
-    'Analyze hand shapes, both hands, movement direction across frames, placement near face/chin/chest, and facial expression.',
-    'Translate into natural, polite spoken Thai and clear English. If no clear sign is made (just resting/idle), set confidence to "low" and explain gently.',
-    'Return ONLY valid JSON with no markdown fences:',
-    '{"thai": "natural Thai sentence or phrase", "english": "natural English translation", "signsDetected": ["list of detected gestures or signs"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note describing the observed hand motion"}',
-  ].join('\n');
 }
 
 function parseModelJson(raw: string): Record<string, unknown> {
@@ -85,7 +134,13 @@ function parseModelJson(raw: string): Record<string, unknown> {
     .replace(/^```(?:json)?\s*/i, '')
     .replace(/\s*```$/i, '')
     .trim();
-  return JSON.parse(cleaned) as Record<string, unknown>;
+  const firstBrace = cleaned.indexOf('{');
+  const lastBrace = cleaned.lastIndexOf('}');
+  const jsonSlice =
+    firstBrace >= 0 && lastBrace > firstBrace
+      ? cleaned.slice(firstBrace, lastBrace + 1)
+      : cleaned;
+  return JSON.parse(jsonSlice) as Record<string, unknown>;
 }
 
 export default async function handler(req: VercelReqLike, res: VercelResLike): Promise<void> {
@@ -104,34 +159,36 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
     return;
   }
 
-  const frames = Array.isArray(body.frames) ? body.frames.slice(0, 8) : [];
+  const frames = Array.isArray(body.frames) ? body.frames.slice(0, 12) : [];
   if (frames.length === 0) {
     res.status(400).json({ error: 'At least one webcam frame is required' });
     return;
   }
 
-  const serverEnvKey = (
+  const envVars = (
     globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }
-  ).process?.env?.GEMINI_API_KEY;
+  ).process?.env;
+  const serverEnvKey = envVars?.GEMINI_API_KEY;
   const apiKey = (body.apiKey || serverEnvKey || '').trim();
 
   if (!apiKey) {
     res.status(401).json({
-      error: 'Missing Gemini API key. Add GEMINI_API_KEY in Vercel or paste your key in the app.',
+      error: 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY ใน Vercel Environment Variables',
     });
     return;
   }
 
   const mode = body.mode === 'coach' ? 'coach' : 'translate';
-  const prompt = buildPrompt(mode, body.targetSign);
+  const kinematics = Array.isArray(body.kinematics) ? body.kinematics.slice(0, 12) : undefined;
+  const recentContext = Array.isArray(body.recentContext)
+    ? body.recentContext.slice(-3)
+    : undefined;
+  const prompt = buildPrompt(mode, body.targetSign, kinematics, recentContext);
   const cleanFrames = frames.map((data) =>
     data.replace(/^data:image\/[a-z]+;base64,/i, ''),
   );
 
-  // Always use Google AI Studio (Gemini Developer API) by default — works for both AQ.* and AIza* keys!
-  const envVars = (
-    globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }
-  ).process?.env;
+  // Always use Google AI Studio (Gemini Developer API) by default — works for both AQ.* and AIza* keys
   const forceVertex = envVars?.GOOGLE_GENAI_USE_VERTEXAI === 'true';
   const client = forceVertex
     ? new GoogleGenAI({ vertexai: true, apiKey })

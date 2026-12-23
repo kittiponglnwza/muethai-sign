@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>SIGNLINK — เรียนภาษามือและคุย 2 ทาง</title>
+    <title>SIGNLINK — เรียนภาษามือและล่าม AI เสียงพูดสด</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -13,7 +13,7 @@
   </head>
   <body>
     <div class="app-shell">
-      <!-- Duolingo-style Top Navigation (Clean 2 Tabs Only) -->
+      <!-- Duolingo-style Top Navigation (2 Focused Modes) -->
       <header class="topbar">
         <div class="brand">
           <div class="brand-badge" aria-hidden="true">
@@ -29,10 +29,10 @@
 
         <nav class="mode-tabs" role="tablist" aria-label="เลือกโหมดใช้งาน">
           <button id="tab-practice" class="tab active" role="tab" aria-selected="true">
-            ฝึกทำท่า (Learn)
+            เรียนภาษามือ (20 บท)
           </button>
           <button id="tab-translate" class="tab" role="tab" aria-selected="false">
-            คุย 2 ทาง (2-Way Chat)
+            ล่ามภาษามือสด AI
           </button>
         </nav>
 
@@ -48,7 +48,7 @@
         <div class="course-track">
           <div id="course-progress-fill" class="course-fill"></div>
         </div>
-        <span id="practice-progress-count" class="course-label">0 / 10 ผ่านแล้ว</span>
+        <span id="practice-progress-count" class="course-label">0 / 20 ผ่านแล้ว</span>
       </div>
 
       <main class="workspace" id="workspace">
@@ -82,9 +82,9 @@
 
               <div id="camera-placeholder" class="camera-placeholder">
                 <div class="placeholder-glyph" id="placeholder-icon"></div>
-                <h2>เปิดกล้องเพื่อเริ่มฝึกหรือสื่อสาร 2 ทาง</h2>
+                <h2>เปิดกล้องเพื่อเริ่มเรียน หรือให้ AI เป็นล่ามสด</h2>
                 <p>
-                  จับโครงร่างลำตัว + มือทั้ง 2 ข้าง 10 นิ้ว ล็อกซ้าย–ขวาแม่นยำไม่สลับด้าน
+                  จับโครงร่างร่างกาย + มือทั้ง 2 ข้าง 10 นิ้ว ล็อกซ้าย–ขวาไม่สลับด้าน พร้อมแปลภาษามือเป็นเสียงพูดทันที
                 </p>
                 <button id="btn-start-cam-hero" class="btn btn-green btn-lg">
                   เปิดกล้องเริ่มเลย
@@ -93,7 +93,7 @@
 
               <div id="live-hud" class="live-hud hidden">
                 <span class="hud-tag" id="hud-hands-count">พร้อมจับร่างกาย + มือ</span>
-                <span class="hud-tag hud-rec hidden" id="hud-recording">กำลังจับภาพ</span>
+                <span class="hud-tag hud-rec hidden" id="hud-recording">กำลังอ่านท่า…</span>
               </div>
 
               <div id="camera-coach-bar" class="camera-coach-bar hidden" aria-live="polite">
@@ -105,7 +105,7 @@
 
             <div class="stage-footer">
               <span id="model-status" class="muted-meta">
-                จับโครงร่างลำตัว + 2 มือบนเครื่อง · แปลประโยคด้วย Gemini Vision อัตโนมัติ
+                จับโครงร่างลำตัว + 2 มือบนเครื่อง · แปลประโยคอิสระเป็นเสียงพูดด้วย Gemini Vision AI
               </span>
               <div class="hand-legend">
                 <span class="legend-item"><span class="legend-dot dot-left"></span>มือซ้าย (L)</span>
@@ -115,22 +115,24 @@
           </div>
         </section>
 
-        <!-- Right column: Duolingo Learn OR Redesigned 2-Way Chat -->
+        <!-- Right column: 20-Lesson Duolingo Curriculum OR Pure Live AI Interpreter -->
         <section class="side-column">
-          <!-- TAB 1: LEARN & TEST (DUOLINGO STYLE + REAL STUDIO HAND PHOTOS) -->
+          <!-- TAB 1: LEARN & TEST (20 AUTHENTIC TSL + ASL LESSONS) -->
           <div id="panel-practice" class="panel">
             <div class="card">
               <div class="card-header">
-                <span class="section-title">เลือกบทเรียนที่ใช้ได้จริง (10 ท่า)</span>
+                <span class="section-title">บทเรียนภาษามือที่ใช้จริง (20 บท)</span>
                 <button id="btn-quiz-toggle" class="btn btn-gold btn-sm" aria-pressed="false">
                   โหมดสอบ (Quiz)
                 </button>
               </div>
 
               <div class="module-filters" role="tablist" aria-label="หมวดบทเรียน">
-                <button type="button" class="mod-btn active" data-module="all">ทั้งหมด (10)</button>
-                <button type="button" class="mod-btn" data-module="greeting">ทักทาย &amp; ขอช่วย (3)</button>
-                <button type="button" class="mod-btn" data-module="everyday">ตอบรับ &amp; สื่อสารจริง (7)</button>
+                <button type="button" class="mod-btn active" data-module="all">ทั้งหมด (20)</button>
+                <button type="button" class="mod-btn" data-module="intro">แนะนำตัว (6)</button>
+                <button type="button" class="mod-btn" data-module="response">ตอบรับ (5)</button>
+                <button type="button" class="mod-btn" data-module="daily">ชีวิตประจำวัน (6)</button>
+                <button type="button" class="mod-btn" data-module="sentence">ติดต่อ &amp; ประโยค (3)</button>
               </div>
 
               <div id="lesson-strip" class="lesson-strip" role="list"></div>
@@ -163,7 +165,7 @@
 
                 <div class="stage-meters">
                   <div class="stage-meter-row">
-                    <span class="stage-meter-label">1. รูปมือ (Shape)</span>
+                    <span class="stage-meter-label">1. รูปมือ / ตำแหน่ง</span>
                     <div class="meter-track">
                       <div id="meter-shape" class="meter-fill"></div>
                     </div>
@@ -184,14 +186,14 @@
 
                 <div class="practice-footer">
                   <button id="btn-ai-coach" class="btn btn-blue btn-sm">
-                    ให้ Gemini ตรวจ (2 วิ)
+                    ให้ Gemini ตรวจ (3 วิ)
                   </button>
                   <div class="inline-actions">
                     <button id="btn-speak-lesson" class="btn btn-outline btn-sm">
                       ฟังเสียง
                     </button>
                     <button id="btn-next-lesson" class="btn btn-green btn-sm">
-                      ท่าถัดไป →
+                      บทถัดไป →
                     </button>
                   </div>
                 </div>
@@ -199,90 +201,99 @@
             </div>
           </div>
 
-          <!-- TAB 2: REDESIGNED 2-WAY CONVERSATION -->
+          <!-- TAB 2: LIVE AI SIGN LANGUAGE INTERPRETER (NO TYPING — PURE SIGN TO AI VOICE!) -->
           <div id="panel-translate" class="panel hidden">
-            <div class="card chat-shell-card">
-              <div class="chat-topbar">
+            <div class="card interpreter-card">
+              <div class="interpreter-header">
                 <div>
-                  <h2 class="section-title">สนทนา 2 ทาง (ภาษามือ ↔ เสียงพูด)</h2>
-                  <span class="muted-meta">ทำท่าหน้ากล้องให้อ่านออกเสียง หรือพูด/พิมพ์ตอบกลับทันที</span>
+                  <h2 class="section-title">ล่ามภาษามือสด AI (Sign → Voice)</h2>
+                  <span class="muted-meta">
+                    ทำภาษามือหรือประโยคอะไรก็ได้หน้ากล้อง เช่น "สวัสดี ฉันชื่อท็อป" แล้ว AI จะพูดเสียงไทยออกมาแทนทันที
+                  </span>
                 </div>
-                <div class="inline-actions">
-                  <label class="inline-toggle">
-                    <input id="toggle-autospeak" type="checkbox" checked />
-                    <span>อ่านออกเสียงไทย</span>
-                  </label>
-                  <button id="btn-copy" class="btn btn-outline btn-sm">คัดลอก</button>
-                  <button id="btn-clear-text" class="btn btn-outline btn-sm">ล้าง</button>
-                </div>
+                <span id="voice-name-badge" class="status-chip">เสียงไทย AI</span>
               </div>
 
-              <!-- Sign Capture Action Strip -->
-              <div class="sign-action-strip">
-                <button id="btn-gemini-translate" class="btn btn-blue btn-translate-hero">
-                  จับท่าแปลด้วย Gemini Vision (2 วิ)
+              <!-- Dual Interpreter Controls: Continuous Live Auto Mode OR Manual Long-Sentence Capture -->
+              <div class="interpreter-controls">
+                <button
+                  id="btn-auto-interpreter"
+                  class="btn btn-green btn-interp-primary"
+                  aria-pressed="false"
+                >
+                  เปิดล่ามสดอัตโนมัติ (ยกมือทำท่าได้เลย)
                 </button>
-                <div class="live-offline-strip">
-                  <div id="pred-label" class="pred-pill muted">รอท่ามือ…</div>
-                  <div class="live-offline-meta">
-                    <div class="live-offline-top">
-                      <span id="pred-status-text" class="pred-status">
-                        ทำท่าพื้นฐานหน้ากล้อง หรือกดปุ่มสีฟ้าเพื่อแปลประโยคเต็ม
-                      </span>
-                      <label class="inline-toggle compact-toggle">
-                        <input id="toggle-live-offline" type="checkbox" checked />
-                        <span>จับอัตโนมัติ</span>
-                      </label>
-                    </div>
-                    <div class="meter-track compact-track">
-                      <div id="stability-bar" class="meter-fill"></div>
-                    </div>
+                <button
+                  id="btn-record-sentence"
+                  class="btn btn-blue btn-interp-secondary"
+                  aria-pressed="false"
+                >
+                  เริ่มอัดประโยคยาวเอง (สูงสุด 10 วิ)
+                </button>
+              </div>
+
+              <!-- Voice Settings Strip -->
+              <div class="voice-options-bar">
+                <label class="inline-toggle">
+                  <input id="toggle-autospeak" type="checkbox" checked />
+                  <span>พูดเสียง AI อัตโนมัติ</span>
+                </label>
+                <label class="inline-toggle">
+                  <input id="toggle-slow-voice" type="checkbox" />
+                  <span>พูดช้าชัด</span>
+                </label>
+                <button id="btn-stop-voice" type="button" class="btn btn-outline btn-sm">
+                  หยุดเสียง
+                </button>
+              </div>
+
+              <!-- Broadcast Teleprompter Output Stage -->
+              <div class="teleprompter-box" id="teleprompter-box" aria-live="polite">
+                <div class="teleprompter-top">
+                  <span id="interp-state-pill" class="interp-pill">พร้อมเป็นล่าม</span>
+                  <div id="speaking-wave" class="speaking-wave hidden" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span>
+                  </div>
+                  <button id="btn-replay-latest" type="button" class="btn btn-outline btn-sm hidden">
+                    พูดซ้ำ
+                  </button>
+                </div>
+
+                <div id="live-spoken-thai" class="live-spoken-thai placeholder">
+                  กด "เปิดล่ามสดอัตโนมัติ" แล้วยกมือทำท่า หรือกด "เริ่มอัดประโยคยาวเอง" เพื่อทำประโยคเต็ม
+                </div>
+
+                <div id="live-gloss-row" class="live-gloss-row hidden"></div>
+                <div id="live-spoken-en" class="live-spoken-en hidden"></div>
+                <div id="live-coach-note" class="live-coach-note hidden"></div>
+
+                <div class="vad-meter-wrap">
+                  <span id="vad-status-label" class="muted-meta">สถานะมือ: รอเริ่มแปล</span>
+                  <div class="meter-track compact-track">
+                    <div id="vad-progress-bar" class="meter-fill"></div>
                   </div>
                 </div>
-                <div id="candidates-list" class="candidates-row hidden"></div>
               </div>
 
-              <!-- Clean Messenger Feed -->
-              <div id="chat-feed" class="chat-feed" aria-live="polite">
-                <div class="chat-empty">
-                  <p class="chat-empty-title">เริ่มบทสนทนาได้เลย</p>
-                  <p class="chat-empty-sub">
-                    ฝั่งซ้าย = ข้อความแปลจากภาษามือ · ฝั่งขวา = ข้อความหรือเสียงพูดตอบกลับ
-                  </p>
+              <!-- Spoken History Timeline (NO typing box) -->
+              <div class="history-section">
+                <div class="card-header">
+                  <span class="section-title">ประวัติคำแปลเสียงพูด</span>
+                  <div class="inline-actions">
+                    <button id="btn-copy" class="btn btn-outline btn-sm">คัดลอก</button>
+                    <button id="btn-clear-text" class="btn btn-outline btn-sm">ล้างประวัติ</button>
+                  </div>
+                </div>
+
+                <div id="transcript-feed" class="transcript-feed">
+                  <div class="chat-empty">
+                    <p class="chat-empty-title">ยังไม่มีประวัติการแปล</p>
+                    <p class="chat-empty-sub">
+                      ทุกประโยคที่ล่าม AI แปลและพูดออกเสียงจะถูกบันทึกไว้ที่นี่ กดฟังซ้ำได้ตลอดเวลา
+                    </p>
+                  </div>
                 </div>
               </div>
-
-              <!-- 1-Tap Quick Replies for Hearing User -->
-              <div class="quick-replies" aria-label="ข้อความตอบด่วน">
-                <button type="button" class="quick-chip" data-reply="สวัสดีครับ ยินดีช่วยครับ">
-                  สวัสดีครับ ยินดีช่วยครับ
-                </button>
-                <button type="button" class="quick-chip" data-reply="เข้าใจแล้วครับ">
-                  เข้าใจแล้วครับ
-                </button>
-                <button type="button" class="quick-chip" data-reply="รอสักครู่นะครับ">
-                  รอสักครู่นะครับ
-                </button>
-                <button type="button" class="quick-chip" data-reply="ให้ช่วยอะไรไหมครับ">
-                  ให้ช่วยอะไรไหมครับ
-                </button>
-                <button type="button" class="quick-chip" data-reply="ขอบคุณครับ">
-                  ขอบคุณครับ
-                </button>
-              </div>
-
-              <!-- Voice + Text Reply Composer -->
-              <form id="form-hearing-reply" class="reply-bar">
-                <button id="btn-mic-reply" type="button" class="btn btn-blue btn-sm">
-                  พูดตอบ (ไมค์)
-                </button>
-                <input
-                  id="input-hearing-reply"
-                  type="text"
-                  placeholder="พิมพ์ข้อความตอบให้คนหูหนวกอ่านตัวใหญ่…"
-                />
-                <button type="submit" class="btn btn-green btn-sm">ส่ง</button>
-              </form>
             </div>
           </div>
         </section>

@@ -5,6 +5,7 @@ const STORAGE_KEY_API = 'muethai_gemini_api_key_v1';
 export interface GeminiSignResponse {
   model?: string;
   provider?: string;
+  isSigning?: boolean;
   thai: string;
   english: string;
   signsDetected: string[];
@@ -32,6 +33,35 @@ export function saveGeminiKey(key: string): void {
   }
 }
 
+let sharedScratchCanvas: HTMLCanvasElement | null = null;
+
+/**
+ * Captures a single clean JPEG base64 keyframe from the live webcam.
+ */
+export function captureSingleKeyframe(
+  video: HTMLVideoElement,
+  mirrored: boolean,
+): string {
+  if (!sharedScratchCanvas) {
+    sharedScratchCanvas = document.createElement('canvas');
+    sharedScratchCanvas.width = 400;
+    sharedScratchCanvas.height = 300;
+  }
+  const sctx = sharedScratchCanvas.getContext('2d');
+  if (!sctx) throw new Error('Canvas 2D unavailable');
+
+  sctx.save();
+  if (mirrored) {
+    sctx.translate(sharedScratchCanvas.width, 0);
+    sctx.scale(-1, 1);
+  }
+  sctx.drawImage(video, 0, 0, sharedScratchCanvas.width, sharedScratchCanvas.height);
+  sctx.restore();
+
+  const dataUrl = sharedScratchCanvas.toDataURL('image/jpeg', 0.74);
+  return dataUrl.replace(/^data:image\/jpeg;base64,/, '');
+}
+
 /**
  * Captures `frameCount` evenly spaced JPEG frames from the active webcam
  * over `durationMs` so Gemini Vision sees full hand motion, two hands, and body cues.
@@ -40,32 +70,20 @@ export async function captureVideoKeyframes(
   video: HTMLVideoElement,
   mirrored: boolean,
   frameCount = 6,
-  durationMs = 2000,
+  durationMs = 2200,
   onProgress?: (captured: number, total: number) => void,
   isCancelled?: () => boolean,
+  onFrameCaptured?: (index: number, elapsedSec: number) => void,
 ): Promise<string[]> {
-  const scratch = document.createElement('canvas');
-  scratch.width = 384;
-  scratch.height = 288;
-  const sctx = scratch.getContext('2d');
-  if (!sctx) throw new Error('Canvas 2D unavailable');
-
   const frames: string[] = [];
-  const intervalMs = Math.max(150, Math.floor(durationMs / frameCount));
+  const intervalMs = Math.max(180, Math.floor(durationMs / frameCount));
+  const startAt = performance.now();
 
   for (let i = 0; i < frameCount; i++) {
     if (isCancelled?.()) return [];
 
-    sctx.save();
-    if (mirrored) {
-      sctx.translate(scratch.width, 0);
-      sctx.scale(-1, 1);
-    }
-    sctx.drawImage(video, 0, 0, scratch.width, scratch.height);
-    sctx.restore();
-
-    const dataUrl = scratch.toDataURL('image/jpeg', 0.72);
-    frames.push(dataUrl.replace(/^data:image\/jpeg;base64,/, ''));
+    frames.push(captureSingleKeyframe(video, mirrored));
+    onFrameCaptured?.(i, (performance.now() - startAt) / 1000);
     onProgress?.(i + 1, frameCount);
 
     if (i < frameCount - 1) {
@@ -77,23 +95,28 @@ export async function captureVideoKeyframes(
   return frames;
 }
 
-function buildDirectPrompt(mode: 'translate' | 'coach', targetSign?: string): string {
+function buildDirectPrompt(
+  mode: 'translate' | 'coach',
+  targetSign?: string,
+  kinematics?: string[],
+): string {
+  const kin = kinematics?.length ? `\nTelemetry:\n${kinematics.join('\n')}\n` : '';
   if (mode === 'coach' && targetSign) {
     return [
-      'You are an encouraging Thai & ASL sign language tutor reviewing chronological webcam frames (oldest to newest).',
-      `The learner is practicing the sign: "${targetSign}".`,
-      'Examine hand shape, motion across frames, two-hand coordination, and body placement.',
+      'You are an encouraging Thai Sign Language (TSL) & ASL tutor reviewing chronological webcam frames.',
+      kin,
+      `The learner is practicing: "${targetSign}".`,
       'Return ONLY valid JSON with no markdown fences:',
-      '{"passed": boolean, "score": number (0-100), "thai": "short Thai summary", "english": "short English summary", "signsDetected": ["..."], "confidence": "high"|"medium"|"low", "coachingTipTh": "clear 1-sentence Thai coaching advice"}',
+      '{"passed": boolean, "score": number (0-100), "isSigning": boolean, "thai": "short Thai summary", "english": "short English summary", "signsDetected": ["..."], "confidence": "high"|"medium"|"low", "coachingTipTh": "clear 1-sentence Thai coaching advice"}',
     ].join('\n');
   }
 
   return [
-    'You are an expert Thai Sign Language (TSL) and American Sign Language (ASL) video interpreter.',
-    'The attached frames are chronological webcam frames (~2 seconds) of someone signing.',
-    'Analyze hand shapes, both hands, movement direction, placement near face/chin/chest, and facial expression.',
+    'You are a professional live Thai Sign Language (TSL) & ASL interpreter.',
+    'Translate the full sequence of webcam frames into natural, fluent spoken Thai.',
+    kin,
     'Return ONLY valid JSON with no markdown fences:',
-    '{"thai": "natural polite Thai sentence", "english": "natural English translation", "signsDetected": ["..."], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note of observed motion"}',
+    '{"isSigning": boolean, "thai": "natural fluent spoken Thai sentence", "english": "natural English translation", "signsDetected": ["..."], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note of observed motion"}',
   ].join('\n');
 }
 
@@ -103,8 +126,15 @@ function parseJsonSafe(raw: string): GeminiSignResponse {
     .replace(/^```(?:json)?\s*/i, '')
     .replace(/\s*```$/i, '')
     .trim();
-  const parsed = JSON.parse(cleaned) as Partial<GeminiSignResponse>;
+  const firstBrace = cleaned.indexOf('{');
+  const lastBrace = cleaned.lastIndexOf('}');
+  const slice =
+    firstBrace >= 0 && lastBrace > firstBrace
+      ? cleaned.slice(firstBrace, lastBrace + 1)
+      : cleaned;
+  const parsed = JSON.parse(slice) as Partial<GeminiSignResponse>;
   return {
+    isSigning: typeof parsed.isSigning === 'boolean' ? parsed.isSigning : true,
     thai: parsed.thai || 'ไม่สามารถแปลท่าได้ชัดเจน',
     english: parsed.english || 'Could not clearly interpret sign',
     signsDetected: Array.isArray(parsed.signsDetected) ? parsed.signsDetected : [],
@@ -119,24 +149,26 @@ function parseJsonSafe(raw: string): GeminiSignResponse {
 }
 
 /**
- * Sends captured motion keyframes to `/api/interpret` (Vercel Serverless Route).
- * Automatically supports both Google AI Studio ("AIza*") and Vertex AI Express Mode ("AQ.*") keys.
+ * Sends captured motion keyframes + Pose/Hand kinematic telemetry to `/api/interpret`.
  */
 export async function interpretSignFrames(params: {
   frames: string[];
+  kinematics?: string[];
+  recentContext?: string[];
   mode: 'translate' | 'coach';
   targetSign?: string;
   apiKey?: string;
 }): Promise<GeminiSignResponse> {
   const apiKey = (params.apiKey ?? getSavedGeminiKey()).trim();
 
-  // 1. Try Vercel Serverless Route first (avoids browser CORS issues with Vertex Express & uses server env key if set)
   try {
     const resp = await fetch('/api/interpret', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         frames: params.frames,
+        kinematics: params.kinematics,
+        recentContext: params.recentContext,
         mode: params.mode,
         targetSign: params.targetSign,
         apiKey: apiKey || undefined,
@@ -157,57 +189,38 @@ export async function interpretSignFrames(params: {
     }
   }
 
-  // 2. Direct browser fallback (local vite dev)
+  // Local vite dev fallback (never forces Vertex AI)
   if (!apiKey) {
-    throw new Error(
-      'ยังไม่ได้ใส่ Gemini API Key — กดรับคีย์ฟรีที่ aistudio.google.com/apikey แล้ววางในช่องด้านบน',
-    );
+    throw new Error('ยังไม่ได้ตั้งค่า GEMINI_API_KEY ใน Vercel Environment Variables');
   }
 
-  const isVertexExpress = apiKey.startsWith('AQ.');
-  const client = isVertexExpress
-    ? new GoogleGenAI({ vertexai: true, apiKey })
-    : new GoogleGenAI({ apiKey });
-
-  const prompt = buildDirectPrompt(params.mode, params.targetSign);
-  const models = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'] as const;
+  const client = new GoogleGenAI({ apiKey });
+  const prompt = buildDirectPrompt(params.mode, params.targetSign, params.kinematics);
+  const models = [
+    'gemini-3.8-flash',
+    'gemini-3.6-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-2.5-flash',
+  ] as const;
   let lastErr = 'Gemini request failed';
 
   for (const model of models) {
     try {
-      let text = '';
-      if (isVertexExpress) {
-        const resp = await client.models.generateContent({
-          model,
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                { text: prompt },
-                ...params.frames.map((data) => ({
-                  inlineData: { mimeType: 'image/jpeg', data },
-                })),
-              ],
-            },
-          ],
-        });
-        text = resp.text ?? '';
-      } else {
-        const interaction = await client.interactions.create({
-          model,
-          input: [
-            { type: 'text' as const, text: prompt },
-            ...params.frames.map((data) => ({
-              type: 'image' as const,
-              data,
-              mime_type: 'image/jpeg' as const,
-            })),
-          ],
-          store: false,
-        });
-        text = interaction.output_text ?? '';
-      }
-      return { ...parseJsonSafe(text), model };
+      const resp = await client.models.generateContent({
+        model,
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              { text: prompt },
+              ...params.frames.map((data) => ({
+                inlineData: { mimeType: 'image/jpeg', data },
+              })),
+            ],
+          },
+        ],
+      });
+      return { ...parseJsonSafe(resp.text ?? ''), model };
     } catch (err) {
       lastErr = err instanceof Error ? err.message : String(err);
     }

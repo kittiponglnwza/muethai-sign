@@ -16,6 +16,7 @@ export interface TrackedHandFrame {
 export interface MotionSnapshot {
   timestampMs: number;
   hands: TrackedHandFrame[];
+  pose?: Point3D[] | null;
 }
 
 export type DynamicSignId =
@@ -165,8 +166,8 @@ export class MotionSignEngine {
     this.windowMs = windowMs;
   }
 
-  push(hands: TrackedHandFrame[], timestampMs: number): void {
-    this.buffer.push({ timestampMs, hands });
+  push(hands: TrackedHandFrame[], timestampMs: number, pose?: Point3D[] | null): void {
+    this.buffer.push({ timestampMs, hands, pose });
     const cutoff = timestampMs - this.windowMs;
     while (this.buffer.length > 0 && this.buffer[0].timestampMs < cutoff) {
       this.buffer.shift();
@@ -237,6 +238,33 @@ export class MotionSignEngine {
     }
     if (lessonId === 'help-two-hand') {
       return this.evalHelpTwoHand(withHands, latest);
+    }
+    if (lessonId === 'me-point') {
+      return this.evalMePoint(latest);
+    }
+    if (lessonId === 'name-sign') {
+      return this.evalNameSign(withHands, latest);
+    }
+    if (lessonId === 'sorry-chest') {
+      return this.evalSorryChest(withHands, latest);
+    }
+    if (lessonId === 'nice-to-meet') {
+      return this.evalNiceToMeet(withHands, latest);
+    }
+    if (lessonId === 'eat-food') {
+      return this.evalMouthZoneSign(withHands, latest, 'eat');
+    }
+    if (lessonId === 'drink-water') {
+      return this.evalMouthZoneSign(withHands, latest, 'drink');
+    }
+    if (lessonId === 'bathroom-t') {
+      return this.evalBathroomT(withHands, latest);
+    }
+    if (lessonId === 'dont-understand') {
+      return this.evalDontUnderstand(withHands, latest);
+    }
+    if (lessonId === 'intro-sentence' || lessonId === 'daily-sentence') {
+      return this.evalSentencePractice(withHands, latest, lessonId);
     }
 
     // Static poses delegate cleanly to tutorial.ts for accurate per-finger feedback
@@ -591,6 +619,310 @@ export class MotionSignEngine {
     } else if (passed) {
       stageTh = 'ผ่านท่า 2 มือ "ช่วยด้วยครับ" แล้ว';
     }
+
+    return { shapeScore, motionScore, overallScore, passed, stageTh };
+  }
+
+  /**
+   * ฉัน / ผม (I / Me): Index finger extended near chest center.
+   */
+  private evalMePoint(latest: MotionSnapshot): MotionEvalProgress {
+    const pose = latest.pose;
+    const chestX = pose && pose.length > 12 ? (pose[11].x + pose[12].x) / 2 : 0.5;
+    const chestY = pose && pose.length > 12 ? (pose[11].y + pose[12].y) / 2 + 0.1 : 0.65;
+
+    let bestScore = 0;
+    let bestInChest = false;
+    for (const h of latest.hands) {
+      const p = analyzeHandPose(h.landmarks, h.worldLandmarks);
+      const indexOk = p.index === 'extended' ? 0.55 : 0.15;
+      const othersCurled =
+        [p.middle, p.ring, p.pinky].filter((s) => s === 'curled').length / 3;
+      const shape = indexOk + othersCurled * 0.45;
+      const tip = h.landmarks[8];
+      const nearChest = Math.hypot(tip.x - chestX, tip.y - chestY) < 0.28;
+      if (shape > bestScore) {
+        bestScore = shape;
+        bestInChest = nearChest;
+      }
+    }
+
+    const passed = bestScore >= 0.72 && bestInChest;
+    const motionScore = bestInChest ? 1 : 0.3;
+    const overallScore = bestScore * 0.65 + motionScore * 0.35;
+    const stageTh = !bestInChest
+      ? 'ชูนิ้วชี้แล้วชี้เข้าบริเวณกลางหน้าอกตัวเอง'
+      : passed
+        ? 'ตรงแล้ว! ค้างนิ้วชี้ไว้ที่หน้าอก 0.7 วิ'
+        : 'พับนิ้วกลาง นาง ก้อย ลง เหลือเฉพาะนิ้วชี้ชี้เข้าอก';
+
+    return { shapeScore: bestScore, motionScore, overallScore, passed, stageTh };
+  }
+
+  /**
+   * ชื่อ (Name — TSL 2 hands): Both hands with index+middle extended touching/tapping near chest.
+   */
+  private evalNameSign(
+    frames: readonly MotionSnapshot[],
+    latest: MotionSnapshot,
+  ): MotionEvalProgress {
+    if (latest.hands.length < 2) {
+      return {
+        shapeScore: latest.hands.length === 1 ? 0.3 : 0,
+        motionScore: 0,
+        overallScore: latest.hands.length === 1 ? 0.18 : 0,
+        passed: false,
+        stageTh: 'ท่า "ชื่อ" ใช้ 2 มือ: ชูนิ้วชี้+กลางชิดกันทั้งสองข้างแล้วแตะสลับกันที่อก',
+      };
+    }
+
+    const [h0, h1] = latest.hands;
+    const isHShape = (h: TrackedHandFrame): number => {
+      const p = analyzeHandPose(h.landmarks, h.worldLandmarks);
+      let s = 0;
+      if (p.index !== 'curled') s += 0.35;
+      if (p.middle !== 'curled') s += 0.35;
+      if (p.ring === 'curled') s += 0.15;
+      if (p.pinky === 'curled') s += 0.15;
+      return s;
+    };
+
+    const shapeScore = (isHShape(h0) + isHShape(h1)) / 2;
+    const close = dist2D(h0.landmarks[8], h1.landmarks[8]) < 0.24;
+
+    // Measure gentle tapping/relative movement between the two hands
+    const dists: number[] = [];
+    for (const f of frames) {
+      if (f.hands.length >= 2) {
+        dists.push(dist2D(f.hands[0].landmarks[8], f.hands[1].landmarks[8]));
+      }
+    }
+    const minD = dists.length ? Math.min(...dists) : 1;
+    const maxD = dists.length ? Math.max(...dists) : 0;
+    const tapRange = Math.max(0, maxD - minD);
+    const motionScore = close ? clamp01(0.45 + tapRange / 0.09) : clamp01(tapRange / 0.12);
+    const overallScore = shapeScore * 0.55 + motionScore * 0.45;
+    const passed = shapeScore >= 0.7 && minD < 0.22 && tapRange >= 0.035;
+
+    const stageTh = passed
+      ? 'ผ่านท่า "ชื่อ" แล้ว!'
+      : !close
+        ? 'นำนิ้วชี้+กลางของทั้ง 2 มือมาแตะใกล้กันบริเวณหน้าอก'
+        : 'ดีมาก! เคาะหรือแตะนิ้วทั้ง 2 ข้างสลับกันเบา ๆ 2 ครั้ง';
+
+    return { shapeScore, motionScore, overallScore, passed, stageTh };
+  }
+
+  /**
+   * ขอโทษ (Sorry — Chest circular rub): Hand positioned over chest making circular/rubbing motion.
+   */
+  private evalSorryChest(
+    frames: readonly MotionSnapshot[],
+    latest: MotionSnapshot,
+  ): MotionEvalProgress {
+    const pose = latest.pose;
+    const chestX = pose && pose.length > 12 ? (pose[11].x + pose[12].x) / 2 : 0.5;
+    const chestY = pose && pose.length > 12 ? (pose[11].y + pose[12].y) / 2 + 0.12 : 0.65;
+
+    const h = latest.hands[0];
+    const center = h.landmarks[9];
+    const inChest = Math.hypot(center.x - chestX, center.y - chestY) < 0.3;
+    const shapeScore = inChest ? 0.92 : 0.4;
+
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (const f of frames) {
+      const m = f.hands.find((cand) => cand.handedness === h.handedness) ?? f.hands[0];
+      if (m) {
+        xs.push(m.landmarks[9].x);
+        ys.push(m.landmarks[9].y);
+      }
+    }
+    const spanX = xs.length > 1 ? Math.max(...xs) - Math.min(...xs) : 0;
+    const spanY = ys.length > 1 ? Math.max(...ys) - Math.min(...ys) : 0;
+    const circularity = Math.min(spanX, spanY) + (spanX + spanY) * 0.35;
+    const motionScore = inChest ? clamp01(circularity / 0.14) : 0;
+    const overallScore = shapeScore * 0.45 + motionScore * 0.55;
+    const passed = inChest && spanX >= 0.055 && spanY >= 0.045;
+
+    const stageTh = passed
+      ? 'ผ่านท่า "ขอโทษครับ" แล้ว!'
+      : !inChest
+        ? 'ยกมือมาวางระดับกลางหน้าอก (หรือเหนือฝ่ามืออีกข้าง)'
+        : 'วนมือเป็นวงกลมเบา ๆ บนหน้าอก 1–2 รอบ';
+
+    return { shapeScore, motionScore, overallScore, passed, stageTh };
+  }
+
+  /**
+   * ยินดีที่ได้รู้จัก (Nice to meet you): Smooth motion from chest/heart or touching cheek.
+   */
+  private evalNiceToMeet(
+    frames: readonly MotionSnapshot[],
+    latest: MotionSnapshot,
+  ): MotionEvalProgress {
+    const h = latest.hands[0];
+    const shapeScore = Math.max(0.55, this.openPalmScore(h, false));
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (const f of frames) {
+      const m = f.hands.find((cand) => cand.handedness === h.handedness) ?? f.hands[0];
+      if (m) {
+        xs.push(m.landmarks[9].x);
+        ys.push(m.landmarks[9].y);
+      }
+    }
+    const spanX = xs.length > 1 ? Math.max(...xs) - Math.min(...xs) : 0;
+    const spanY = ys.length > 1 ? Math.max(...ys) - Math.min(...ys) : 0;
+    const totalMove = spanX + spanY;
+    const motionScore = clamp01(totalMove / 0.22);
+    const overallScore = shapeScore * 0.45 + motionScore * 0.55;
+    const passed = shapeScore >= 0.6 && totalMove >= 0.18;
+
+    const stageTh = passed
+      ? 'ผ่านท่า "ยินดีที่ได้รู้จัก" แล้ว!'
+      : 'วนฝ่ามือเบา ๆ ที่หน้าอก แล้วยกนิ้วแตะข้างแก้ม';
+
+    return { shapeScore, motionScore, overallScore, passed, stageTh };
+  }
+
+  /**
+   * กินข้าว / ดื่มน้ำ (Eat / Drink): Hand moving near mouth/chin zone.
+   */
+  private evalMouthZoneSign(
+    frames: readonly MotionSnapshot[],
+    latest: MotionSnapshot,
+    kind: 'eat' | 'drink',
+  ): MotionEvalProgress {
+    const pose = latest.pose;
+    const mouthX = pose && pose.length > 10 ? (pose[9].x + pose[10].x) / 2 : 0.5;
+    const mouthY = pose && pose.length > 10 ? (pose[9].y + pose[10].y) / 2 : 0.36;
+
+    const h = latest.hands[0];
+    const tip = h.landmarks[8];
+    const nearMouth = Math.hypot(tip.x - mouthX, tip.y - mouthY) < 0.25;
+    const shapeScore = nearMouth ? 0.92 : 0.42;
+
+    const ys: number[] = [];
+    for (const f of frames) {
+      const m = f.hands.find((cand) => cand.handedness === h.handedness) ?? f.hands[0];
+      if (m) ys.push(m.landmarks[8].y);
+    }
+    const spanY = ys.length > 1 ? Math.max(...ys) - Math.min(...ys) : 0;
+    const motionScore = nearMouth ? clamp01(spanY / 0.085) : 0;
+    const overallScore = shapeScore * 0.5 + motionScore * 0.5;
+    const passed = nearMouth && spanY >= 0.065;
+
+    const stageTh =
+      kind === 'eat'
+        ? passed
+          ? 'ผ่านท่า "กินข้าว / หิว" แล้ว!'
+          : !nearMouth
+            ? 'จีบปลายนิ้วทั้ง 5 เข้าหากัน แล้วยกขึ้นมาใกล้ปาก'
+            : 'ขยับปลายนิ้วเข้า–ออกใกล้ปาก 1–2 ครั้งเหมือนตักอาหาร'
+        : passed
+          ? 'ผ่านท่า "ดื่มน้ำ / หิวน้ำ" แล้ว!'
+          : !nearMouth
+            ? 'ทำมือโค้งรูปตัว C เหมือนจับแก้ว แล้วยกขึ้นระดับปาก'
+            : 'เอียงมือยกขึ้นเหมือนกำลังดื่มน้ำ';
+
+    return { shapeScore, motionScore, overallScore, passed, stageTh };
+  }
+
+  /**
+   * ห้องน้ำ (Bathroom — T-shape wrist shake).
+   */
+  private evalBathroomT(
+    frames: readonly MotionSnapshot[],
+    latest: MotionSnapshot,
+  ): MotionEvalProgress {
+    const h = latest.hands[0];
+    const p = analyzeHandPose(h.landmarks, h.worldLandmarks);
+    const curledCount = [p.index, p.middle, p.ring, p.pinky].filter(
+      (s) => s === 'curled' || s === 'curved',
+    ).length;
+    const shapeScore = clamp01(curledCount / 4);
+
+    const xs: number[] = [];
+    for (const f of frames) {
+      const m = f.hands.find((cand) => cand.handedness === h.handedness) ?? f.hands[0];
+      if (m) xs.push(m.landmarks[9].x);
+    }
+    const reversals = countWaveReversals(xs, 0.025);
+    const spanX = xs.length > 1 ? Math.max(...xs) - Math.min(...xs) : 0;
+    const motionScore = clamp01(Math.max(reversals / 2, spanX / 0.12));
+    const overallScore = shapeScore * 0.5 + motionScore * 0.5;
+    const passed = shapeScore >= 0.7 && reversals >= 1 && spanX >= 0.06;
+
+    const stageTh = passed
+      ? 'ผ่านท่า "ห้องน้ำ" แล้ว!'
+      : shapeScore < 0.7
+        ? 'กำมือหลวม ๆ สอดนิ้วโป้งระหว่างนิ้วชี้กับนิ้วกลาง (รูปตัว T)'
+        : 'สะบัดหรือเขย่าข้อมือซ้าย–ขวาเบา ๆ 2 ครั้ง';
+
+    return { shapeScore, motionScore, overallScore, passed, stageTh };
+  }
+
+  /**
+   * ไม่เข้าใจ (Don't understand): Hand near forehead/head or side-to-side shake.
+   */
+  private evalDontUnderstand(
+    frames: readonly MotionSnapshot[],
+    latest: MotionSnapshot,
+  ): MotionEvalProgress {
+    const pose = latest.pose;
+    const headY = pose && pose.length > 0 ? pose[0].y : 0.32;
+    const h = latest.hands[0];
+    const nearHead = h.landmarks[8].y <= headY + 0.14;
+    const shapeScore = nearHead ? 0.9 : 0.42;
+
+    const xs: number[] = [];
+    for (const f of frames) {
+      const m = f.hands.find((cand) => cand.handedness === h.handedness) ?? f.hands[0];
+      if (m) xs.push(m.landmarks[8].x);
+    }
+    const spanX = xs.length > 1 ? Math.max(...xs) - Math.min(...xs) : 0;
+    const motionScore = nearHead ? clamp01(spanX / 0.09) : 0;
+    const overallScore = shapeScore * 0.5 + motionScore * 0.5;
+    const passed = nearHead && spanX >= 0.065;
+
+    const stageTh = passed
+      ? 'ผ่านท่า "ไม่เข้าใจ" แล้ว!'
+      : !nearHead
+        ? 'ยกนิ้วชี้หรือมือขึ้นใกล้ระดับขมับ/หน้าผาก'
+        : 'ส่ายหรือหมุนนิ้วเบา ๆ ข้างขมับพร้อมทำหน้าสงสัย';
+
+    return { shapeScore, motionScore, overallScore, passed, stageTh };
+  }
+
+  /**
+   * Multi-word full sentence lessons ("สวัสดี ฉันชื่อ..." / "ช่วยด้วย ขอบคุณครับ"):
+   * Tracks continuous signing energy and prompts Gemini Vision Coach for full sentence grading.
+   */
+  private evalSentencePractice(
+    frames: readonly MotionSnapshot[],
+    latest: MotionSnapshot,
+    lessonId: 'intro-sentence' | 'daily-sentence',
+  ): MotionEvalProgress {
+    const activeFrames = frames.filter((f) => f.hands.length > 0);
+    const xs = activeFrames.map((f) => f.hands[0].landmarks[9].x);
+    const ys = activeFrames.map((f) => f.hands[0].landmarks[9].y);
+    const span =
+      xs.length > 1
+        ? (Math.max(...xs) - Math.min(...xs)) + (Math.max(...ys) - Math.min(...ys))
+        : 0;
+    const shapeScore = clamp01(latest.hands.length >= 1 ? 0.85 : 0);
+    const motionScore = clamp01(span / 0.34);
+    const overallScore = shapeScore * 0.4 + motionScore * 0.6;
+    const passed = activeFrames.length >= 12 && span >= 0.3;
+
+    const stageTh = passed
+      ? lessonId === 'intro-sentence'
+        ? 'เยี่ยมมาก! ทำประโยคแนะนำตัวต่อเนื่องครบแล้ว (กดให้ Gemini ตรวจชื่อที่สะกดได้ด้วย)'
+        : 'เยี่ยมมาก! ทำประโยคสื่อสารต่อเนื่องครบแล้ว'
+      : lessonId === 'intro-sentence'
+        ? 'ทำต่อเนื่อง 3 ขั้น: โบกมือ "สวัสดี" → ชี้อก "ฉัน" → แตะ 2 มือ "ชื่อ" (หรือกดให้ Gemini ตรวจ)'
+        : 'ทำต่อเนื่อง: ยก 2 มือ "ช่วยด้วย" → แตะคางลากลง "ขอบคุณ" (หรือกดให้ Gemini ตรวจ)';
 
     return { shapeScore, motionScore, overallScore, passed, stageTh };
   }
