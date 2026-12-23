@@ -913,6 +913,8 @@ a:focus-visible {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-strong);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .ai-coach-box.passed {
@@ -1318,6 +1320,7 @@ a:focus-visible {
   position: fixed;
   bottom: max(20px, env(safe-area-inset-bottom));
   right: max(24px, env(safe-area-inset-right));
+  max-width: min(440px, calc(100vw - 32px));
   background: var(--green);
   border: 2px solid var(--green-dark);
   border-bottom-width: 4px;
@@ -1326,6 +1329,8 @@ a:focus-visible {
   border-radius: 16px;
   font-size: 14px;
   font-weight: 800;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   z-index: 50;
 }
 

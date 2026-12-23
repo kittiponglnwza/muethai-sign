@@ -19,7 +19,27 @@ interface VercelResLike {
   setHeader(name: string, value: string): void;
 }
 
-const MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'] as const;
+const MODELS = [
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-4-hydrogen',
+] as const;
+
+function formatFriendlyError(raw: string): string {
+  if (raw.includes('SERVICE_DISABLED') || raw.includes('aiplatform.googleapis.com')) {
+    const urlMatch = raw.match(/https:\/\/console\.developers\.google\.com\/[^\s"\\]+/);
+    const activateUrl = urlMatch?.[0] ?? 'https://console.cloud.google.com/apis/library/aiplatform.googleapis.com';
+    return `คีย์นี้เป็น Vertex AI (ขึ้นต้น AQ.) แต่ยังไม่ได้เปิดใช้ Agent Platform API ใน Google Cloud — กดเปิดได้ที่ ${activateUrl} หรือใช้คีย์ฟรีจาก Google AI Studio (ขึ้นต้น AIza...) แทนใน Vercel Environment Variables`;
+  }
+  if (raw.includes('API_KEY_INVALID') || raw.includes('401') || raw.includes('403')) {
+    return 'API Key ไม่ถูกต้องหรือไม่มีสิทธิ์ใช้งาน ลองตรวจสอบ GEMINI_API_KEY ใน Vercel (แนะนำคีย์ AIza... ฟรีจาก aistudio.google.com/apikey)';
+  }
+  if (raw.includes('429') || raw.includes('RESOURCE_EXHAUSTED')) {
+    return 'ใช้งานเกินโควตาชั่วคราว (Rate Limit) รอสักครู่แล้วกดลองใหม่ครับ';
+  }
+  return raw.length > 260 ? `${raw.slice(0, 260)}…` : raw;
+}
 
 function buildPrompt(mode: 'translate' | 'coach', targetSign?: string): string {
   if (mode === 'coach' && targetSign) {
@@ -146,5 +166,5 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
     }
   }
 
-  res.status(502).json({ error: lastErr });
+  res.status(502).json({ error: formatFriendlyError(lastErr) });
 }
