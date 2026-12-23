@@ -1,10 +1,315 @@
 import { FingerName, TutorialLesson } from '../engine';
 
+export interface AnimatedLessonMeta {
+  id: string;
+  code: string;
+  titleTh: string;
+  titleEn: string;
+  category: string;
+  mode: 'dynamic' | 'static';
+  handCount: 1 | 2;
+  motionCueTh: string;
+  summaryTh: string;
+  stepsTh: string[];
+  targetFingers?: Record<FingerName, 'extended' | 'curled' | 'curved'>;
+}
+
+export const INTERACTIVE_LESSONS: AnimatedLessonMeta[] = [
+  {
+    id: 'hello-wave',
+    code: '01',
+    titleTh: 'สวัสดีครับ',
+    titleEn: 'Hello — Open wave',
+    category: 'Greeting · Moving',
+    mode: 'dynamic',
+    handCount: 1,
+    motionCueTh: 'แบมือ 5 นิ้ว แล้วโบกซ้าย–ขวา 1–2 ครั้ง',
+    summaryTh: 'ยกฝ่ามือเปิดหันเข้าหากล้อง แล้วโบกมือซ้าย–ขวาเป็นจังหวะทักทาย',
+    stepsTh: [
+      'ยกมือขึ้นระดับอก หันฝ่ามือเข้าหากล้องและเหยียดนิ้วครบ 5 นิ้ว',
+      'โบกมือซ้าย–ขวาช้า ๆ 1–2 รอบ (ดูลูกศรเคลื่อนไหวในภาพตัวอย่าง)',
+      'ระบบจะตรวจทั้งรูปมือ + การขยับ และอ่านออกเสียง "สวัสดีครับ" เมื่อผ่าน',
+    ],
+  },
+  {
+    id: 'thank-you',
+    code: '02',
+    titleTh: 'ขอบคุณครับ',
+    titleEn: 'Thank you — Chin forward',
+    category: 'Courtesy · Moving',
+    mode: 'dynamic',
+    handCount: 1,
+    motionCueTh: 'ยกฝ่ามือระดับคาง แล้วลากยื่นลงด้านหน้า',
+    summaryTh: 'เริ่มต้นด้วยฝ่ามือแบนบริเวณคาง แล้วลดมือยื่นออกไปด้านหน้าเข้าหาคู่สนทนา',
+    stepsTh: [
+      'เหยียดนิ้วทั้ง 5 ยกฝ่ามือขึ้นใกล้ระดับคาง (ครึ่งบนของจอ)',
+      'ลากมือเคลื่อนลงและยื่นออกไปข้างหน้าอย่างนุ่มนวล',
+      'ทำซ้ำช้า ๆ จนแถบการขยับวิ่งเต็ม 100%',
+    ],
+  },
+  {
+    id: 'help-two-hand',
+    code: '03',
+    titleTh: 'ช่วยด้วยครับ',
+    titleEn: 'Help — Two hands lifting',
+    category: 'Essential · 2 Hands',
+    mode: 'dynamic',
+    handCount: 2,
+    motionCueTh: 'ใช้ 2 มือ: แบมือรองล่าง + กำมือวางบน แล้วยกขึ้นพร้อมกัน',
+    summaryTh: 'ท่าภาษามือ 2 มือ: แบฝ่ามือข้างหนึ่งรองรับไว้ด้านล่าง กำมืออีกข้างวางด้านบนแล้วยกขึ้น',
+    stepsTh: [
+      'ยกมือทั้ง 2 ข้างเข้ากล้องให้เห็นป้าย L และ R พร้อมกัน',
+      'มือหนึ่งแบหงายรองด้านล่าง อีกมือกำหมัดวางซ้อนใกล้กัน',
+      'ยกมือทั้งสองข้างขึ้นพร้อมกันเบา ๆ',
+    ],
+  },
+  {
+    id: 'good-yes',
+    code: '04',
+    titleTh: 'ใช่ / เยี่ยมมาก',
+    titleEn: 'Yes / Good — Thumbs up',
+    category: 'Response',
+    mode: 'dynamic',
+    handCount: 1,
+    motionCueTh: 'กำ 4 นิ้วลง ชูนิ้วโป้งขึ้นตรง',
+    summaryTh: 'กำนิ้วชี้ กลาง นาง ก้อย แน่น แล้วชูนิ้วโป้งตั้งตรงชี้ขึ้นด้านบน',
+    stepsTh: [
+      'งอนิ้วชี้ กลาง นาง ก้อย เก็บเข้าฝ่ามือ',
+      'ชูนิ้วโป้งขึ้นตรง หันด้านข้างให้กล้องเห็นชัด',
+    ],
+  },
+  {
+    id: 'no-stop',
+    code: '05',
+    titleTh: 'ไม่ใช่ / ปฏิเสธ',
+    titleEn: 'No — Thumbs down',
+    category: 'Response',
+    mode: 'dynamic',
+    handCount: 1,
+    motionCueTh: 'กำ 4 นิ้วลง คว่ำนิ้วโป้งชี้ลง',
+    summaryTh: 'กำนิ้วทั้ง 4 เก็บเข้าฝ่ามือ แล้วคว่ำนิ้วโป้งชี้ลงด้านล่างชัดเจน',
+    stepsTh: [
+      'งอนิ้วชี้ กลาง นาง ก้อย เก็บลง',
+      'หมุนข้อมือให้นิ้วโป้งชี้ลงด้านล่างชัดเจน',
+    ],
+  },
+  {
+    id: 'ok',
+    code: '06',
+    titleTh: 'โอเค / ตกลง',
+    titleEn: 'OK — Pinch ring',
+    category: 'Response',
+    mode: 'dynamic',
+    handCount: 1,
+    motionCueTh: 'แตะปลายนิ้วโป้งกับนิ้วชี้ เหยียด 3 นิ้วขึ้น',
+    summaryTh: 'แตะปลายนิ้วโป้งกับปลายนิ้วชี้ชนกันเป็นวงกลม เหยียดอีก 3 นิ้วขึ้นตรง',
+    stepsTh: [
+      'แตะปลายนิ้วโป้งกับนิ้วชี้เป็นวงกลม',
+      'เหยียดนิ้วกลาง นาง ก้อย ขึ้นตรงหน้ากล้อง',
+    ],
+  },
+  {
+    id: 'ily',
+    code: '07',
+    titleTh: 'รักนะ (ILY)',
+    titleEn: 'I Love You',
+    category: 'Expression',
+    mode: 'dynamic',
+    handCount: 1,
+    motionCueTh: 'กางนิ้วโป้ง ชี้ ก้อย พับกลางกับนาง',
+    summaryTh: 'ภาษามือสากล I-L-Y: เหยียดนิ้วโป้ง นิ้วชี้ และนิ้วก้อย พับนิ้วกลางกับนิ้วนางลง',
+    stepsTh: [
+      'เหยียดนิ้วโป้ง นิ้วชี้ และนิ้วก้อยออก',
+      'พับนิ้วกลางและนิ้วนางเก็บลงที่ฝ่ามือ',
+    ],
+  },
+  {
+    id: 'v-peace',
+    code: '08',
+    titleTh: 'ตัว V / เลข 2',
+    titleEn: 'ASL V — Peace / Two',
+    category: 'ASL Alphabet',
+    mode: 'static',
+    handCount: 1,
+    motionCueTh: 'ชูนิ้วชี้กับนิ้วกลางแยกเป็นตัว V',
+    summaryTh: 'เหยียดนิ้วชี้และนิ้วกลางแยกออกเป็นตัว V พับนิ้วที่เหลือลง',
+    stepsTh: [
+      'เหยียดนิ้วชี้และนิ้วกลางขึ้นแล้วกางแยกออก',
+      'งอนิ้วนาง นิ้วก้อย และพับนิ้วโป้งเก็บลง',
+    ],
+  },
+];
+
 /**
- * Renders a crisp architectural vector reference diagram of a hand pose
- * tailored to each lesson (no external broken images, no emoji).
- * Extended fingers use the warm accent stroke & tint; curled fingers sit tucked in neutral ink.
+ * Renders an animated SVG motion guide showing both hand shape AND trajectory arrow
+ * so first-time learners see immediately how to move their hand(s).
  */
+export function renderAnimatedLessonSvg(lessonId: string, fallbackStatic?: TutorialLesson): string {
+  if (lessonId === 'hello-wave') {
+    return `
+      <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="Hello wave animated hand guide">
+        <defs>
+          <marker id="arr-accent" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d47644" />
+          </marker>
+        </defs>
+        <!-- Curved wave trajectory guide -->
+        <path d="M 38 30 Q 90 12 142 30" fill="none" stroke="#d47644" stroke-width="1.6" stroke-dasharray="4 3"
+              marker-start="url(#arr-accent)" marker-end="url(#arr-accent)" opacity="0.85" />
+        <g class="anim-wave" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M62 156 L62 102 C62 92 70 88 88 88 L114 88 C126 88 132 96 132 108 L126 156"
+                fill="rgba(242, 241, 237, 0.04)" stroke="#8c8b85" stroke-width="1.6"/>
+          <path d="M65 94 L62 42 C62 34 74 34 74 42 L77 92" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
+          <path d="M83 90 L83 34 C83 26 95 26 95 34 L95 90" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
+          <path d="M101 93 L104 42 C104 34 116 34 116 42 L113 94" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
+          <path d="M118 98 L128 56 C130 48 141 50 139 58 L129 104" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
+          <path d="M62 128 L34 98 C28 92 37 84 43 90 L66 112" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
+        </g>
+      </svg>
+    `;
+  }
+
+  if (lessonId === 'thank-you') {
+    return `
+      <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="Thank you chin-forward animated guide">
+        <defs>
+          <marker id="arr-ty" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d47644" />
+          </marker>
+        </defs>
+        <!-- Chin reference arc -->
+        <path d="M 60 32 Q 90 54 120 32" fill="none" stroke="#706f69" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <text x="90" y="24" text-anchor="middle" fill="#706f69" font-size="10" font-family="IBM Plex Sans Thai, sans-serif">ระดับคาง</text>
+        <!-- Downward-forward trajectory arrow -->
+        <path d="M 140 52 L 140 132" fill="none" stroke="#d47644" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-ty)"/>
+        <g class="anim-thankyou" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M64 106 L64 70 C64 62 72 58 88 58 L112 58 C122 58 128 64 128 74 L122 108"
+                fill="rgba(212,118,68,0.14)" stroke="#d47644" stroke-width="1.7"/>
+          <line x1="78" y1="58" x2="78" y2="82" stroke="#d47644" stroke-width="1.3"/>
+          <line x1="94" y1="58" x2="94" y2="84" stroke="#d47644" stroke-width="1.3"/>
+          <line x1="110" y1="58" x2="110" y2="82" stroke="#d47644" stroke-width="1.3"/>
+        </g>
+      </svg>
+    `;
+  }
+
+  if (lessonId === 'help-two-hand') {
+    return `
+      <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="Help two-handed animated guide">
+        <defs>
+          <marker id="arr-help" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#54a678" />
+          </marker>
+        </defs>
+        <!-- Upward lift arrows -->
+        <path d="M 28 126 L 28 54" fill="none" stroke="#54a678" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-help)"/>
+        <path d="M 152 126 L 152 54" fill="none" stroke="#54a678" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-help)"/>
+        <g class="anim-lift" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <!-- Bottom flat palm (Left) -->
+          <rect x="44" y="114" width="92" height="18" rx="9" fill="rgba(84,166,120,0.16)" stroke="#54a678" stroke-width="1.7"/>
+          <!-- Top fist + thumb (Right) -->
+          <rect x="64" y="76" width="52" height="36" rx="10" fill="rgba(212,118,68,0.16)" stroke="#d47644" stroke-width="1.7"/>
+          <path d="M 80 76 L 80 56 C 80 48 92 48 92 56 L 92 76" fill="rgba(212,118,68,0.22)" stroke="#d47644" stroke-width="1.7"/>
+        </g>
+      </svg>
+    `;
+  }
+
+  if (lessonId === 'no-stop') {
+    return `
+      <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="Thumbs down hand reference">
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M58 34 L58 64 C58 84 68 94 86 94 L120 94 C132 94 140 86 140 74 L140 50 C140 38 130 30 116 30 L72 30"
+                fill="rgba(242, 241, 237, 0.04)" stroke="#8c8b85" stroke-width="1.6"/>
+          <path d="M72 94 L72 140 C72 150 88 150 88 140 L88 94"
+                fill="rgba(212, 118, 68, 0.18)" stroke="#d47644" stroke-width="1.8"/>
+          <line x1="94" y1="46" x2="136" y2="46" stroke="#63625d" stroke-width="1.4"/>
+          <line x1="94" y1="62" x2="136" y2="62" stroke="#63625d" stroke-width="1.4"/>
+          <line x1="94" y1="78" x2="132" y2="78" stroke="#63625d" stroke-width="1.4"/>
+        </g>
+      </svg>
+    `;
+  }
+
+  if (lessonId === 'good-yes') {
+    return renderReferenceHandSvg({
+      id: 'good',
+      code: '04',
+      titleTh: 'เยี่ยม',
+      titleEn: 'Good',
+      category: 'Response',
+      summaryTh: '',
+      stepsTh: [],
+      targetFingers: {
+        thumb: 'extended',
+        index: 'curled',
+        middle: 'curled',
+        ring: 'curled',
+        pinky: 'curled',
+      },
+    });
+  }
+
+  if (lessonId === 'ok') {
+    return renderReferenceHandSvg({
+      id: 'ok',
+      code: '06',
+      titleTh: 'โอเค',
+      titleEn: 'OK',
+      category: 'Response',
+      summaryTh: '',
+      stepsTh: [],
+      targetFingers: {
+        thumb: 'curved',
+        index: 'curved',
+        middle: 'extended',
+        ring: 'extended',
+        pinky: 'extended',
+      },
+    });
+  }
+
+  if (lessonId === 'ily') {
+    return renderReferenceHandSvg({
+      id: 'ily',
+      code: '07',
+      titleTh: 'รักนะ',
+      titleEn: 'I Love You',
+      category: 'Expression',
+      summaryTh: '',
+      stepsTh: [],
+      targetFingers: {
+        thumb: 'extended',
+        index: 'extended',
+        middle: 'curled',
+        ring: 'curled',
+        pinky: 'extended',
+      },
+    });
+  }
+
+  if (fallbackStatic) {
+    return renderReferenceHandSvg(fallbackStatic);
+  }
+
+  return renderReferenceHandSvg({
+    id: 'v-peace',
+    code: '08',
+    titleTh: 'ตัว V',
+    titleEn: 'ASL V',
+    category: 'ASL',
+    summaryTh: '',
+    stepsTh: [],
+    targetFingers: {
+      thumb: 'curled',
+      index: 'extended',
+      middle: 'extended',
+      ring: 'curled',
+      pinky: 'curled',
+    },
+  });
+}
+
 export function renderReferenceHandSvg(lesson: TutorialLesson): string {
   const f = lesson.targetFingers;
 
@@ -18,7 +323,6 @@ export function renderReferenceHandSvg(lesson: TutorialLesson): string {
       ? 'rgba(212, 118, 68, 0.16)'
       : 'rgba(242, 241, 237, 0.04)';
 
-  // Special composition for Thumbs Up (side profile)
   if (lesson.id === 'good') {
     return `
       <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="Thumbs up hand reference">
@@ -36,7 +340,6 @@ export function renderReferenceHandSvg(lesson: TutorialLesson): string {
     `;
   }
 
-  // Special composition for OK pinch ring
   if (lesson.id === 'ok') {
     return `
       <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="OK pinch hand reference">
@@ -57,7 +360,6 @@ export function renderReferenceHandSvg(lesson: TutorialLesson): string {
     `;
   }
 
-  // Standard front palm diagram with per-finger pose kinematics
   const vSpread = lesson.id === 'v-peace';
   const together = lesson.id === 'asl-b';
 
@@ -96,10 +398,8 @@ export function renderReferenceHandSvg(lesson: TutorialLesson): string {
   return `
     <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="${lesson.titleEn} hand reference">
       <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <!-- Palm base -->
         <path d="M62 158 L62 100 C62 90 70 86 88 86 L114 86 C126 86 132 94 132 106 L126 158"
               fill="rgba(242, 241, 237, 0.04)" stroke="#8c8b85" stroke-width="1.6"/>
-        <!-- Fingers -->
         <path d="${indexPath}" fill="${fillFor('index')}" stroke="${strokeFor('index')}" stroke-width="1.7"/>
         <path d="${middlePath}" fill="${fillFor('middle')}" stroke="${strokeFor('middle')}" stroke-width="1.7"/>
         <path d="${ringPath}" fill="${fillFor('ring')}" stroke="${strokeFor('ring')}" stroke-width="1.7"/>
@@ -111,10 +411,9 @@ export function renderReferenceHandSvg(lesson: TutorialLesson): string {
 }
 
 export const ICONS = {
-  camera: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`,
-  cameraOff: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16"/><path d="M9.5 4h5L17 7h3a2 2 0 0 1 2 2v7.5"/></svg>`,
-  flip: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M12 20v2"/><path d="M12 14v2"/><path d="M12 8v2"/><path d="M12 2v2"/></svg>`,
   check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
-  arrowRight: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`,
+  mic: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`,
+  volume: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
   hand: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>`,
+  key: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>`,
 };

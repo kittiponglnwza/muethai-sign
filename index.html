@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MueThai Sign — Dual-Hand Sign Tutor &amp; Translator</title>
+    <title>MueThai Sign — Dual-Hand Sign Tutor &amp; Gemini Interpreter</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -34,23 +34,23 @@
           </svg>
           <span class="brand-name">MueThai Sign</span>
           <span class="brand-divider" aria-hidden="true">/</span>
-          <span class="brand-sub">Dual-hand tutor &amp; ASL translator</span>
+          <span class="brand-sub">Two-way interpreter &amp; motion tutor</span>
         </div>
 
         <nav class="mode-tabs" role="tablist" aria-label="Workspace mode">
           <button id="tab-practice" class="tab active" role="tab" aria-selected="true">
-            Practice
+            Learn &amp; Test
           </button>
           <button id="tab-translate" class="tab" role="tab" aria-selected="false">
-            Translate
+            2-Way Chat
           </button>
           <button id="tab-collect" class="tab" role="tab" aria-selected="false">
-            Dataset &amp; Eval
+            Dataset &amp; DTW
           </button>
         </nav>
 
         <div class="telemetry" aria-label="Runtime status">
-          <span id="badge-dataset" class="mono-stat">213 samples</span>
+          <span id="badge-dataset" class="mono-stat">213 ASL</span>
           <span class="telemetry-sep" aria-hidden="true">·</span>
           <span id="badge-fps" class="mono-stat">0 fps</span>
           <span class="telemetry-sep" aria-hidden="true">·</span>
@@ -59,68 +59,103 @@
       </header>
 
       <main class="workspace">
-        <!-- Left column: Dual-hand webcam stage -->
-        <section class="card stage-card">
-          <div class="stage-header">
-            <div class="stage-title-group">
-              <span class="section-title">Camera stage</span>
-              <span id="hud-hand" class="muted-meta">Camera off</span>
+        <!-- Left column: Dual-hand webcam stage + Gemini Key Bar -->
+        <section class="stage-column">
+          <div class="card stage-card">
+            <div class="stage-header">
+              <div class="stage-title-group">
+                <span class="section-title">Camera stage</span>
+                <span id="hud-hand" class="muted-meta">Camera off</span>
+              </div>
+              <div class="stage-actions">
+                <button id="btn-mirror" class="btn btn-quiet btn-sm" aria-pressed="true">
+                  Mirror on
+                </button>
+                <button id="btn-toggle-cam" class="btn btn-primary btn-sm">
+                  Start webcam
+                </button>
+              </div>
             </div>
-            <div class="stage-actions">
-              <button id="btn-mirror" class="btn btn-quiet btn-sm" aria-pressed="true">
-                Mirror on
-              </button>
-              <button id="btn-toggle-cam" class="btn btn-primary btn-sm">
-                Start webcam
-              </button>
+
+            <div class="camera-stage" id="camera-stage">
+              <video id="webcam" autoplay playsinline muted class="mirrored"></video>
+              <canvas id="overlay"></canvas>
+
+              <div id="camera-placeholder" class="camera-placeholder">
+                <div class="placeholder-glyph" id="placeholder-icon"></div>
+                <h2>Track both hands and motion</h2>
+                <p>
+                  Detects two hands (10 fingers) and continuous movement locally.
+                  Connect a free Gemini API key for full-sentence vision translation.
+                </p>
+                <button id="btn-start-cam-hero" class="btn btn-primary">
+                  Start webcam
+                </button>
+              </div>
+
+              <div id="live-hud" class="live-hud hidden">
+                <span class="hud-tag" id="hud-hands-count">0 hands</span>
+                <span class="hud-tag hud-rec hidden" id="hud-recording">Capturing</span>
+              </div>
+            </div>
+
+            <div class="stage-footer">
+              <span id="model-status" class="muted-meta">
+                MediaPipe 2-hand tracker · Motion DTW + Gemini Vision
+              </span>
+              <div class="hand-legend" aria-label="Hand color legend">
+                <span class="legend-item">
+                  <span class="legend-dot dot-right"></span>Right (R)
+                </span>
+                <span class="legend-item">
+                  <span class="legend-dot dot-left"></span>Left (L)
+                </span>
+              </div>
             </div>
           </div>
 
-          <div class="camera-stage" id="camera-stage">
-            <video id="webcam" autoplay playsinline muted class="mirrored"></video>
-            <canvas id="overlay"></canvas>
-
-            <div id="camera-placeholder" class="camera-placeholder">
-              <div class="placeholder-glyph" id="placeholder-icon"></div>
-              <h2>Track both hands locally</h2>
-              <p>
-                MediaPipe detects up to two hands (10 fingers) directly in your browser.
-                No video leaves your device.
-              </p>
-              <button id="btn-start-cam-hero" class="btn btn-primary">
-                Start webcam
-              </button>
+          <!-- Gemini API Key Setup Card -->
+          <div class="card api-card">
+            <div class="api-header">
+              <div class="api-title-row">
+                <span id="icon-key-host" class="inline-icon"></span>
+                <span class="section-title">Gemini Vision AI</span>
+                <span id="gemini-status-badge" class="status-text">Offline mode</span>
+              </div>
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="quiet-link"
+              >
+                Get free API key
+              </a>
             </div>
-
-            <div id="live-hud" class="live-hud hidden">
-              <span class="hud-tag" id="hud-hands-count">0 hands</span>
-              <span class="hud-tag hud-rec hidden" id="hud-recording">Recording</span>
-            </div>
-          </div>
-
-          <div class="stage-footer">
-            <span id="model-status" class="muted-meta">
-              MediaPipe Hand Landmarker · 2 hands · 42 landmarks
-            </span>
-            <div class="hand-legend" aria-label="Hand color legend">
-              <span class="legend-item">
-                <span class="legend-dot dot-right"></span>Right (R)
-              </span>
-              <span class="legend-item">
-                <span class="legend-dot dot-left"></span>Left (L)
-              </span>
+            <div class="api-input-row">
+              <input
+                id="input-gemini-key"
+                type="password"
+                autocomplete="off"
+                placeholder="Paste AIza… key from Google AI Studio (stored only in this browser)"
+              />
+              <button id="btn-save-key" class="btn btn-secondary btn-sm">Save key</button>
             </div>
           </div>
         </section>
 
-        <!-- Right column: Practice / Translate / Dataset & Eval -->
+        <!-- Right column: Practice / 2-Way Chat / Dataset & DTW -->
         <section class="side-column">
-          <!-- 1. PRACTICE / TUTORIAL PANEL -->
+          <!-- 1. LEARN & TEST (ANIMATED MOTION TUTOR) -->
           <div id="panel-practice" class="panel">
             <div class="card">
               <div class="card-header">
-                <span class="section-title">Guided lessons</span>
-                <span id="practice-progress-count" class="mono-stat">0 / 8 passed</span>
+                <span class="section-title">Interactive lessons</span>
+                <div class="inline-actions">
+                  <span id="practice-progress-count" class="mono-stat">0 / 8 passed</span>
+                  <button id="btn-quiz-toggle" class="btn btn-quiet btn-sm" aria-pressed="false">
+                    Self-test quiz
+                  </button>
+                </div>
               </div>
               <div id="lesson-strip" class="lesson-strip" role="list"></div>
             </div>
@@ -132,10 +167,10 @@
                 <div class="reference-body">
                   <div class="lesson-meta-row">
                     <span id="lesson-code" class="lesson-code">01</span>
-                    <span id="lesson-category" class="muted-meta">Greeting</span>
+                    <span id="lesson-category" class="muted-meta">Greeting · Moving</span>
                   </div>
                   <h2 id="lesson-title-th" class="lesson-title">สวัสดีครับ</h2>
-                  <p id="lesson-title-en" class="lesson-subtitle">Hello — Open palm</p>
+                  <p id="lesson-title-en" class="lesson-subtitle">Hello — Open wave</p>
                   <p id="lesson-summary" class="lesson-summary"></p>
                   <ol id="lesson-steps" class="lesson-steps"></ol>
                 </div>
@@ -144,42 +179,74 @@
               <div class="match-panel">
                 <div class="match-header">
                   <span id="practice-hint" class="match-hint">
-                    เปิดกล้องแล้วยกมือทำท่าตามภาพตัวอย่าง
+                    เปิดกล้องแล้วยกมือทำท่าตามภาพเคลื่อนไหวด้านบน
                   </span>
                   <span id="practice-score" class="match-score">0%</span>
                 </div>
 
-                <div class="meter-track" title="Hold pose at 82%+ for 0.8s to pass">
-                  <div id="practice-hold-bar" class="meter-fill"></div>
+                <!-- Two-stage live feedback: Hand Shape + Motion -->
+                <div class="stage-meters">
+                  <div class="stage-meter-row">
+                    <span class="stage-meter-label">1. รูปมือ (Shape)</span>
+                    <div class="meter-track">
+                      <div id="meter-shape" class="meter-fill"></div>
+                    </div>
+                    <span id="val-shape" class="mono-stat">0%</span>
+                  </div>
+                  <div class="stage-meter-row">
+                    <span class="stage-meter-label">2. การขยับ (Motion)</span>
+                    <div class="meter-track">
+                      <div id="meter-motion" class="meter-fill"></div>
+                    </div>
+                    <span id="val-motion" class="mono-stat">0%</span>
+                  </div>
                 </div>
 
-                <div id="finger-bars" class="finger-bars" aria-label="Per-finger status"></div>
+                <div id="ai-coach-box" class="ai-coach-box hidden"></div>
 
                 <div class="practice-footer">
-                  <button id="btn-save-lesson-pose" class="btn btn-quiet btn-sm">
-                    Save pose to dataset
+                  <button id="btn-ai-coach" class="btn btn-secondary btn-sm">
+                    Check with Gemini Vision (2s)
                   </button>
-                  <button id="btn-next-lesson" class="btn btn-secondary btn-sm">
-                    Next lesson
-                  </button>
+                  <div class="inline-actions">
+                    <button id="btn-speak-lesson" class="btn btn-quiet btn-sm">
+                      Hear word
+                    </button>
+                    <button id="btn-next-lesson" class="btn btn-primary btn-sm">
+                      Next lesson
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- 2. TRANSLATE PANEL -->
+          <!-- 2. TWO-WAY CONVERSATION INTERPRETER -->
           <div id="panel-translate" class="panel hidden">
             <div class="card">
               <div class="card-header">
-                <span class="section-title">Live translation</span>
-                <span id="pred-distance" class="mono-stat">dist —</span>
+                <span class="section-title">Sign to speech (Deaf → Hearing)</span>
+                <label class="inline-toggle">
+                  <input id="toggle-autospeak" type="checkbox" checked />
+                  <span>Auto-speak Thai</span>
+                </label>
               </div>
 
-              <div class="prediction-row">
+              <div class="interpret-actions">
+                <button id="btn-gemini-translate" class="btn btn-primary">
+                  Sign &amp; translate with Gemini (2.2s)
+                </button>
+                <label class="inline-toggle">
+                  <input id="toggle-live-offline" type="checkbox" checked />
+                  <span>Live offline motion + ASL</span>
+                </label>
+              </div>
+
+              <div class="live-detect-bar">
                 <div id="pred-label" class="pred-glyph muted">—</div>
                 <div class="pred-detail">
                   <div id="pred-status-text" class="pred-status">
-                    Start webcam and sign any standard ASL letter (A, B, C, D, F, I, L, O, U, V, W, Y)
+                    ทำท่าเคลื่อนไหว (สวัสดี, ขอบคุณ, ช่วยด้วย, โอเค, เยี่ยม) หรือกดปุ่ม Gemini ด้านบนเพื่อแปลประโยคเต็ม
                   </div>
                   <div class="meter-track">
                     <div id="stability-bar" class="meter-fill"></div>
@@ -189,57 +256,64 @@
               </div>
             </div>
 
-            <div class="card">
+            <!-- Live 2-Way Conversation Log -->
+            <div class="card chat-card">
               <div class="card-header">
-                <span class="section-title">Transcript</span>
+                <span class="section-title">Conversation bridge</span>
                 <div class="inline-actions">
-                  <button id="btn-space" class="btn btn-quiet btn-sm">Space</button>
-                  <button id="btn-backspace" class="btn btn-quiet btn-sm">Delete</button>
                   <button id="btn-copy" class="btn btn-quiet btn-sm">Copy</button>
                   <button id="btn-clear-text" class="btn btn-quiet btn-sm">Clear</button>
                 </div>
               </div>
-              <div id="transcript-box" class="transcript-box" aria-live="polite">
-                <span class="muted-meta">Hold a sign steady for 0.9s to append</span>
-              </div>
-            </div>
 
-            <div class="card">
-              <div class="card-header">
-                <span class="section-title">Classifier parameters</span>
-                <label class="inline-toggle">
-                  <input id="toggle-standard-asl" type="checkbox" checked />
-                  <span>Standard ASL dataset (213)</span>
-                </label>
+              <div id="chat-feed" class="chat-feed" aria-live="polite">
+                <div class="chat-empty">
+                  ข้อความจากภาษามือ (ซ้าย) และเสียงพูดตอบกลับ (ขวา) จะแสดงที่นี่
+                </div>
               </div>
 
-              <div class="slider-list">
-                <label class="slider-row">
-                  <span>Neighbors (k)</span>
-                  <input id="input-k" type="range" min="1" max="11" step="2" value="5" />
-                  <span id="val-k" class="mono-stat">5</span>
-                </label>
-
-                <label class="slider-row">
-                  <span>Uncertain distance</span>
-                  <input id="input-threshold" type="range" min="0.4" max="2.4" step="0.05" value="1.35" />
-                  <span id="val-threshold" class="mono-stat">1.35</span>
-                </label>
-
-                <label class="slider-row">
-                  <span>Hold duration (ms)</span>
-                  <input id="input-hold" type="range" min="300" max="2000" step="100" value="900" />
-                  <span id="val-hold" class="mono-stat">900</span>
-                </label>
-              </div>
+              <!-- Hearing -> Deaf reply bar (Mic STT + text) -->
+              <form id="form-hearing-reply" class="reply-bar">
+                <button id="btn-mic-reply" type="button" class="btn btn-secondary btn-sm">
+                  Speak (TH)
+                </button>
+                <input
+                  id="input-hearing-reply"
+                  type="text"
+                  placeholder="หรือพิมพ์ข้อความตอบกลับให้คนหูหนวกอ่านตัวใหญ่…"
+                />
+                <button type="submit" class="btn btn-primary btn-sm">Send</button>
+              </form>
             </div>
           </div>
 
-          <!-- 3. DATASET & EVALUATION PANEL -->
+          <!-- 3. DATASET, CUSTOM DTW MOTION & EVALUATION -->
           <div id="panel-collect" class="panel hidden">
             <div class="card">
               <div class="card-header">
-                <span class="section-title">Signs &amp; custom capture</span>
+                <span class="section-title">Record custom moving sign (DTW)</span>
+                <span id="dtw-count" class="mono-stat">0 motions</span>
+              </div>
+              <p class="dataset-source-note">
+                บันทึกท่าเคลื่อนไหวภาษาไทยของคุณเอง (1.5 วินาที) เพื่อให้ระบบออฟไลน์จำแนกได้ในแท็บ 2-Way Chat
+              </p>
+              <form id="form-record-motion" class="add-label-form">
+                <input
+                  id="input-motion-label"
+                  type="text"
+                  placeholder="ชื่อคำเคลื่อนไหว เช่น หิวน้ำ, ขอโทษ, ห้องน้ำ"
+                  maxlength="32"
+                />
+                <button id="btn-record-motion" type="submit" class="btn btn-primary btn-sm">
+                  Record 1.5s motion
+                </button>
+              </form>
+              <div id="motion-list" class="motion-chips"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="section-title">Static ASL &amp; custom KNN</span>
                 <div class="person-field">
                   <label for="input-volunteer">Person</label>
                   <input id="input-volunteer" type="text" value="me" placeholder="me" />
@@ -252,50 +326,46 @@
                 <input
                   id="input-new-label"
                   type="text"
-                  placeholder="Add custom label (Thai or English)"
+                  placeholder="Add static sign label (Thai or English)"
                   maxlength="24"
                 />
                 <button type="submit" class="btn btn-secondary btn-sm">Add label</button>
               </form>
 
               <div class="hint-well" id="selected-hint">
-                Select a label above to inspect or record additional samples
+                Select a label above to inspect or record samples
               </div>
 
               <div class="capture-actions">
-                <button id="btn-capture-burst" class="btn btn-primary btn-sm">
+                <button id="btn-capture-burst" class="btn btn-secondary btn-sm">
                   Burst capture (25)
                 </button>
-                <button id="btn-capture-one" class="btn btn-secondary btn-sm">
-                  Capture 1 frame
+                <button id="btn-capture-one" class="btn btn-quiet btn-sm">
+                  Capture 1
                 </button>
                 <button id="btn-clear-label" class="btn btn-danger-quiet btn-sm">
                   Clear custom
                 </button>
+                <button id="btn-export" class="btn btn-quiet btn-sm">Export JSON</button>
+                <label class="btn btn-quiet btn-sm file-btn">
+                  Import JSON
+                  <input id="input-import" type="file" accept="application/json" hidden />
+                </label>
               </div>
             </div>
 
             <div class="card">
               <div class="card-header">
-                <span class="section-title">Evaluation &amp; export</span>
-                <div class="inline-actions">
-                  <button id="btn-export" class="btn btn-quiet btn-sm">Export JSON</button>
-                  <label class="btn btn-quiet btn-sm file-btn">
-                    Import JSON
-                    <input id="input-import" type="file" accept="application/json" hidden />
-                  </label>
-                  <button id="btn-clear-all" class="btn btn-danger-quiet btn-sm">Reset custom</button>
-                </div>
+                <span class="section-title">Cross-validation</span>
+                <label class="inline-toggle">
+                  <input id="toggle-standard-asl" type="checkbox" checked />
+                  <span>Standard ASL (213)</span>
+                </label>
               </div>
-
-              <p class="dataset-source-note" id="dataset-source-note">
-                Built-in standard ASL dataset (12 letters, 213 samples, Apache-2.0) is active.
-                Add custom samples or run cross-validation below.
-              </p>
 
               <div class="eval-bar">
                 <button id="btn-evaluate" class="btn btn-secondary btn-sm">
-                  Run cross-validation
+                  Run LOPO / LOO evaluation
                 </button>
               </div>
 
