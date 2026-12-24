@@ -1,6 +1,6 @@
 # SIGNLINK — Thai Sign Language (TSL) Academy & Live AI Interpreter
 
-SIGNLINK is a client-first Thai Sign Language learning and recognition web platform built with **TypeScript**, **Vite**, **MediaPipe Pose + Hand Landmarker**, an in-browser **TSL-51 Temporal Transformer ONNX** model, and optional **Gemini Vision** sentence interpretation.
+SIGNLINK is a client-first Thai Sign Language learning and recognition web platform built with **TypeScript**, **Vite**, **MediaPipe Pose + Hand Landmarker**, an in-browser **TSL-51 Isotropic Multi-Stream TCN-BiGRU ONNX** model, and optional **Gemini Vision** sentence interpretation.
 
 ## Key Capabilities
 
@@ -13,9 +13,9 @@ SIGNLINK is a client-first Thai Sign Language learning and recognition web platf
 ### 2. Upgraded AI Translator Pipeline (Tab 2)
 - **Anatomical L/R Wrist Lock:** MediaPipe `PoseLandmarker` + `HandLandmarker` anchors hands to physical Pose wrists (`15`/`16`) with automatic stale-pose expiration (`500 ms`).
 - **Calibrated Offline TSL-51 ONNX Recognition (`src/ai/tsl51Onnx.ts`, `src/ai/tsl51Pipeline.ts`):**
-  - Exact 1:1 `(32, 146)` shoulder-anchored landmark normalization parity with `ml/scripts/02_prepare_dataset.py`.
+  - Exact 1:1 `(32, 140)` aspect-ratio isotropic (`y *= H/W`), wrist-relative-Z, lap-hand-suppressed, active-trimmed landmark normalization parity with `ml/scripts/02_prepare_dataset.py`, paired with an in-graph Dual-Stream Spatial + Palm-Normalized 3D Handshape extractor.
   - Lazy dynamic loading of `onnxruntime-web` and explicit WASM tensor `.dispose()` to prevent browser memory leaks.
-  - **Temperature scaling (`T = 1.35`)**, **margin + Shannon entropy rejection**, **EMA probability smoothing + temporal majority voting**, and **kinematic wrist motion-energy idle gating** (compensating for the baseline model's `21.7%` raw `null_act` recall).
+  - **Calibrated temperature scaling (`T = 1.08`, test `ECE = 0.075`)**, **margin + Shannon entropy rejection**, **EMA probability smoothing + temporal majority voting**, and **kinematic wrist motion-energy idle gating**.
 - **Continuous Sign Segmentation (`ContinuousSignSegmenter`):** Segments continuous signing into an ordered queue of discrete recognized sign tokens (`สวัสดี → ฉัน → สบายดี`) with rest-boundary and repeat-cooldown logic.
 - **Strict Separation of Recognized Signs vs. Generated Interpretation:** Clearly labels raw offline TSL-51 outputs separately from Gemini Vision / AI-composed natural Thai sentences, with anti-hallucination prompts and offline speech fallback.
 
@@ -24,11 +24,12 @@ Evaluated on **zero-leakage, non-scraped TSL-51 splits** (`expert_01` + `expert_
 
 | Architecture | Val Acc (Seen Signers) | Unseen-Signer Top-1 | Unseen-Signer Top-3 | Unseen-Signer Macro-F1 |
 |---|---:|---:|---:|---:|
-| `bilstm_attention` | 100.00% | 61.24% | 79.71% | 57.39% |
-| `cnn_bilstm` | 100.00% | 62.71% | 79.71% | 58.51% |
-| `temporal_transformer` **(Deployed)** | 100.00% | **66.00%** | **85.92%** | **62.21%** |
+| `temporal_transformer` (v1 baseline) | 100.00% | 66.00% | 85.92% | 62.21% |
+| `multistream_conformer` (v2 isotropic) | 99.01% | 79.16% | 89.03% | 76.79% |
+| `multistream_se_resnet_tcn` (v2 isotropic) | 99.50% | 79.52% | **92.32%** | 77.99% |
+| `multistream_tcn_bigru` **(v2 Deployed)** | 99.01% | **81.54%** | 90.31% | **79.21%** |
 
-- Exported ONNX: `public/models/tsl51_model.onnx` (`3.59 MB`, `12.18 ms` CPU single-clip latency).
+- Exported ONNX: `public/models/tsl51_model.onnx` (`4.17 MB`, `7.69 ms` CPU single-clip latency, `ECE = 0.075`, `56.5%` raw `null_act` recall).
 - Full details, limitations, and calibration script: see [`ml/README.md`](ml/README.md) and [`ml/artifacts/evaluation_report.md`](ml/artifacts/evaluation_report.md).
 
 ## Quick Start

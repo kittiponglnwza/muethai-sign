@@ -66,7 +66,7 @@ def expected_calibration_error(
 
 def audit_split_quality(name: str, X: np.ndarray, y: np.ndarray, num_classes: int) -> dict:
     finite_ratio = float(np.mean(np.isfinite(X)))
-    hand_present_ratio = float(np.mean((X[:, :, 144] >= 0.5) | (X[:, :, 145] >= 0.5)))
+    hand_present_ratio = float(np.mean((X[:, :, -2] >= 0.5) | (X[:, :, -1] >= 0.5)))
     counts = np.bincount(y, minlength=num_classes)
     return {
         "split": name,

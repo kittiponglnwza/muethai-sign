@@ -1,76 +1,76 @@
-# TSL-51 Thai Sign Language — Model Training & Evaluation Report
+# TSL-51 Thai Sign Language — Model Training & Evaluation Report (v2 Isotropic Multi-Stream)
 
 - **Hardware:** `NVIDIA GeForce RTX 3050 Laptop GPU`
-- **Dataset:** TSL-51 (Namonpas/thai-sign-language-tsl51) — Clean Non-Scraped Subset (`CC BY-NC-SA 4.0 (Non-commercial research & educational use only)`)
+- **Dataset:** TSL-51 (Namonpas/thai-sign-language-tsl51) — Clean Non-Scraped Subset (v2 Isotropic) (`CC BY-NC-SA 4.0 (Non-commercial research & educational use only)`)
 - **Excluded Data:** `expert_scraped.zip` (zero third-party scraped dictionary clips)
-- **Splits (Zero Leakage):** Train = `9130` clips (`expert_01`, `expert_02`) · Val = `202` unseen original videos · **Unseen-Signer Test** = `547` original clips (`user_sign`, completely unseen person!)
-- **Input Representation:** `T = 32` frames × `146` shoulder-normalized MediaPipe Pose (6) + Dual-Hand (42) features + in-graph first-order velocity (`290` dims total).
+- **Splits (Zero Leakage):** Train = `15145` clips (`expert_01`, `expert_02`) · Val = `202` unseen original videos · **Unseen-Signer Test** = `547` original clips (`user_sign`, completely unseen person!)
+- **Input Representation:** `T = 32` frames × `140` isotropic, active-trimmed, wrist-relative-Z Pose (6×2) + Dual-Hand (42×3 + 2) -> In-Graph Dual-Stream (`152` spatial+vel1+vel2 + `240` palm-normalized 3D handshape+finger geometry+vel1).
 
 ## 1. Architecture Comparison (Exact Same Zero-Leakage Splits)
 
-| Model Architecture | Parameters | Train Time | Val Acc (Seen Signers) | Val Macro-F1 | **Unseen-Signer Acc** | **Unseen-Signer Top-3** | **Unseen-Signer Macro-F1** | **Unseen-Signer Weighted-F1** |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `bilstm_attention` | 1,161,269 | 181.9s | 100.00% | 100.00% | **61.24%** | 79.71% | **57.39%** | 57.27% |
-| `cnn_bilstm` | 1,457,204 | 176.9s | 100.00% | 100.00% | **62.71%** | 79.71% | **58.51%** | 58.32% |
-| `temporal_transformer` **(Selected)** | 935,572 | 117.2s | 100.00% | 100.00% | **66.00%** | 85.92% | **62.21%** | 62.22% |
+| Model Architecture | Parameters | Train Time | Val Acc (Seen Signers) | **Unseen-Signer Acc** | **Unseen-Signer Top-3** | **Unseen-Signer Macro-F1** | **Null Recall** |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `multistream_conformer` | 1,492,885 | 363.6s | 99.01% | **79.16%** | 89.03% | **76.79%** | 56.5% |
+| `multistream_tcn_bigru` **(Selected)** | 1,068,277 | 270.2s | 99.01% | **81.54%** | 90.31% | **79.21%** | 56.5% |
+| `multistream_se_resnet_tcn` | 1,407,237 | 307.2s | 99.50% | **79.52%** | 92.32% | **77.99%** | 39.1% |
+| `multistream_ensemble_3x` | 3,968,399 | 941.0s | 99.50% | **80.80%** | 91.04% | **78.76%** | 56.5% |
 
-> **Why Video-based Transformer (raw RGB pixels) was not selected for browser deployment:** Raw RGB video transformers (e.g., VideoMAE / TimeSformer) require 300–600 MB weights and server GPUs, violating real-time client-side privacy and latency goals. Landmark-based sequence models run locally in `< 5 ms` in WebAssembly with zero video upload.
+## 2. Winning Model Export (`multistream_tcn_bigru` → ONNX)
 
-## 2. Winning Model Export (`temporal_transformer` → ONNX)
-
-- **ONNX File:** `public/models/tsl51_model.onnx` (`3.59 MB`)
-- **PyTorch vs ONNXRuntime Max Abs Diff:** `1.13e-06`
-- **ONNX CPU Single-Clip Latency:** `12.18 ms`
+- **ONNX File:** `public/models/tsl51_model.onnx` (`4.17 MB`)
+- **PyTorch vs ONNXRuntime Max Abs Diff:** `9.54e-07`
+- **ONNX CPU Single-Clip Latency:** `8.17 ms`
 
 ## 3. Unseen-Signer Detailed Analysis (`user_sign`, 547 Clips)
 
-- **Overall Unseen-Signer Accuracy:** `66.00%` (Top-3: `85.92%`)
-- **Non-Null Sign Accuracy:** `67.94%` · **`null_act` Recall:** `21.74%`
-- **Macro Precision / Recall / F1:** `66.76%` / `66.22%` / `62.21%`
+- **Overall Unseen-Signer Accuracy:** `81.54%` (Top-3: `90.31%`)
+- **Non-Null Sign Accuracy:** `82.63%` · **`null_act` Recall:** `56.52%`
+- **Macro Precision / Recall / F1:** `80.43%` / `81.73%` / `79.21%`
 
 ### Top-10 Strongest Signs on Unseen Signer
 | Thai Sign | Precision | Recall | F1-Score | Support |
 |---|---:|---:|---:|---:|
-| กรุงเทพฯ (`กรุงเทพ_var_1`) | 100.0% | 100.0% | 100.0% | 10 |
-| กิน (`กิน_var_1`) | 100.0% | 100.0% | 100.0% | 10 |
-| ขอบคุณ (`ขอบคุณ_เปิดมือสองข้าง`) | 100.0% | 100.0% | 100.0% | 10 |
-| ฉัน (สุภาพ) (`ฉัน_var_1`) | 100.0% | 100.0% | 100.0% | 10 |
+| กลัว (`กลัว_var_1`) | 100.0% | 100.0% | 100.0% | 10 |
 | ชื่อ (`ชื่อ_var_1`) | 100.0% | 100.0% | 100.0% | 10 |
 | ทำงาน (`ทำงาน_var_2`) | 100.0% | 100.0% | 100.0% | 10 |
-| พี่ (`พี่_var_1`) | 100.0% | 100.0% | 100.0% | 10 |
+| ทำไม (`ทำไม_var_1`) | 100.0% | 100.0% | 100.0% | 10 |
+| พรุ่งนี้ (`พรุ่งนี้_var_1`) | 100.0% | 100.0% | 100.0% | 10 |
 | ภาษามือ (`ภาษามือ_var_1`) | 100.0% | 100.0% | 100.0% | 12 |
+| วันนี้ (`วันนี้_var_1`) | 100.0% | 100.0% | 100.0% | 10 |
+| สบายดี (`สบายดี_var_1`) | 100.0% | 100.0% | 100.0% | 10 |
 | สวัสดี (`สวัสดี_อายุเท่ากันหรือน้อยกว่า`) | 100.0% | 100.0% | 100.0% | 10 |
-| อยู่บ้าน (`อยู่บ้าน_var_1`) | 100.0% | 100.0% | 100.0% | 10 |
+| หูหนวก (`หูหนวก_var_2`) | 100.0% | 100.0% | 100.0% | 10 |
 
 ### Top-10 Hardest Signs on Unseen Signer (Honest Error Analysis)
 | Thai Sign | Precision | Recall | F1-Score | Support |
 |---|---:|---:|---:|---:|
-| อะไร (`อะไร_var_1`) | 11.8% | 20.0% | 14.8% | 10 |
-| กลัว (`กลัว_var_1`) | 0.0% | 0.0% | 0.0% | 10 |
+| แฟน (`แฟน_var_1`) | 43.5% | 100.0% | 60.6% | 10 |
+| ถาม (`ถาม_ทำท่ามือถามไปยังผู้นั้น`) | 71.4% | 50.0% | 58.8% | 10 |
+| ยาย (`ยาย_var_1`) | 100.0% | 30.0% | 46.2% | 10 |
+| เรียก (`เรียก_var_1`) | 100.0% | 30.0% | 46.2% | 10 |
+| น้อง (`น้อง_var_1`) | 27.3% | 30.0% | 28.6% | 10 |
+| อะไร (`อะไร_var_1`) | 8.3% | 10.0% | 9.1% | 10 |
 | คุณ (`คุณ_var_1`) | 0.0% | 0.0% | 0.0% | 10 |
 | ง่วงนอน (`ง่วง_var_1`) | 0.0% | 0.0% | 0.0% | 10 |
-| ชอบ (`ชอบ_var_1`) | 0.0% | 0.0% | 0.0% | 10 |
-| ถาม (`ถาม_ทำท่ามือถามไปยังผู้นั้น`) | 0.0% | 0.0% | 0.0% | 10 |
 | ที่ไหน (`ที่ไหน_var_1`) | 0.0% | 0.0% | 0.0% | 10 |
-| น้อง (`น้อง_var_1`) | 0.0% | 0.0% | 0.0% | 10 |
-| พรุ่งนี้ (`พรุ่งนี้_var_1`) | 0.0% | 0.0% | 0.0% | 10 |
 | เกิด (`เกิด_var_2`) | 0.0% | 0.0% | 0.0% | 10 |
 
 ### Top Confused Pairs (Unseen Signer)
 | True Sign | Predicted As | Count |
 |---|---|---:|
-| กลัว | เหนื่อย | 10 |
-| ชอบ | ฉัน (กันเอง) | 10 |
-| โสด | ที่ไหน | 9 |
-| เกิด | ร้อน | 9 |
-| น้อง | ไป | 8 |
-| พรุ่งนี้ | ไม่มีท่า (พักมือ) | 8 |
-| อะไร | ที่ไหน | 8 |
-| อย่า | ไป | 8 |
-| ทำไม | เที่ยว | 8 |
-| ง่วงนอน | บ้าน | 7 |
+| ที่ไหน | อะไร | 10 |
+| อะไร | ที่ไหน | 9 |
+| เกิด | ขอบคุณ | 8 |
+| ง่วงนอน | บ้าน | 8 |
+| น้อง | ไป | 7 |
+| ยาย | ดี | 7 |
+| คุณ | แฟน | 7 |
+| เรียก | น้อง | 7 |
+| ถาม | แฟน | 5 |
+| ขอโทษ | โรงเรียน | 4 |
 
-## 4. Honest Limitations & Scope Statement
-1. **Isolated 51-Word Vocabulary:** This ONNX model recognizes **51 isolated Thai Sign Language words + `null_act`** (not full open-vocabulary continuous TSL). For arbitrary free-form sentences and fingerspelled names (e.g., `สวัสดี ฉันชื่อท็อป`), SIGNLINK pairs this offline model with Gemini Vision.
-2. **Only 2 Training Signers (`expert_01`, `expert_02`):** The gap between Seen-Signer Val and Unseen-Signer Test directly reflects cross-signer generalization limits when training on only 2 individuals. Incorporating TSL-ONE (29 signers) once academic access is granted will significantly narrow this gap.
-3. **Non-Commercial Attribution (`CC BY-NC-SA 4.0`):** Trained on the clean non-scraped TSL-51 subset (Namonpas Viriyaroj, Chulalongkorn University). Intended strictly for non-commercial research and educational demonstration.
+## 4. Key Fixes Applied in v2
+1. **Aspect-Ratio Isotropic Normalization (`y *= H/W`)**: Eliminated up to 42% vertical distortion between 5:4 (`expert_01`), 16:9 (`expert_02`/webcam), and 4:3 (`user_sign`).
+2. **Eliminated Pose-Z Contamination**: Removed hip-centered Pose Z from hand landmarks so hand depth stays strictly wrist-relative across MediaPipe Holistic and browser `pose_landmarker_lite`.
+3. **Lap-Hand Suppression & Active-Span Trimming**: Unified `expert_01` lap framing with `expert_02`/`user_sign`/webcam chest framing and removed dead leading/trailing padding before temporal resampling.
+4. **In-Graph Dual-Stream Handshape + Trajectory Architecture**: Separated palm-normalized 3D finger geometry (curls, spreads, angles) from torso trajectory + velocity, with temporal crop/warp augmentation and EMA.

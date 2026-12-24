@@ -61,7 +61,7 @@ type OutputSourceKind = 'gemini-vision' | 'ai-composed' | 'onnx-offline';
 // Core engines
 const tracker = new HandTracker();
 const motionEngine = new MotionSignEngine(2000);
-const tsl51Onnx = new Tsl51OnnxRecognizer(2000);
+const tsl51Onnx = new Tsl51OnnxRecognizer(2600);
 let lastOnnxInferAt = 0;
 let latestOnnxPred: Tsl51Prediction | null = null;
 let lastOnnxSpokenId = '';
@@ -1180,9 +1180,9 @@ function updateOnnxDecisionUI(pred: Tsl51Prediction): void {
 }
 
 function updateLiveInterpreterFrame(frame: TrackingFrame, now: number): void {
-  // Run calibrated TSL-51 ONNX model every 320ms
-  tsl51Onnx.pushFrame(frame, now);
-  if (tsl51Onnx.isReady() && now - lastOnnxInferAt >= 320) {
+  // Run calibrated TSL-51 ONNX model every 280ms with isotropic video aspect ratio
+  tsl51Onnx.pushFrame(frame, now, videoEl.videoWidth || 1280, videoEl.videoHeight || 720);
+  if (tsl51Onnx.isReady() && now - lastOnnxInferAt >= 280) {
     lastOnnxInferAt = now;
     void tsl51Onnx.predictLatest(now).then((pred) => {
       if (!pred || mode !== 'translate') return;
@@ -1429,8 +1429,8 @@ function updatePracticeFrame(frame: TrackingFrame, now: number): void {
 
   // Optional live TSL-51 ONNX verification for TSL-51 backed lessons
   if (lesson.tsl51SignId && tsl51Onnx.isReady()) {
-    tsl51Onnx.pushFrame(frame, now);
-    if (now - lastOnnxInferAt >= 360) {
+    tsl51Onnx.pushFrame(frame, now, videoEl.videoWidth || 1280, videoEl.videoHeight || 720);
+    if (now - lastOnnxInferAt >= 320) {
       lastOnnxInferAt = now;
       const targetId = lesson.tsl51SignId;
       const expectedLessonId = lesson.id;

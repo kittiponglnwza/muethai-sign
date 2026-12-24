@@ -1,24 +1,25 @@
 {
-  "dataset": "TSL-51 (Namonpas/thai-sign-language-tsl51) — Clean Non-Scraped Subset",
+  "dataset": "TSL-51 (Namonpas/thai-sign-language-tsl51) — Clean Non-Scraped Subset (v2 Isotropic)",
   "source_url": "https://huggingface.co/datasets/Namonpas/thai-sign-language-tsl51",
   "license": "CC BY-NC-SA 4.0 (Non-commercial research & educational use only)",
   "excluded_subsets": [
     "landmarks/expert_scraped.zip (third-party web-scraped clips)"
   ],
   "seq_len": 32,
-  "feature_dim": 146,
-  "feature_layout": "6 upper-body pose (11-16) * 3 + 21 left hand * 3 + 21 right hand * 3 + [lh_present, rh_present]",
-  "normalization": "clip-level median shoulder midpoint origin, median shoulder width scale (min 0.12), clipped [-4, 4]",
+  "feature_dim": 140,
+  "feature_layout": "6 upper-body pose (11-16) * 2 (x, y_iso) + 21 LH * 3 (x, y_iso, z_wrist_rel) + 21 RH * 3 (x, y_iso, z_wrist_rel) + [lh_present, rh_present]",
+  "normalization": "aspect-ratio isotropic (y *= H/W), clip-level shoulder midpoint/width, wrist-relative hand Z (zero pose-Z bias), lap-hand suppression (y>1.02 & rng<0.15), active-span trimmed to 32 frames",
   "num_classes": 52,
   "splits": {
     "train": {
-      "samples": 9130,
+      "samples": 15145,
       "signers": [
         "expert_01",
         "expert_02"
       ],
       "unique_original_videos": 831,
-      "max_aug_per_video": 10
+      "max_aug_standard": 16,
+      "max_aug_rare_and_null": 31
     },
     "val": {
       "samples": 202,

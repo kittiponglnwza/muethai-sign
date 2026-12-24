@@ -8,7 +8,8 @@ export interface Tsl51LabelInfo {
 
 export interface FrameSnapshotLike {
   timestampMs: number;
-  pts: Float32Array; // 48 * 3 = 144 floats (NaN for missing landmarks)
+  hw?: number; // height / width aspect ratio for isotropic Y conversion
+  pts: Float32Array; // 48 * 3 = 144 floats (NaN for missing landmarks; y already isotropic y*hw)
   lhPresent: number;
   rhPresent: number;
 }
@@ -43,14 +44,14 @@ export interface CalibrationConfig {
 }
 
 export const DEFAULT_CALIBRATION_CONFIG: CalibrationConfig = {
-  temperature: 1.35,
+  temperature: 1.08,
   minConfidence: 0.48,
   minMargin: 0.12,
   maxEntropy: 0.68,
-  nullThreshold: 0.3,
+  nullThreshold: 0.32,
   idleMotionThreshold: 0.015,
   minHandPresenceRatio: 0.25,
-  emaAlpha: 0.48,
+  emaAlpha: 0.52,
   voteWindowSize: 4,
   minConsistentVotes: 2,
 };

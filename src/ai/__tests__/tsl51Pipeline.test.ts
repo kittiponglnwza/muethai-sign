@@ -50,32 +50,32 @@ function makeTrackingFrame(wx: number, wy: number, withHand = true): TrackingFra
 }
 
 describe('TSL-51 input tensor normalization (buildTsl51InputTensor)', () => {
-  it('produces exact (32 * 146) shoulder-anchored normalized tensor with re-binarized presence flags', () => {
+  it('produces exact (32 * 140) isotropic shoulder-anchored normalized tensor with re-binarized presence flags', () => {
     const snapshots = Array.from({ length: 12 }, (_, i) =>
-      extractRawSnapshot(makeTrackingFrame(0.6 + i * 0.01, 0.45, i >= 2), i * 60),
+      extractRawSnapshot(makeTrackingFrame(0.6 + i * 0.01, 0.45, i >= 2), i * 60, 1280, 720),
     );
     const tensor = buildTsl51InputTensor(snapshots);
-    expect(tensor.length).toBe(32 * 146);
+    expect(tensor.length).toBe(32 * 140);
 
-    // Shoulder midpoint = (0.5, 0.4), width = 0.2 => left shoulder (0.4, 0.4) -> (-0.5, 0)
+    // Shoulder midpoint = (0.5, 0.4*hw), width = 0.2 => left shoulder (0.4, 0.4*hw) -> (-0.5, 0)
     expect(tensor[0]).toBeCloseTo(-0.5, 4);
     expect(tensor[1]).toBeCloseTo(0, 4);
-    // Right shoulder (0.6, 0.4) -> (+0.5, 0)
-    expect(tensor[3]).toBeCloseTo(0.5, 4);
+    // Right shoulder (0.6, 0.4*hw) -> (+0.5, 0) at Pose XY index [2, 3]
+    expect(tensor[2]).toBeCloseTo(0.5, 4);
 
-    // Presence flags at dims 144 (LH) and 145 (RH) must be strictly binary (0 or 1)
+    // Presence flags at dims 138 (LH) and 139 (RH) must be strictly binary (0 or 1)
     for (let t = 0; t < 32; t++) {
-      expect(tensor[t * 146 + 144]).toBe(0);
-      const rh = tensor[t * 146 + 145];
+      expect(tensor[t * 140 + 138]).toBe(0);
+      const rh = tensor[t * 140 + 139];
       expect(rh === 0 || rh === 1).toBe(true);
     }
     // Later frames must have RH present = 1
-    expect(tensor[31 * 146 + 145]).toBe(1);
+    expect(tensor[31 * 140 + 139]).toBe(1);
   });
 
   it('handles empty buffers safely without NaN', () => {
     const tensor = buildTsl51InputTensor([]);
-    expect(tensor.length).toBe(32 * 146);
+    expect(tensor.length).toBe(32 * 140);
     expect(Array.from(tensor).every((v) => Number.isFinite(v) && v === 0)).toBe(true);
   });
 });
