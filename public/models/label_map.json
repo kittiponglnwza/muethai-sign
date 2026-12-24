@@ -82,16 +82,16 @@
   {
     "id": 10,
     "sign_id": "ฉัน_var_1",
-    "thai": "ฉัน (สุภาพ)",
-    "english": "I / Me (polite)",
+    "thai": "ฉัน",
+    "english": "I / Me",
     "is_null": false,
     "source": "tsl51"
   },
   {
     "id": 11,
     "sign_id": "ฉัน_var_2",
-    "thai": "ฉัน (กันเอง)",
-    "english": "I / Me (casual)",
+    "thai": "ฉัน",
+    "english": "I / Me",
     "is_null": false,
     "source": "tsl51"
   },

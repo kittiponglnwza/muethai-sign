@@ -1,4 +1,6 @@
 import {
+  FaceLandmarker,
+  FaceLandmarkerResult,
   FilesetResolver,
   HandLandmarker,
   HandLandmarkerResult,
@@ -6,6 +8,14 @@ import {
   PoseLandmarkerResult,
 } from '@mediapipe/tasks-vision';
 import { analyzeHandPose, Handedness, Point3D } from '../engine';
+import {
+  analyzeFacialBlendshapes,
+  extractHeadPoseDegrees,
+  FacialExpressionState,
+  HeadGestureTracker,
+} from './faceExpression';
+
+export type { FacialExpressionState } from './faceExpression';
 
 const MEDIAPIPE_WASM_ROOT =
   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm';
@@ -13,6 +23,23 @@ const HAND_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const POSE_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const FACE_MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+
+// Clean subset of MediaPipe 468 FaceMesh contours for NMM sign-language overlay
+const FACE_OVAL_PATH = [
+  10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379,
+  378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127,
+  162, 21, 54, 103, 67, 109, 10,
+];
+const LEFT_EYEBROW_PATH = [70, 63, 105, 66, 107];
+const RIGHT_EYEBROW_PATH = [336, 296, 334, 293, 300];
+const LEFT_EYE_PATH = [33, 160, 158, 133, 153, 144, 33];
+const RIGHT_EYE_PATH = [362, 385, 387, 263, 373, 380, 362];
+const LIPS_OUTER_PATH = [
+  61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0,
+  37, 39, 40, 185, 61,
+];
 
 export const HAND_CONNECTIONS: ReadonlyArray<[number, number]> = [
   [0, 1], [1, 2], [2, 3], [3, 4],
@@ -44,22 +71,30 @@ export interface DetectedHand {
 export interface TrackingFrame {
   hands: DetectedHand[];
   pose: Point3D[] | null;
+  face?: Point3D[] | null;
+  facialExpression?: FacialExpressionState | null;
 }
 
 export interface OverlayOptions {
   mirrored: boolean;
   isRecording?: boolean;
   showSkeleton?: boolean;
+  showFace?: boolean;
   guideZone?: 'chin' | 'two-hand' | 'center';
 }
 
 export class HandTracker {
   private landmarker: HandLandmarker | null = null;
   private poseLandmarker: PoseLandmarker | null = null;
+  private faceLandmarker: FaceLandmarker | null = null;
   private initPromise: Promise<void> | null = null;
   private frameCounter = 0;
   private cachedPose: Point3D[] | null = null;
   private cachedPoseAtMs = 0;
+  private cachedFace: Point3D[] | null = null;
+  private cachedFaceExp: FacialExpressionState | null = null;
+  private cachedFaceAtMs = 0;
+  private readonly headGestureTracker = new HeadGestureTracker();
 
   async init(): Promise<void> {
     if (this.landmarker) return;
@@ -112,6 +147,32 @@ export class HandTracker {
             this.poseLandmarker = null;
           }
         }
+        // Load FaceLandmarker with 52 ARKit Blendshapes + Head Pose for Sign Language NMMs
+        const faceCommon = {
+          runningMode: 'VIDEO' as const,
+          numFaces: 1,
+          outputFaceBlendshapes: true,
+          outputFacialTransformationMatrixes: true,
+          minFaceDetectionConfidence: 0.45,
+          minFacePresenceConfidence: 0.45,
+          minTrackingConfidence: 0.45,
+        };
+        try {
+          this.faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+            baseOptions: { modelAssetPath: FACE_MODEL_URL, delegate: 'GPU' },
+            ...faceCommon,
+          });
+        } catch {
+          try {
+            this.faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+              baseOptions: { modelAssetPath: FACE_MODEL_URL, delegate: 'CPU' },
+              ...faceCommon,
+            });
+          } catch {
+            // Face is additive; never block hand/pose tracking
+            this.faceLandmarker = null;
+          }
+        }
       } catch (err) {
         this.initPromise = null;
         throw err;
@@ -123,12 +184,16 @@ export class HandTracker {
 
   detectFrame(video: HTMLVideoElement, timestampMs: number): TrackingFrame {
     if (!this.landmarker || video.readyState < 2) {
-      return { hands: [], pose: null };
+      return { hands: [], pose: null, face: null, facialExpression: null };
     }
 
-    // Expire stale pose after 800ms so hands are never anchored to an old torso frame
+    // Expire stale pose / face after 800ms
     if (this.cachedPose && timestampMs - this.cachedPoseAtMs > 800) {
       this.cachedPose = null;
+    }
+    if (this.cachedFace && timestampMs - this.cachedFaceAtMs > 800) {
+      this.cachedFace = null;
+      this.cachedFaceExp = null;
     }
 
     let pose: Point3D[] | null = this.cachedPose;
@@ -150,6 +215,40 @@ export class HandTracker {
         pose = this.cachedPose;
       }
     }
+
+    let face: Point3D[] | null = this.cachedFace;
+    let facialExpression: FacialExpressionState | null = this.cachedFaceExp;
+    if (this.faceLandmarker && (this.frameCounter % 3 === 0 || !this.cachedFace)) {
+      try {
+        const faceRes: FaceLandmarkerResult = this.faceLandmarker.detectForVideo(
+          video,
+          timestampMs,
+        );
+        if (faceRes.faceLandmarks?.[0]?.length) {
+          face = faceRes.faceLandmarks[0].map((p) => ({ x: p.x, y: p.y, z: p.z }));
+          const categories = faceRes.faceBlendshapes?.[0]?.categories ?? [];
+          const headPose = extractHeadPoseDegrees(
+            faceRes.facialTransformationMatrixes?.[0]?.data,
+          );
+          const headGesture = this.headGestureTracker.push(headPose, timestampMs);
+          facialExpression = analyzeFacialBlendshapes(categories, {
+            ...headPose,
+            headGesture,
+          });
+          this.cachedFace = face;
+          this.cachedFaceExp = facialExpression;
+          this.cachedFaceAtMs = timestampMs;
+        } else {
+          face = null;
+          facialExpression = null;
+          this.cachedFace = null;
+          this.cachedFaceExp = null;
+        }
+      } catch {
+        face = this.cachedFace;
+        facialExpression = this.cachedFaceExp;
+      }
+    }
     this.frameCounter++;
 
     const result: HandLandmarkerResult = this.landmarker.detectForVideo(
@@ -158,7 +257,7 @@ export class HandTracker {
     );
 
     if (!result.landmarks || result.landmarks.length === 0) {
-      return { hands: [], pose };
+      return { hands: [], pose, face, facialExpression };
     }
 
     // MediaPipe Pose landmarks: 15 = physical Left wrist, 16 = physical Right wrist
@@ -196,7 +295,7 @@ export class HandTracker {
       hands[1].handedness = hands[0].handedness === 'Left' ? 'Right' : 'Left';
     }
 
-    return { hands, pose };
+    return { hands, pose, face, facialExpression };
   }
 
   /** Legacy helper returning only hands array */
@@ -207,10 +306,16 @@ export class HandTracker {
   close(): void {
     this.landmarker?.close();
     this.poseLandmarker?.close();
+    this.faceLandmarker?.close();
     this.landmarker = null;
     this.poseLandmarker = null;
+    this.faceLandmarker = null;
     this.cachedPose = null;
     this.cachedPoseAtMs = 0;
+    this.cachedFace = null;
+    this.cachedFaceExp = null;
+    this.cachedFaceAtMs = 0;
+    this.headGestureTracker.reset();
     this.frameCounter = 0;
     this.initPromise = null;
   }
@@ -295,8 +400,9 @@ export function summarizeFrameKinematics(
   frame: TrackingFrame,
   elapsedSec: number,
 ): string {
+  const faceNote = frame.facialExpression ? ` | ${frame.facialExpression.telemetryTag}` : '';
   if (frame.hands.length === 0) {
-    return `t=${elapsedSec.toFixed(1)}s: no hands visible`;
+    return `t=${elapsedSec.toFixed(1)}s: no hands visible${faceNote}`;
   }
   const parts = frame.hands.map((h) => {
     const center = h.landmarks[9];
@@ -313,7 +419,7 @@ export function summarizeFrameKinematics(
     );
     if (d < 0.16) twoHandNote = ' [hands-touching/close]';
   }
-  return `t=${elapsedSec.toFixed(1)}s: ${parts.join(' + ')}${twoHandNote}`;
+  return `t=${elapsedSec.toFixed(1)}s: ${parts.join(' + ')}${twoHandNote}${faceNote}`;
 }
 
 export function drawTrackingOverlay(
@@ -323,7 +429,13 @@ export function drawTrackingOverlay(
   frame: TrackingFrame,
   options: OverlayOptions,
 ): void {
-  const { mirrored, isRecording = false, showSkeleton = true, guideZone } = options;
+  const {
+    mirrored,
+    isRecording = false,
+    showSkeleton = true,
+    showFace = true,
+    guideZone,
+  } = options;
   ctx.clearRect(0, 0, width, height);
 
   const mapX = (nx: number) => (mirrored ? (1 - nx) * width : nx * width);
@@ -397,6 +509,83 @@ export function drawTrackingOverlay(
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = '#ffffff';
       ctx.stroke();
+    }
+  }
+
+  // 1b. Draw Sign Language Facial Expression (NMM) FaceMesh contours (oval, brows, eyes, lips)
+  if (showFace && frame.face && frame.face.length >= 468) {
+    const facePts = frame.face;
+    const exp = frame.facialExpression;
+    const drawContour = (
+      indices: readonly number[],
+      strokeStyle: string,
+      lineWidth: number,
+    ) => {
+      ctx.beginPath();
+      let started = false;
+      for (const idx of indices) {
+        const pt = facePts[idx];
+        if (!pt) continue;
+        const px = mapX(pt.x);
+        const py = mapY(pt.y);
+        if (!started) {
+          ctx.moveTo(px, py);
+          started = true;
+        } else {
+          ctx.lineTo(px, py);
+        }
+      }
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    };
+
+    const browActive =
+      exp?.grammarCue === 'question-yn' || exp?.grammarCue === 'question-wh';
+    const mouthActive =
+      exp?.grammarCue === 'positive' ||
+      exp?.grammarCue === 'negative' ||
+      exp?.grammarCue === 'mouthing';
+
+    drawContour(FACE_OVAL_PATH, 'rgba(167, 139, 250, 0.42)', 1.5);
+    drawContour(LEFT_EYE_PATH, 'rgba(56, 189, 248, 0.58)', 1.4);
+    drawContour(RIGHT_EYE_PATH, 'rgba(56, 189, 248, 0.58)', 1.4);
+    drawContour(
+      LEFT_EYEBROW_PATH,
+      browActive ? '#fbbf24' : 'rgba(196, 181, 253, 0.85)',
+      browActive ? 2.8 : 2.0,
+    );
+    drawContour(
+      RIGHT_EYEBROW_PATH,
+      browActive ? '#fbbf24' : 'rgba(196, 181, 253, 0.85)',
+      browActive ? 2.8 : 2.0,
+    );
+    drawContour(
+      LIPS_OUTER_PATH,
+      mouthActive ? '#34d399' : 'rgba(244, 114, 182, 0.78)',
+      mouthActive ? 2.4 : 1.8,
+    );
+
+    // Floating compact NMM badge above forehead when non-neutral expression is active
+    if (exp && exp.grammarCue !== 'neutral' && facePts[10]) {
+      const fx = Math.max(70, Math.min(width - 70, mapX(facePts[10].x)));
+      const fy = Math.max(22, mapY(facePts[10].y) - 18);
+      ctx.font = '700 11px "Noto Sans Thai", sans-serif';
+      const label = exp.primaryTh;
+      const tw = ctx.measureText(label).width;
+      const bw = tw + 18;
+      const bh = 22;
+      ctx.fillStyle = 'rgba(20, 28, 36, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(fx - bw / 2, fy - bh / 2, bw, bh, 999);
+      ctx.fill();
+      ctx.strokeStyle = browActive ? '#fbbf24' : '#a78bfa';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, fx, fy + 0.5);
     }
   }
 

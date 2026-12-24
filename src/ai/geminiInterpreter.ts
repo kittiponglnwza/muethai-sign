@@ -108,12 +108,13 @@ function buildDirectPrompt(
 
   if (mode === 'compose') {
     return [
-      'You are a Thai Sign Language (TSL) linguist converting an ordered sequence of recognized TSL glosses into one natural, polite spoken Thai sentence.',
+      'You are a Thai Sign Language (TSL) linguist converting an ordered sequence of recognized TSL glosses into natural, fluent spoken Thai.',
+      'Important TSL grammar rule: Thai Sign Language often uses SOV / OSV / Topic-Comment word order, so you MUST reorder glosses into natural Thai SVO (e.g., ["ฉัน", "ข้าว", "กิน"] -> "ฉันกินข้าว", ["ขนมปัง", "ฉัน", "กิน"] -> "ฉันกินขนมปัง", ["กรุงเทพฯ", "ฉัน", "เที่ยว", "ชอบ"] -> "ฉันชอบเที่ยวกรุงเทพฯ", ["วันนี้", "คุณ", "ข้าว", "กิน", "ไป", "ที่ไหน"] -> "วันนี้คุณไปกินข้าวที่ไหน").',
       signsBlock,
       'Strict anti-hallucination rules:',
-      '1. Only use meaning present in the provided gloss tokens. Do NOT invent new names, places, or facts.',
+      '1. Only use meaning present in the provided gloss tokens. Do NOT invent new names, places, or facts. Deduplicate consecutive repeated glosses cleanly.',
       '2. Return ONLY valid JSON with no markdown fences:',
-      '{"isSigning": true, "thai": "natural fluent Thai sentence", "english": "natural English translation", "signsDetected": ["exact input glosses"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief note explaining how the glosses map to the sentence"}',
+      '{"isSigning": true, "thai": "natural fluent Thai sentence", "english": "natural English translation", "signsDetected": ["exact input glosses"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note explaining how the TSL glosses were reordered into natural Thai"}',
     ].join('\n');
   }
 

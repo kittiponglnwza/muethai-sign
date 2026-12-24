@@ -43,7 +43,7 @@ spec.loader.exec_module(prep)
 
 SINGLE_CLIPS = [
     ("hello-wave.mp4", "สวัสดี_อายุเท่ากันหรือน้อยกว่า", "สวัสดี"),
-    ("me-point.mp4", "ฉัน_var_1", "ฉัน (สุภาพ)"),
+    ("me-point.mp4", "ฉัน_var_1", "ฉัน"),
     ("name-sign.mp4", "ชื่อ_var_1", "ชื่อ"),
     ("fine-well.mp4", "สบายดี_var_1", "สบายดี"),
     ("thank-you.mp4", "ขอบคุณ_เปิดมือสองข้าง", "ขอบคุณ"),
@@ -58,8 +58,8 @@ SINGLE_CLIPS = [
 ]
 
 SENTENCE_CLIPS = [
-    ("intro-sentence.mp4", ["สวัสดี", "ฉัน (สุภาพ)", "สบายดี"]),
-    ("daily-sentence.mp4", ["ขอบคุณ", "ฉัน (สุภาพ)", "สบายดี"]),
+    ("intro-sentence.mp4", ["สวัสดี", "ฉัน", "สบายดี"]),
+    ("daily-sentence.mp4", ["ขอบคุณ", "ฉัน", "สบายดี"]),
 ]
 
 

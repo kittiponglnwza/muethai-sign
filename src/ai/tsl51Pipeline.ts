@@ -92,7 +92,7 @@ export interface SegmenterConfig {
 export const DEFAULT_SEGMENTER_CONFIG: SegmenterConfig = {
   repeatCooldownMs: 2200,
   boundaryFrames: 2,
-  maxTokens: 16,
+  maxTokens: 64,
 };
 
 /**
@@ -403,6 +403,7 @@ export class ContinuousSignSegmenter {
   private readonly config: SegmenterConfig;
   private tokens: SegmentedSignToken[] = [];
   private lastSignId: string | null = null;
+  private lastThai: string | null = null;
   private restStreak = 0;
   private readyForRepeat = true;
 
@@ -413,6 +414,7 @@ export class ContinuousSignSegmenter {
   reset(): void {
     this.tokens = [];
     this.lastSignId = null;
+    this.lastThai = null;
     this.restStreak = 0;
     this.readyForRepeat = true;
   }
@@ -425,6 +427,7 @@ export class ContinuousSignSegmenter {
     const removed = this.tokens.pop();
     const prev = this.tokens[this.tokens.length - 1];
     this.lastSignId = prev ? prev.signId : null;
+    this.lastThai = prev ? prev.thai : null;
     this.readyForRepeat = true;
     return removed;
   }
@@ -451,17 +454,18 @@ export class ContinuousSignSegmenter {
 
     this.restStreak = 0;
     const signId = decision.top1.sign_id;
-    const isSameAsLast = signId === this.lastSignId;
+    const thai = decision.top1.thai;
+    const isSameAsLast = signId === this.lastSignId || thai === this.lastThai;
 
     // Require an explicit rest/null boundary (or different sign) before repeating the same word
-    // so holding a sign never spams duplicate tokens in the queue.
+    // so holding a sign or wobbling between gesture variants (e.g. ฉัน_var_1 / ฉัน_var_2) never spams duplicates.
     if (isSameAsLast && !this.readyForRepeat) {
       return null;
     }
 
     const token: SegmentedSignToken = {
       signId,
-      thai: decision.top1.thai,
+      thai,
       english: decision.top1.english,
       confidence: decision.confidence,
       timestampMs: nowMs,
@@ -473,6 +477,7 @@ export class ContinuousSignSegmenter {
     }
 
     this.lastSignId = signId;
+    this.lastThai = thai;
     this.readyForRepeat = false;
     return token;
   }

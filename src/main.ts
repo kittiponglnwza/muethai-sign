@@ -11,6 +11,7 @@ import {
   Tsl51Prediction,
 } from './ai/tsl51Onnx';
 import { DEFAULT_CALIBRATION_CONFIG } from './ai/tsl51Pipeline';
+import { composeNaturalThaiOffline } from './ai/tslSentenceComposer';
 import {
   FingerFeedback,
   FingerState,
@@ -156,6 +157,7 @@ const camCoachHintEl = $<HTMLSpanElement>('cam-coach-hint');
 const camCoachScoreEl = $<HTMLSpanElement>('cam-coach-score');
 const hudHandEl = $<HTMLSpanElement>('hud-hand');
 const hudHandsCountEl = $<HTMLSpanElement>('hud-hands-count');
+const hudFaceStateEl = $<HTMLSpanElement>('hud-face-state');
 const hudRecordingEl = $<HTMLSpanElement>('hud-recording');
 const modelStatusEl = $<HTMLSpanElement>('model-status');
 
@@ -254,7 +256,14 @@ const onnxRejectNoteEl = $<HTMLSpanElement>('onnx-reject-note');
 const onnxTop3ChipsEl = $<HTMLDivElement>('onnx-top3-chips');
 const onnxCalibMetaEl = $<HTMLSpanElement>('onnx-calib-meta');
 const onnxMotionMetaEl = $<HTMLSpanElement>('onnx-motion-meta');
+const faceNmmPillEl = $<HTMLSpanElement>('face-nmm-pill');
+const faceNmmStatusEl = $<HTMLSpanElement>('face-nmm-status');
+const faceMetricBrowEl = $<HTMLSpanElement>('face-metric-brow');
+const faceMetricMouthEl = $<HTMLSpanElement>('face-metric-mouth');
+const faceMetricHeadEl = $<HTMLSpanElement>('face-metric-head');
 const segmentedTokensRowEl = $<HTMLDivElement>('segmented-tokens-row');
+const segmentedNaturalPreviewEl = $<HTMLDivElement>('segmented-natural-preview');
+const segmentedNaturalTextEl = $<HTMLSpanElement>('segmented-natural-text');
 const btnPopQueue = $<HTMLButtonElement>('btn-pop-queue');
 const btnClearQueue = $<HTMLButtonElement>('btn-clear-queue');
 const btnComposeQueue = $<HTMLButtonElement>('btn-compose-queue');
@@ -759,7 +768,9 @@ function renderSegmentedQueue(): void {
 
   if (!hasTokens) {
     segmentedTokensRowEl.innerHTML =
-      '<span class="muted-meta">ทำท่าจากชุดคำ TSL-51 ต่อเนื่อง (เช่น สวัสดี → ฉัน → สบายดี) ระบบจะต่อคำให้อัตโนมัติ</span>';
+      '<span class="muted-meta">ทำท่าจากชุดคำ TSL-100 ต่อเนื่อง (เช่น ฉัน → ข้าว → กิน) ระบบจะต่อคำและเรียบเรียงเป็นประโยคธรรมชาติให้อัตโนมัติ</span>';
+    segmentedNaturalPreviewEl.classList.add('hidden');
+    segmentedNaturalTextEl.textContent = '';
     return;
   }
 
@@ -769,6 +780,15 @@ function renderSegmentedQueue(): void {
       return `${arrow}<span class="seg-token-chip">${escapeHtml(t.thai)} <span class="seg-token-conf">${Math.round(t.confidence * 100)}%</span></span>`;
     })
     .join('');
+
+  const composed = composeNaturalThaiOffline(tokens.map((t) => t.thai));
+  if (composed.thai) {
+    segmentedNaturalTextEl.textContent = composed.thai;
+    segmentedNaturalPreviewEl.classList.remove('hidden');
+  } else {
+    segmentedNaturalPreviewEl.classList.add('hidden');
+    segmentedNaturalTextEl.textContent = '';
+  }
 }
 
 function renderTranscriptFeed(): void {
@@ -970,17 +990,20 @@ async function composeSentenceFromQueue(): Promise<void> {
     );
   } catch (err) {
     if (reqSeq !== geminiRequestSeq) return;
-    // Graceful offline fallback: speak/display raw recognized signs clearly labeled
+    // Graceful offline fallback: reorder TSL glosses into natural Thai offline (e.g. "ฉัน ข้าว กิน" -> "ฉันกินข้าว")
+    const offline = composeNaturalThaiOffline(glosses);
     const msg = err instanceof Error ? err.message : 'เชื่อมต่อ Gemini ไม่สำเร็จ';
-    showToast(`${msg} — แสดงคำที่จับได้แบบออฟไลน์แทน`);
+    showToast(`${msg} — เรียบเรียงประโยคไทยแบบออฟไลน์แทน`);
     displayInterpretedOutput(
       {
         isSigning: true,
-        thai: glosses.join(' '),
+        thai: offline.thai || glosses.join(' '),
         english: tokens.map((t) => t.english).join(' '),
-        signsDetected: glosses,
+        signsDetected: offline.cleanedGlosses.length > 0 ? offline.cleanedGlosses : glosses,
         confidence: 'medium',
-        coachingTipTh: 'แสดงลำดับคำ TSL-51 แบบออฟไลน์โดยตรง (ไม่ได้เรียบเรียงผ่าน Gemini)',
+        coachingTipTh: offline.wasReordered
+          ? `เรียบเรียงไวยากรณ์ภาษามือเป็นภาษาไทยธรรมชาติแบบออฟไลน์ (${offline.cleanedGlosses.join(' → ')} ⇒ ${offline.thai})`
+          : 'แสดงประโยคจากโมเดล TSL-100 แบบออฟไลน์ (ไม่ได้เชื่อม Gemini)',
       },
       'onnx-offline',
     );
@@ -1217,15 +1240,21 @@ async function startVideoFileTest(file: File): Promise<void> {
 
     videoEl.onended = () => {
       if (!videoTestMode || !cameraActive) return;
-      // Trigger one final prediction at the end of short clips so nothing is missed
-      if (tsl51Onnx.isReady()) {
-        void tsl51Onnx.predictLatest(performance.now()).then((pred) => {
+      // Trigger one final prediction at the end of short clips, then auto-compose natural Thai sentence
+      const finalizeVideo = async (): Promise<void> => {
+        if (tsl51Onnx.isReady()) {
+          const pred = await tsl51Onnx.predictLatest(performance.now());
           if (pred && mode === 'translate') {
             latestOnnxPred = pred;
             updateOnnxDecisionUI(pred);
           }
-        });
-      }
+        }
+        const queued = tsl51Onnx.getSegmentedTokens();
+        if (queued.length > 0 && mode === 'translate' && !interpreterBusy) {
+          await composeSentenceFromQueue();
+        }
+      };
+      void finalizeVideo();
       modelStatusEl.textContent = `เล่นจบแล้ว (${uploadedVideoName}) — กด "เล่นซ้ำ" หรือเลือกคลิปใหม่ได้เลย`;
     };
 
@@ -1253,6 +1282,40 @@ async function startVideoFileTest(file: File): Promise<void> {
 function updateTrackingHud(frame: TrackingFrame): void {
   const hasPose = Boolean(frame.pose);
   const hands = frame.hands;
+  const exp = frame.facialExpression;
+
+  if (exp) {
+    hudFaceStateEl.textContent = `ใบหน้า: ${exp.primaryTh}`;
+    faceNmmPillEl.textContent = `สีหน้า: ${exp.primaryTh}`;
+    faceNmmPillEl.classList.toggle('face-active', exp.grammarCue !== 'neutral');
+    faceNmmStatusEl.textContent = exp.primaryTh;
+    const browPct = Math.round(Math.max(exp.browRaise, exp.browFurrow) * 100);
+    const browDir =
+      exp.browRaise >= exp.browFurrow && exp.browRaise >= 0.3
+        ? 'ยก'
+        : exp.browFurrow >= 0.3
+          ? 'ขมวด'
+          : 'ปกติ';
+    faceMetricBrowEl.textContent = `คิ้ว: ${browDir} ${browPct}%`;
+    faceMetricMouthEl.textContent = `ปาก: อ้า ${Math.round(exp.mouthOpen * 100)}% · ยิ้ม ${Math.round(exp.smile * 100)}%`;
+    const headTh =
+      exp.headGesture === 'nod'
+        ? 'พยักหน้า'
+        : exp.headGesture === 'shake'
+          ? 'ส่ายหน้า'
+          : exp.headGesture === 'tilt'
+            ? 'เอียงคอ'
+            : 'ตรง';
+    faceMetricHeadEl.textContent = `ศีรษะ: ${headTh}`;
+  } else {
+    hudFaceStateEl.textContent = 'ใบหน้า: ไม่พบในกรอบ';
+    faceNmmPillEl.textContent = 'สีหน้า: ไม่พบใบหน้า';
+    faceNmmPillEl.classList.remove('face-active');
+    faceNmmStatusEl.textContent = 'ไม่พบใบหน้าในกรอบ';
+    faceMetricBrowEl.textContent = 'คิ้ว: —';
+    faceMetricMouthEl.textContent = 'ปาก: —';
+    faceMetricHeadEl.textContent = 'ศีรษะ: —';
+  }
 
   if (hands.length === 0) {
     hudHandEl.textContent = hasPose ? 'จับลำตัวอยู่ · รอมือ' : 'ไม่พบมือในกรอบ';
@@ -1260,13 +1323,13 @@ function updateTrackingHud(frame: TrackingFrame): void {
     return;
   }
   if (hands.length === 2) {
-    hudHandEl.textContent = hasPose ? 'ลำตัว + 2 มือ (10 นิ้ว)' : 'จับครบ 2 มือ (10 นิ้ว)';
+    hudHandEl.textContent = hasPose ? 'ใบหน้า + ลำตัว + 2 มือ' : 'จับครบ 2 มือ (10 นิ้ว)';
     hudHandsCountEl.textContent = 'จับครบ ซ้าย (L) + ขวา (R)';
     return;
   }
   const h = hands[0];
   const sideTh = h.handedness === 'Left' ? 'มือซ้าย (L)' : 'มือขวา (R)';
-  hudHandEl.textContent = hasPose ? `ลำตัว + ${sideTh}` : sideTh;
+  hudHandEl.textContent = hasPose ? `ใบหน้า + ${sideTh}` : sideTh;
   hudHandsCountEl.textContent = `จับ ${sideTh} อยู่`;
 }
 
@@ -1971,16 +2034,20 @@ btnComposeQueue.addEventListener('click', () => void composeSentenceFromQueue())
 btnSpeakQueue.addEventListener('click', () => {
   const tokens = tsl51Onnx.getSegmentedTokens();
   if (tokens.length === 0) return;
-  const thai = tokens.map((t) => t.thai).join(' ');
+  const glosses = tokens.map((t) => t.thai);
+  const offline = composeNaturalThaiOffline(glosses);
+  const thai = offline.thai || glosses.join(' ');
   const english = tokens.map((t) => t.english).join(' ');
   displayInterpretedOutput(
     {
       isSigning: true,
       thai,
       english,
-      signsDetected: tokens.map((t) => t.thai),
-      confidence: 'medium',
-      coachingTipTh: 'อ่านออกเสียงลำดับคำจากโมเดล TSL-51 แบบออฟไลน์ 100%',
+      signsDetected: offline.cleanedGlosses.length > 0 ? offline.cleanedGlosses : glosses,
+      confidence: 'high',
+      coachingTipTh: offline.wasReordered
+        ? `เรียบเรียงประโยคไทยธรรมชาติแบบออฟไลน์ 100% (${offline.cleanedGlosses.join(' → ')} ⇒ ${thai})`
+        : 'อ่านออกเสียงประโยคจากโมเดล TSL-100 แบบออฟไลน์ 100%',
     },
     'onnx-offline',
   );

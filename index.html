@@ -63,7 +63,7 @@
           <div class="card stage-card">
             <div class="stage-header">
               <div class="stage-title-group">
-                <h1 class="section-title">กล้องจับร่างกาย + 2 มือ</h1>
+                <h1 class="section-title">กล้องจับใบหน้า + ร่างกาย + 2 มือ</h1>
                 <span id="hud-hand" class="status-chip">กล้องปิดอยู่</span>
               </div>
               <div class="stage-actions">
@@ -121,7 +121,8 @@
               </div>
 
               <div id="live-hud" class="live-hud hidden">
-                <span class="hud-tag" id="hud-hands-count">พร้อมจับร่างกาย + มือ</span>
+                <span class="hud-tag" id="hud-hands-count">พร้อมจับใบหน้า + มือ</span>
+                <span class="hud-tag hud-face" id="hud-face-state">ใบหน้า: รอตรวจจับ</span>
                 <span class="hud-tag hud-rec hidden" id="hud-recording">กำลังอ่านท่า…</span>
               </div>
 
@@ -134,9 +135,10 @@
 
             <div class="stage-footer">
               <span id="model-status" class="muted-meta">
-                MediaPipe Pose + 2 Hands ออฟไลน์ · TSL-100 ONNX (100 คำ/ประโยค) + Gemini Vision
+                MediaPipe Face NMM + Pose + 2 Hands ออฟไลน์ · TSL-100 ONNX + Gemini Vision
               </span>
               <div class="hand-legend">
+                <span class="legend-item"><span class="legend-dot dot-face"></span>ใบหน้า (NMM)</span>
                 <span class="legend-item"><span class="legend-dot dot-left"></span>มือซ้าย (L)</span>
                 <span class="legend-item"><span class="legend-dot dot-right"></span>มือขวา (R)</span>
               </div>
@@ -290,67 +292,65 @@
             </div>
           </div>
 
-          <!-- TAB 2: UPGRADED AI TRANSLATOR (SEPARATING RAW RECOGNIZED SIGNS vs AI SENTENCE INTERPRETATION) -->
+          <!-- TAB 2: REDESIGNED BROADCAST-GRADE AI TRANSLATOR (SPACIOUS LONG-SENTENCE STAGE + FACE NMM + CONTINUOUS QUEUE) -->
           <div id="panel-translate" class="panel hidden" role="tabpanel" aria-labelledby="tab-translate">
             <div class="card interpreter-card">
               <div class="interpreter-header">
                 <div>
-                  <h2 class="section-title">ล่ามภาษามือไทย AI (Sign → Text &amp; Voice)</h2>
+                  <h2 class="section-title">ล่ามภาษามือไทย AI (Sign + Face → Text &amp; Voice)</h2>
                   <span class="muted-meta">
-                    แยกชัดเจนระหว่าง "คำที่โมเดล TSL-51 จับได้จริง (ออฟไลน์)" กับ "ประโยคไทยที่ AI เรียบเรียง"
+                    รองรับประโยคยาวต่อเนื่อง จับมือ 2 ข้าง + สีหน้า (คิ้ว/ปาก/ศีรษะ) และเรียบเรียงเป็นภาษาไทยธรรมชาติ
                   </span>
                 </div>
-                <span id="voice-name-badge" class="status-chip">เสียงไทย AI</span>
+                <div class="inline-actions">
+                  <span id="face-nmm-pill" class="status-chip face-chip">สีหน้า: รอเปิดกล้อง</span>
+                  <span id="voice-name-badge" class="status-chip">เสียงไทย AI</span>
+                </div>
               </div>
 
-              <!-- SECTION A: RAW RECOGNIZED SIGNS (OFFLINE TSL-51 ONNX + TEMPORAL VOTING + CONTINUOUS SEGMENTATION) -->
-              <div class="onnx-live-strip" id="onnx-live-strip" aria-live="polite">
-                <div class="onnx-strip-top">
+              <!-- HERO 1: SPACIOUS BROADCAST SENTENCE TELEPROMPTER (TOP PRIORITY FOR LONG SENTENCES) -->
+              <div class="teleprompter-box" id="teleprompter-box" aria-live="polite">
+                <div class="teleprompter-top">
                   <div class="inline-actions">
-                    <span class="onnx-tag">1. คำที่โมเดลจับได้ (TSL-51 ออฟไลน์)</span>
-                    <span id="onnx-decision-pill" class="decision-pill state-idle">พักมือ (Idle)</span>
+                    <span id="interp-state-pill" class="interp-pill">พร้อมเป็นล่าม</span>
+                    <span id="interp-source-badge" class="source-badge hidden"></span>
                   </div>
-                  <span id="onnx-model-status" class="muted-meta">กำลังโหลดโมเดล…</span>
-                </div>
-
-                <div class="onnx-strip-body">
-                  <div class="onnx-pred-main">
-                    <span id="onnx-top-pred" class="onnx-top-pred muted">รอท่าภาษามือ…</span>
-                    <span id="onnx-reject-note" class="muted-meta"></span>
-                  </div>
-                  <div id="onnx-top3-chips" class="onnx-top3-chips"></div>
-                </div>
-
-                <!-- Calibrated Confidence & Motion Energy Telemetry -->
-                <div class="onnx-telemetry-row">
-                  <span id="onnx-calib-meta" class="mono-meta">T=1.35 · Margin: — · Entropy: —</span>
-                  <span id="onnx-motion-meta" class="mono-meta">Motion: 0.000</span>
-                </div>
-
-                <!-- Continuous Sign Segmentation Queue -->
-                <div class="segmented-queue-box" id="segmented-queue-box">
-                  <div class="segmented-queue-head">
-                    <span class="queue-label">คิวคำที่จับได้ต่อเนื่อง (Segmented Signs)</span>
-                    <div class="inline-actions">
-                      <button id="btn-pop-queue" type="button" class="mini-btn" disabled>ลบคำล่าสุด</button>
-                      <button id="btn-clear-queue" type="button" class="mini-btn" disabled>ล้างคิว</button>
+                  <div class="inline-actions">
+                    <div id="speaking-wave" class="speaking-wave hidden" aria-hidden="true">
+                      <span></span><span></span><span></span><span></span>
                     </div>
-                  </div>
-                  <div id="segmented-tokens-row" class="segmented-tokens-row">
-                    <span class="muted-meta">ทำท่าจากชุดคำ TSL-51 ต่อเนื่อง (เช่น สวัสดี → ฉัน → สบายดี) ระบบจะต่อคำให้อัตโนมัติ</span>
-                  </div>
-                  <div class="segmented-queue-actions">
-                    <button id="btn-compose-queue" type="button" class="btn btn-blue btn-sm" disabled>
-                      เรียบเรียงเป็นประโยคไทย (AI)
+                    <button id="btn-replay-latest" type="button" class="btn btn-outline btn-sm hidden">
+                      พูดซ้ำ
                     </button>
-                    <button id="btn-speak-queue" type="button" class="btn btn-outline btn-sm" disabled>
-                      พูดตามคำที่จับได้ (ออฟไลน์)
+                    <button id="btn-stop-voice" type="button" class="btn btn-outline btn-sm">
+                      หยุดเสียง
                     </button>
+                  </div>
+                </div>
+
+                <div class="output-block">
+                  <span class="output-kicker">ประโยคภาษาไทยที่แปลได้ (รองรับประโยคยาวต่อเนื่อง)</span>
+                  <div id="live-spoken-thai" class="live-spoken-thai placeholder">
+                    เปิดกล้องหรือกด "เทสด้วยวิดีโอ" เพื่อเริ่มแปลภาษามือเป็นประโยคภาษาไทยแบบธรรมชาติ
+                  </div>
+                </div>
+
+                <div id="live-gloss-wrap" class="live-gloss-wrap hidden">
+                  <span class="output-kicker">คำภาษามือที่ตรวจพบ (Observed Glosses)</span>
+                  <div id="live-gloss-row" class="live-gloss-row"></div>
+                </div>
+                <div id="live-spoken-en" class="live-spoken-en hidden"></div>
+                <div id="live-coach-note" class="live-coach-note hidden"></div>
+
+                <div class="vad-meter-wrap">
+                  <span id="vad-status-label" class="muted-meta">สถานะมือและใบหน้า: รอเริ่มแปล</span>
+                  <div class="meter-track compact-track">
+                    <div id="vad-progress-bar" class="meter-fill"></div>
                   </div>
                 </div>
               </div>
 
-              <!-- SECTION B: AI SENTENCE INTERPRETATION CONTROLS -->
+              <!-- PRIMARY INTERPRETER CONTROLS & SETTINGS -->
               <div class="interpreter-controls">
                 <button
                   id="btn-auto-interpreter"
@@ -366,11 +366,10 @@
                   class="btn btn-blue btn-interp-secondary"
                   aria-pressed="false"
                 >
-                  เริ่มอัดประโยคยาวเอง (สูงสุด 10 วิ)
+                  อัดประโยคยาวเอง (สูงสุด 10 วิ)
                 </button>
               </div>
 
-              <!-- Voice & Offline Model Settings Strip -->
               <div class="voice-options-bar">
                 <label class="inline-toggle">
                   <input id="toggle-autospeak" type="checkbox" checked />
@@ -378,62 +377,83 @@
                 </label>
                 <label class="inline-toggle">
                   <input id="toggle-onnx-speak" type="checkbox" />
-                  <span>พูดคำ TSL-51 ออฟไลน์</span>
+                  <span>พูดคำ TSL ออฟไลน์ทีละคำ</span>
                 </label>
                 <label class="inline-toggle">
                   <input id="toggle-slow-voice" type="checkbox" />
                   <span>พูดช้าชัด</span>
                 </label>
-                <button id="btn-stop-voice" type="button" class="btn btn-outline btn-sm">
-                  หยุดเสียง
-                </button>
               </div>
 
-              <!-- Broadcast Teleprompter Output Stage (Generated Interpretation clearly distinguished) -->
-              <div class="teleprompter-box" id="teleprompter-box" aria-live="polite">
-                <div class="teleprompter-top">
+              <!-- HERO 2: LIVE FACE NMM + OFFLINE TSL-100 + LONG CONTINUOUS SENTENCE QUEUE -->
+              <div class="onnx-live-strip" id="onnx-live-strip" aria-live="polite">
+                <div class="onnx-strip-top">
                   <div class="inline-actions">
-                    <span id="interp-state-pill" class="interp-pill">พร้อมเป็นล่าม</span>
-                    <span id="interp-source-badge" class="source-badge hidden"></span>
+                    <span class="onnx-tag">ตรวจจับสด (มือ + สีหน้า)</span>
+                    <span id="onnx-decision-pill" class="decision-pill state-idle">พักมือ (Idle)</span>
                   </div>
-                  <div class="inline-actions">
-                    <div id="speaking-wave" class="speaking-wave hidden" aria-hidden="true">
-                      <span></span><span></span><span></span><span></span>
+                  <span id="onnx-model-status" class="muted-meta">กำลังโหลดโมเดล…</span>
+                </div>
+
+                <!-- Live Facial Expression NMM Bar -->
+                <div class="face-nmm-strip" id="face-nmm-strip">
+                  <div class="face-nmm-main">
+                    <span class="face-nmm-label">สีหน้า &amp; ไวยากรณ์ (Face NMM):</span>
+                    <strong id="face-nmm-status" class="face-nmm-status">รอตรวจจับใบหน้า…</strong>
+                  </div>
+                  <div id="face-nmm-metrics" class="face-nmm-metrics">
+                    <span class="mono-meta" id="face-metric-brow">คิ้ว: —</span>
+                    <span class="mono-meta" id="face-metric-mouth">ปาก: —</span>
+                    <span class="mono-meta" id="face-metric-head">ศีรษะ: —</span>
+                  </div>
+                </div>
+
+                <div class="onnx-strip-body">
+                  <div class="onnx-pred-main">
+                    <span id="onnx-top-pred" class="onnx-top-pred muted">รอท่าภาษามือ…</span>
+                    <span id="onnx-reject-note" class="muted-meta"></span>
+                  </div>
+                  <div id="onnx-top3-chips" class="onnx-top3-chips"></div>
+                </div>
+
+                <div class="onnx-telemetry-row">
+                  <span id="onnx-calib-meta" class="mono-meta">T=1.05 · Margin: — · Entropy: —</span>
+                  <span id="onnx-motion-meta" class="mono-meta">Motion: 0.000</span>
+                </div>
+
+                <!-- Continuous Sign Segmentation Queue (supports up to 64 tokens for long sentences) -->
+                <div class="segmented-queue-box" id="segmented-queue-box">
+                  <div class="segmented-queue-head">
+                    <span class="queue-label">คิวคำต่อเนื่อง (สูงสุด 64 คำ)</span>
+                    <div class="inline-actions">
+                      <button id="btn-pop-queue" type="button" class="mini-btn" disabled>ลบคำล่าสุด</button>
+                      <button id="btn-clear-queue" type="button" class="mini-btn" disabled>ล้างคิว</button>
                     </div>
-                    <button id="btn-replay-latest" type="button" class="btn btn-outline btn-sm hidden">
-                      พูดซ้ำ
+                  </div>
+                  <div id="segmented-tokens-row" class="segmented-tokens-row">
+                    <span class="muted-meta">ทำท่าต่อเนื่อง (เช่น ฉัน → ข้าว → กิน) ระบบจะต่อคำและเรียบเรียงเป็นประโยคธรรมชาติให้อัตโนมัติ</span>
+                  </div>
+                  <div id="segmented-natural-preview" class="segmented-natural-preview hidden">
+                    <span class="natural-preview-tag">ประโยคแปลธรรมชาติสด</span>
+                    <div id="segmented-natural-text" class="natural-preview-text"></div>
+                  </div>
+                  <div class="segmented-queue-actions">
+                    <button id="btn-compose-queue" type="button" class="btn btn-blue btn-sm" disabled>
+                      เรียบเรียงเป็นประโยคไทย (AI)
+                    </button>
+                    <button id="btn-speak-queue" type="button" class="btn btn-outline btn-sm" disabled>
+                      แปลเป็นประโยค &amp; พูด (ออฟไลน์)
                     </button>
                   </div>
                 </div>
-
-                <div class="output-block">
-                  <span class="output-kicker">2. ประโยคภาษาไทยที่เรียบเรียง (Generated Interpretation)</span>
-                  <div id="live-spoken-thai" class="live-spoken-thai placeholder">
-                    กด "เปิดล่ามสดอัตโนมัติ" แล้วยกมือทำท่า หรือใช้คิวคำ TSL-51 ออฟไลน์ด้านบนแล้วกด "เรียบเรียงเป็นประโยคไทย"
-                  </div>
-                </div>
-
-                <div id="live-gloss-wrap" class="live-gloss-wrap hidden">
-                  <span class="output-kicker">คำภาษามือที่ตรวจพบ (Observed Glosses)</span>
-                  <div id="live-gloss-row" class="live-gloss-row"></div>
-                </div>
-                <div id="live-spoken-en" class="live-spoken-en hidden"></div>
-                <div id="live-coach-note" class="live-coach-note hidden"></div>
-
-                <div class="vad-meter-wrap">
-                  <span id="vad-status-label" class="muted-meta">สถานะมือ: รอเริ่มแปล</span>
-                  <div class="meter-track compact-track">
-                    <div id="vad-progress-bar" class="meter-fill"></div>
-                  </div>
-                </div>
               </div>
 
-              <!-- Spoken History Timeline -->
+              <!-- HERO 3: SPACIOUS LONG-FORM TRANSCRIPT TIMELINE -->
               <div class="history-section">
                 <div class="card-header">
-                  <span class="section-title">ประวัติคำแปลเสียงพูด</span>
+                  <span class="section-title">ประวัติคำแปลประโยคยาว</span>
                   <div class="inline-actions">
-                    <button id="btn-copy" type="button" class="btn btn-outline btn-sm">คัดลอก</button>
+                    <button id="btn-copy" type="button" class="btn btn-outline btn-sm">คัดลอกทั้งหมด</button>
                     <button id="btn-clear-text" type="button" class="btn btn-outline btn-sm">ล้างประวัติ</button>
                   </div>
                 </div>
@@ -442,7 +462,7 @@
                   <div class="chat-empty">
                     <p class="chat-empty-title">ยังไม่มีประวัติการแปล</p>
                     <p class="chat-empty-sub">
-                      ทุกคำและประโยคที่แปลจะแสดงป้ายแหล่งที่มาชัดเจน (TSL-51 ออฟไลน์ หรือ AI เรียบเรียง) และกดฟังซ้ำได้ตลอดเวลา
+                      ทุกประโยคยาวที่แปลจะถูกเก็บเรียงต่อเนื่องที่นี่ พร้อมป้ายแหล่งที่มาและปุ่มฟังเสียงซ้ำได้ตลอดเวลา
                     </p>
                   </div>
                 </div>

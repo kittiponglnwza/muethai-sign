@@ -77,14 +77,15 @@ function buildPrompt(
 
   if (mode === 'compose') {
     return [
-      'You are an expert Thai Sign Language (TSL) linguist converting an ordered sequence of recognized isolated TSL glosses into natural, polite spoken Thai.',
+      'You are an expert Thai Sign Language (TSL) linguist converting an ordered sequence of recognized isolated TSL glosses into natural, fluent spoken Thai.',
+      'Important TSL grammar rule: Thai Sign Language frequently uses SOV / OSV / Topic-Comment word order, so reorder glosses into natural spoken Thai SVO (e.g., ["ฉัน", "ข้าว", "กิน"] -> "ฉันกินข้าว", ["ขนมปัง", "ฉัน", "กิน"] -> "ฉันกินขนมปัง", ["กรุงเทพฯ", "ฉัน", "เที่ยว", "ชอบ"] -> "ฉันชอบเที่ยวกรุงเทพฯ", ["วันนี้", "คุณ", "ข้าว", "กิน", "ไป", "ที่ไหน"] -> "วันนี้คุณไปกินข้าวที่ไหน").',
       signsBlock,
       ctxBlock,
       'Strict anti-hallucination rules:',
-      '1. Only express meaning strictly supported by the recognized sign tokens above. Never invent names, places, or extra facts.',
+      '1. Only express meaning strictly supported by the recognized sign tokens above. Never invent names, places, or extra facts. Deduplicate repeated consecutive glosses.',
       '2. Preserve all recognized glosses in "signsDetected" so the UI can distinguish raw recognized signs from the generated sentence.',
       'Return ONLY valid JSON with no markdown fences:',
-      '{"isSigning": true, "thai": "natural fluent polite Thai sentence", "english": "natural English translation", "signsDetected": ["ordered Thai glosses"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note explaining how the recognized TSL signs were composed"}',
+      '{"isSigning": true, "thai": "natural fluent spoken Thai sentence", "english": "natural English translation", "signsDetected": ["ordered Thai glosses"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note explaining how the recognized TSL signs were reordered into natural Thai"}',
     ].join('\n');
   }
 

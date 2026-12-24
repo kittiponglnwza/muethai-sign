@@ -17,8 +17,9 @@ import { Point3D } from '../../engine';
 const SAMPLE_LABELS: Tsl51LabelInfo[] = [
   { id: 0, sign_id: 'null_act', thai: 'ไม่มีท่า (พักมือ)', english: 'Null / Rest', is_null: true },
   { id: 1, sign_id: 'สวัสดี_อายุเท่ากันหรือน้อยกว่า', thai: 'สวัสดี', english: 'Hello', is_null: false },
-  { id: 2, sign_id: 'ฉัน_var_1', thai: 'ฉัน (สุภาพ)', english: 'I / Me', is_null: false },
+  { id: 2, sign_id: 'ฉัน_var_1', thai: 'ฉัน', english: 'I / Me', is_null: false },
   { id: 3, sign_id: 'สบายดี_var_1', thai: 'สบายดี', english: 'Fine / Well', is_null: false },
+  { id: 4, sign_id: 'ฉัน_var_2', thai: 'ฉัน', english: 'I / Me', is_null: false },
 ];
 
 function makePose(lx = 0.4, rx = 0.6, y = 0.4): Point3D[] {
@@ -138,9 +139,10 @@ describe('TemporalVoteSmoother & ContinuousSignSegmenter', () => {
     const smoother = new TemporalVoteSmoother({ minConsistentVotes: 2 });
     const segmenter = new ContinuousSignSegmenter({ repeatCooldownMs: 2200, boundaryFrames: 2 });
 
-    const helloLogits = new Float32Array([-2, 2.1, 0.5, 0.0]);
-    const meLogits = new Float32Array([-2, 0.0, 2.3, 0.4]);
-    const nullLogits = new Float32Array([4.0, -1.0, -1.0, -1.0]);
+    const helloLogits = new Float32Array([-2, 2.1, 0.5, 0.0, -2]);
+    const meLogits = new Float32Array([-2, 0.0, 2.3, 0.4, -2]);
+    const meCasualLogits = new Float32Array([-2, 0.0, 0.2, 0.0, 2.5]);
+    const nullLogits = new Float32Array([4.0, -1.0, -1.0, -1.0, -2]);
 
     // First moderate-confidence window -> uncertain (1/2 votes)
     const d1 = smoother.update(helloLogits, SAMPLE_LABELS, activeMotion);
@@ -163,7 +165,14 @@ describe('TemporalVoteSmoother & ContinuousSignSegmenter', () => {
     const d5 = smoother.update(meLogits, SAMPLE_LABELS, activeMotion);
     const d6 = smoother.update(meLogits, SAMPLE_LABELS, activeMotion);
     const tok2 = segmenter.push(d5, 2000) ?? segmenter.push(d6, 2320);
-    expect(tok2?.thai).toBe('ฉัน (สุภาพ)');
+    expect(tok2?.thai).toBe('ฉัน');
+
+    // Flipping from ฉัน_var_1 to ฉัน_var_2 without a rest boundary must NOT duplicate 'ฉัน'
+    smoother.update(meCasualLogits, SAMPLE_LABELS, activeMotion);
+    smoother.update(meCasualLogits, SAMPLE_LABELS, activeMotion);
+    const dCasual = smoother.update(meCasualLogits, SAMPLE_LABELS, activeMotion);
+    expect(dCasual.top1.sign_id).toBe('ฉัน_var_2');
+    expect(segmenter.push(dCasual, 2500)).toBeNull();
 
     // Rest boundary (2 null/idle windows) allows intentional repeat of 'ฉัน'
     const n1 = smoother.update(nullLogits, SAMPLE_LABELS, idleMotion);
@@ -175,16 +184,16 @@ describe('TemporalVoteSmoother & ContinuousSignSegmenter', () => {
     smoother.update(meLogits, SAMPLE_LABELS, activeMotion);
     const dRepeat = smoother.update(meLogits, SAMPLE_LABELS, activeMotion);
     const tok3 = segmenter.push(dRepeat, 3500);
-    expect(tok3?.thai).toBe('ฉัน (สุภาพ)');
+    expect(tok3?.thai).toBe('ฉัน');
 
     expect(segmenter.getTokens().map((t) => t.thai)).toEqual([
       'สวัสดี',
-      'ฉัน (สุภาพ)',
-      'ฉัน (สุภาพ)',
+      'ฉัน',
+      'ฉัน',
     ]);
 
     segmenter.removeLast();
-    expect(segmenter.toGlossString()).toBe('สวัสดี ฉัน (สุภาพ)');
+    expect(segmenter.toGlossString()).toBe('สวัสดี ฉัน');
   });
 });
 
