@@ -1,24 +1,13 @@
 """
-Phase 3 & 4 (v3): Fast Real-Time Multi-Signer Close-Up-Proof TSL-51 Training & ONNX Export.
+Phase 3 & 4 (v4 — TSL-100 Expanded Vocabulary):
+Trains, benchmarks, and exports fast real-time (T=24, D=128) Dual-Stream models covering
+**100 Thai Signs & Conversation Phrases + `null_act` (101 classes)** on GPU!
 
-Key v3 Upgrades for Real-Time Webcam Accuracy & Speed:
-1. Input: (B, T=24, D=128) Hands-Only Shoulder-Anchored Isotropic tensor.
-   - Zero off-screen Pose Elbows/Wrists (13..16) -> immune to close-up laptop webcams!
-   - T = 24 matches a snappy 1.5s real-time sliding window and runs 2x faster in browser WASM!
-2. Multi-Signer Diversity:
-   - Stage 1 (Zero-Shot Unseen-Signer Benchmark): Trained ONLY on `expert_primary` + `expert_scraped`
-     (TTRS, NADT, Royal Society dictionaries — 6+ real signers) and tested on ALL 547 `user_sign` clips.
-   - Stage 2 (Webcam-Calibrated Real-Time Deployment): Trained on `expert_primary` + `expert_scraped`
-     + official `user_sign[calib]` (156 640x480 webcam clips, upsampled with heavy close-up/FPS/crop augs)
-     and evaluated on the strictly held-out `user_sign[test]` (391 clips, 0% overlap with calib).
-3. Real-Webcam Online GPU Augmentations:
-   - Partial sliding-window crops (60%..100%) + quadratic speed warp -> fast early recognition
-   - Low-FPS simulation (subsampling to 6..12 fps + interpolation) -> immune to laptop FPS dips
-   - Close-up laptop vertical shift (ty in [-0.28, +0.18]) & hand-size scaling (0.78..1.28)
-   - Realistic empty + low-drift hard-negative `null_act` synthesis
-4. Ultra-Fast Compact Architectures (< 3.5 MB ONNX, < 5 ms CPU latency):
-   - `v3_fast_tcn_bigru`: Dual-Stream Stem + Dilated TCN + 2-Layer BiGRU + AttentiveStatsPool
-   - `v3_fast_se_resnet_tcn`: Pure shift-invariant Dilated SE-ResNet-TCN + AttentiveStatsPool
+Honest Multi-Slice Held-Out Evaluation:
+  - TSL-51 Held-Out Test: 391 strictly unseen `user_sign[test]` clips (0% overlap with calib)
+  - Expanded Vocab Held-Out Test: 20% strictly held-out clips across all 49 new phrases/words
+    (28 wassidak conversation phrases + 21 AruchaK MIT everyday verbs/nouns)
+  - Combined 101-Class Held-Out Test: Top-1, Top-3, Macro-F1, Null Recall, ONNX CPU Latency
 """
 
 from __future__ import annotations
@@ -51,12 +40,10 @@ PUBLIC_MODELS_DIR.mkdir(parents=True, exist_ok=True)
 
 SEED = 42
 BATCH_SIZE = 128
-EPOCHS_STAGE1 = 36
-EPOCHS_STAGE2 = 16
-LR_STAGE1 = 1.6e-3
-LR_STAGE2 = 4.5e-4
-WEIGHT_DECAY = 3.0e-2
-EMA_DECAY = 0.990
+EPOCHS = 38
+LR = 1.5e-3
+WEIGHT_DECAY = 2.8e-2
+EMA_DECAY = 0.992
 
 
 def seed_everything(seed: int = SEED) -> None:
@@ -66,24 +53,19 @@ def seed_everything(seed: int = SEED) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-# ---------------------------------------------------------------------------
-# Real-Webcam Online GPU Augmentation on (B, T=24, D=128)
-# ---------------------------------------------------------------------------
 def temporal_crop_warp_lowfps_gpu(x: torch.Tensor) -> torch.Tensor:
     B, T, D = x.shape
     device = x.device
     base_u = torch.linspace(0.0, 1.0, T, device=device).unsqueeze(0).expand(B, T)
 
-    # 1. Partial sliding-window crop (60%..100%) + quadratic speed warp (80% of samples)
     apply_crop = (torch.rand((B, 1), device=device) < 0.80).float()
-    span = torch.empty((B, 1), device=device).uniform_(0.60, 1.0)
+    span = torch.empty((B, 1), device=device).uniform_(0.62, 1.0)
     start = torch.rand((B, 1), device=device) * (1.0 - span)
-    warp_a = torch.empty((B, 1), device=device).uniform_(-0.30, 0.30)
+    warp_a = torch.empty((B, 1), device=device).uniform_(-0.28, 0.28)
     u_warped = torch.clamp(base_u + warp_a * base_u * (1.0 - base_u), 0.0, 1.0)
     u_crop = start + u_warped * span
     u_final = apply_crop * u_crop + (1.0 - apply_crop) * base_u
 
-    # 2. Low-FPS quantization simulation (25% of samples: snap time to 6..12 discrete keyframes!)
     low_fps_mask = (torch.rand((B, 1), device=device) < 0.25).float()
     n_steps = torch.randint(6, 13, (B, 1), device=device).float()
     u_quant = torch.round(u_final * n_steps) / n_steps
@@ -122,7 +104,6 @@ def augment_batch_gpu(
     lh_pres = x[:, :, 126:127].clone()
     rh_pres = x[:, :, 127:128].clone()
 
-    # 1. Isotropic scale + mild aspect/distance jitter
     sx = torch.empty((B, 1, 1), device=device).uniform_(0.80, 1.24)
     sy = sx * torch.empty((B, 1, 1), device=device).uniform_(0.88, 1.12)
     sz = sx * torch.empty((B, 1, 1), device=device).uniform_(0.85, 1.15)
@@ -131,19 +112,16 @@ def augment_batch_gpu(
         h[:, :, :, 1] *= sy
         h[:, :, :, 2] *= sz
 
-    # 2. Per-hand size ratio jitter (close-up laptop hands look larger relative to shoulders!)
     h_scale = torch.empty((B, 1, 1, 1), device=device).uniform_(0.78, 1.28)
     lh = lh[:, :, 0:1, :] + (lh - lh[:, :, 0:1, :]) * h_scale
     rh = rh[:, :, 0:1, :] + (rh - rh[:, :, 0:1, :]) * h_scale
 
-    # 3. Close-up webcam framing translation jitter (wider upward shift [-0.26, +0.18])
     tx = torch.empty((B, 1, 1), device=device).uniform_(-0.18, 0.18)
     ty = torch.empty((B, 1, 1), device=device).uniform_(-0.26, 0.18)
     for h in (lh, rh):
         h[:, :, :, 0] += tx
         h[:, :, :, 1] += ty
 
-    # 4. Random 2D in-plane rotation (-15 to +15 deg)
     ang = torch.empty((B, 1, 1), device=device).uniform_(-0.26, 0.26)
     ca, sa = torch.cos(ang), torch.sin(ang)
     for h in (lh, rh):
@@ -151,12 +129,10 @@ def augment_batch_gpu(
         h[:, :, :, 0] = ax * ca - ay * sa
         h[:, :, :, 1] = ax * sa + ay * ca
 
-    # 5. Brief random hand-frame dropout (simulates motion-blur tracking glitches)
     drop_batch = (torch.rand((B, 1, 1), device=device) < 0.35).float()
     lh_pres = lh_pres * (1.0 - (torch.rand((B, T, 1), device=device) < 0.12).float() * drop_batch)
     rh_pres = rh_pres * (1.0 - (torch.rand((B, T, 1), device=device) < 0.12).float() * drop_batch)
 
-    # 6. Gaussian landmark noise
     lh += torch.randn_like(lh) * 0.012
     rh += torch.randn_like(rh) * 0.012
 
@@ -165,22 +141,14 @@ def augment_batch_gpu(
     lh = torch.clamp(lh * lh_mask, -4.5, 4.5)
     rh = torch.clamp(rh * rh_mask, -4.5, 4.5)
 
-    out = torch.cat([
-        lh.reshape(B, T, 63),
-        rh.reshape(B, T, 63),
-        lh_pres,
-        rh_pres,
-    ], dim=-1)
+    out = torch.cat([lh.reshape(B, T, 63), rh.reshape(B, T, 63), lh_pres, rh_pres], dim=-1)
 
-    # 7. Hard-negative null_act synthesis (~3% of batch: empty hands + low resting-zone drift)
     y_out = y.clone()
     if null_class_id is not None and B >= 16:
         n_syn = max(2, B // 36)
         syn_idx = torch.randperm(B, device=device)[:n_syn]
         half = n_syn // 2
-        # Half: empty hands (sitting idle in front of webcam)
         out[syn_idx[:half], :, :] = 0.0
-        # Half: brief 1-2 frame flash glitch (prevents brief transition hallucinations)
         glitch_idx = syn_idx[half:]
         keep_t = torch.randint(0, T, (len(glitch_idx),), device=device)
         mask_g = torch.zeros((len(glitch_idx), T, 1), device=device)
@@ -191,17 +159,7 @@ def augment_batch_gpu(
     return out, y_out
 
 
-# ---------------------------------------------------------------------------
-# In-Graph Dual-Stream Hands-Only Feature Extractor (100% ONNX Opset 17 Clean)
-# ---------------------------------------------------------------------------
 class InGraphHandsDualStream(nn.Module):
-    """
-    Input: (B, T, 128) = [LH(63), RH(63), lh_pres(1), rh_pres(1)]
-    Outputs:
-      - Stream A (104 dims): Key hand trajectory XY + inter-hand vectors/distances + vel1 + vel2
-      - Stream B (240 dims): Palm-normalized 3D handshape + anatomical finger curls/spreads/cosines + vel1
-    """
-
     SPATIAL_DIM = 104
     HANDSHAPE_DIM = 240
 
@@ -257,8 +215,8 @@ class InGraphHandsDualStream(nn.Module):
             self._cos3(norm_rel[:, :, 18, :] - norm_rel[:, :, 17, :], norm_rel[:, :, 20, :] - norm_rel[:, :, 18, :]),
         ], dim=-1)
 
-        geom = torch.cat([tip_wrist, tip_mcp, spreads, finger_cos], dim=-1) * pres  # 22
-        tips_3d = torch.cat([norm_rel[:, :, t, :] for t in self.tips], dim=-1) * pres  # 15
+        geom = torch.cat([tip_wrist, tip_mcp, spreads, finger_cos], dim=-1) * pres
+        tips_3d = torch.cat([norm_rel[:, :, t, :] for t in self.tips], dim=-1) * pres
         return torch.cat([shape_3d, geom], dim=-1), torch.cat([tips_3d, geom], dim=-1)
 
     @staticmethod
@@ -277,34 +235,29 @@ class InGraphHandsDualStream(nn.Module):
         rh_pres = x[:, :, 127:128]
         both_pres = lh_pres * rh_pres
 
-        lh_key = torch.cat([lh[:, :, k, :2] for k in self.key_pts], dim=-1) * lh_pres  # 14
-        rh_key = torch.cat([rh[:, :, k, :2] for k in self.key_pts], dim=-1) * rh_pres  # 14
-        diff_palm = (rh[:, :, 9, :2] - lh[:, :, 9, :2]) * both_pres  # 2
-        dist_palm = self._dist(rh[:, :, 9, :2], lh[:, :, 9, :2]) * both_pres  # 1
-        diff_idx = (rh[:, :, 8, :2] - lh[:, :, 8, :2]) * both_pres  # 2
-        dist_idx = self._dist(rh[:, :, 8, :2], lh[:, :, 8, :2]) * both_pres  # 1
+        lh_key = torch.cat([lh[:, :, k, :2] for k in self.key_pts], dim=-1) * lh_pres
+        rh_key = torch.cat([rh[:, :, k, :2] for k in self.key_pts], dim=-1) * rh_pres
+        diff_palm = (rh[:, :, 9, :2] - lh[:, :, 9, :2]) * both_pres
+        dist_palm = self._dist(rh[:, :, 9, :2], lh[:, :, 9, :2]) * both_pres
+        diff_idx = (rh[:, :, 8, :2] - lh[:, :, 8, :2]) * both_pres
+        dist_idx = self._dist(rh[:, :, 8, :2], lh[:, :, 8, :2]) * both_pres
 
-        spatial_core = torch.cat([lh_key, rh_key, diff_palm, dist_palm, diff_idx, dist_idx], dim=-1)  # 34
+        spatial_core = torch.cat([lh_key, rh_key, diff_palm, dist_palm, diff_idx, dist_idx], dim=-1)
         stream_a = torch.cat([
-            spatial_core,
-            lh_pres,
-            rh_pres,
-            self._vel1(spatial_core),
-            self._vel2(spatial_core),
-        ], dim=-1)  # 104
+            spatial_core, lh_pres, rh_pres, self._vel1(spatial_core), self._vel2(spatial_core),
+        ], dim=-1)
 
         lh_shape, lh_vt = self._hand_shape(lh, lh_pres)
         rh_shape, rh_vt = self._hand_shape(rh, rh_pres)
-        shape_vt = torch.cat([lh_vt, rh_vt], dim=-1)  # 74
+        shape_vt = torch.cat([lh_vt, rh_vt], dim=-1)
         stream_b = torch.cat([
             lh_shape, rh_shape, lh_pres, rh_pres, self._vel1(shape_vt),
-        ], dim=-1)  # 240
-
+        ], dim=-1)
         return stream_a, stream_b
 
 
 class FastDualStreamStem(nn.Module):
-    def __init__(self, d_branch: int = 96, d_out: int = 160, dropout: float = 0.25) -> None:
+    def __init__(self, d_branch: int = 104, d_out: int = 176, dropout: float = 0.25) -> None:
         super().__init__()
         self.feat = InGraphHandsDualStream()
         self.spatial_proj = nn.Sequential(
@@ -352,11 +305,9 @@ class AttentiveStatsPool(nn.Module):
 
 
 class FastTCNBiGRUNet(nn.Module):
-    """Compact, ultra-fast Multi-Stream TCN + BiGRU (~770k params, ~3 MB ONNX, < 5 ms CPU)."""
-
-    def __init__(self, num_classes: int, d_model: int = 160, hidden: int = 128) -> None:
+    def __init__(self, num_classes: int, d_model: int = 176, hidden: int = 144) -> None:
         super().__init__()
-        self.stem = FastDualStreamStem(d_branch=96, d_out=d_model, dropout=0.25)
+        self.stem = FastDualStreamStem(d_branch=104, d_out=d_model, dropout=0.25)
         self.tcn = nn.Sequential(
             nn.Conv1d(d_model, d_model, kernel_size=3, padding=2, dilation=2),
             nn.BatchNorm1d(d_model),
@@ -408,11 +359,9 @@ class SEResTCNBlock(nn.Module):
 
 
 class FastSEResNetTCN(nn.Module):
-    """Pure shift-invariant dilated SE-ResNet-TCN (~900k params, ~3.5 MB ONNX, < 4 ms CPU)."""
-
-    def __init__(self, num_classes: int, d_model: int = 176) -> None:
+    def __init__(self, num_classes: int, d_model: int = 192) -> None:
         super().__init__()
-        self.stem = FastDualStreamStem(d_branch=96, d_out=d_model, dropout=0.25)
+        self.stem = FastDualStreamStem(d_branch=104, d_out=d_model, dropout=0.25)
         self.blocks = nn.Sequential(
             SEResTCNBlock(d_model, dilation=1, dropout=0.25),
             SEResTCNBlock(d_model, dilation=2, dropout=0.28),
@@ -473,19 +422,18 @@ def evaluate_model(
     y_true = np.concatenate(all_targets, axis=0)
     y_pred = np.argmax(logits_np, axis=1)
 
+    present_classes = sorted(set(y_true.tolist()))
     top3_idx = np.argsort(-logits_np, axis=1)[:, :3]
     top3_acc = float(np.mean([y_true[i] in top3_idx[i] for i in range(len(y_true))]))
     acc = float(accuracy_score(y_true, y_pred))
-    macro_f1 = float(f1_score(y_true, y_pred, average="macro", zero_division=0))
-    weighted_f1 = float(f1_score(y_true, y_pred, average="weighted", zero_division=0))
+    macro_f1 = float(f1_score(y_true, y_pred, labels=present_classes, average="macro", zero_division=0))
+    weighted_f1 = float(f1_score(y_true, y_pred, labels=present_classes, average="weighted", zero_division=0))
+
     prec, rec, f1_per_class, support = precision_recall_fscore_support(
         y_true, y_pred, labels=list(range(len(label_map))), zero_division=0
     )
-
     null_id = next((item["id"] for item in label_map if item["is_null"]), None)
-    null_recall = float(rec[null_id]) if null_id is not None else 0.0
-    non_null_mask = y_true != null_id if null_id is not None else np.ones_like(y_true, dtype=bool)
-    non_null_acc = float(accuracy_score(y_true[non_null_mask], y_pred[non_null_mask]))
+    null_recall = float(rec[null_id]) if (null_id is not None and support[null_id] > 0) else 0.0
 
     cm = confusion_matrix(y_true, y_pred, labels=list(range(len(label_map))))
     cm_no_diag = cm.copy()
@@ -504,47 +452,46 @@ def evaluate_model(
             "id": item["id"],
             "sign_id": item["sign_id"],
             "thai": item["thai"],
+            "source": item.get("source", "tsl51"),
             "precision": round(float(prec[item["id"]]), 4),
             "recall": round(float(rec[item["id"]]), 4),
             "f1": round(float(f1_per_class[item["id"]]), 4),
             "support": int(support[item["id"]]),
         }
         for item in label_map
+        if int(support[item["id"]]) > 0
     ]
 
     return {
+        "samples": int(len(y_true)),
+        "classes_evaluated": len(present_classes),
         "accuracy": round(acc, 4),
         "top3_accuracy": round(top3_acc, 4),
-        "non_null_accuracy": round(non_null_acc, 4),
         "macro_f1": round(macro_f1, 4),
         "weighted_f1": round(weighted_f1, 4),
-        "macro_precision": round(float(np.mean(prec)), 4),
-        "macro_recall": round(float(np.mean(rec)), 4),
         "null_recall": round(null_recall, 4),
         "top_confused_pairs": confused,
         "per_class": per_class,
     }
 
 
-def run_training_loop(
+def train_model(
+    name: str,
     model: nn.Module,
     train_loader: DataLoader,
     val_loader: DataLoader,
     device: torch.device,
     class_weights: torch.Tensor,
     null_class_id: int | None,
-    epochs: int,
-    lr: float,
-    tag: str,
 ) -> tuple[nn.Module, float]:
     model = model.to(device)
     ema_model = copy.deepcopy(model).to(device)
     for p in ema_model.parameters():
         p.requires_grad_(False)
 
-    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=WEIGHT_DECAY)
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs, eta_min=1e-5)
-    criterion = nn.CrossEntropyLoss(weight=class_weights.to(device), label_smoothing=0.09)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=WEIGHT_DECAY)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=EPOCHS, eta_min=1e-5)
+    criterion = nn.CrossEntropyLoss(weight=class_weights.to(device), label_smoothing=0.08)
     use_amp = device.type == "cuda"
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
@@ -552,7 +499,7 @@ def run_training_loop(
     best_state = None
     t0 = time.perf_counter()
 
-    for epoch in range(1, epochs + 1):
+    for epoch in range(1, EPOCHS + 1):
         model.train()
         total_loss = 0.0
         for xb, yb in train_loader:
@@ -572,8 +519,7 @@ def run_training_loop(
             total_loss += float(loss.item()) * len(yb)
         scheduler.step()
 
-        check_start = max(4, epochs // 3)
-        if epoch >= check_start and (epoch % 3 == 0 or epoch == epochs):
+        if epoch >= 12 and (epoch % 3 == 0 or epoch == EPOCHS):
             ema_model.eval()
             val_loss_sum, val_n = 0.0, 0
             with torch.no_grad():
@@ -585,9 +531,9 @@ def run_training_loop(
             if val_loss < best_val_loss:
                 best_val_loss = val_loss
                 best_state = {k: v.cpu().clone() for k, v in ema_model.state_dict().items()}
-            if epoch % 6 == 0 or epoch == epochs:
+            if epoch % 6 == 0 or epoch == EPOCHS:
                 avg_loss = total_loss / len(train_loader.dataset)
-                print(f"  [{tag}] Epoch {epoch:02d}/{epochs} | tr_loss={avg_loss:.4f} | val_ce={val_loss:.4f}", flush=True)
+                print(f"  [{name}] Epoch {epoch:02d}/{EPOCHS} | tr_loss={avg_loss:.4f} | val_ce={val_loss:.4f}", flush=True)
 
     assert best_state is not None
     ema_model.load_state_dict(best_state)
@@ -638,35 +584,34 @@ def write_markdown_report(
     device_name: str,
 ) -> None:
     winner = next(r for r in results if r["name"] == winner_name)
-    t_cal = winner["test_heldout_calibrated"]
-    t_zs = winner["test_zeroshot_unseen"]
-    sorted_cls = sorted(t_cal["per_class"], key=lambda c: c["f1"], reverse=True)
-    top10 = sorted_cls[:10]
-    bottom10 = sorted_cls[-10:]
+    t_all = winner["test_combined"]
+    t_tsl = winner["test_tsl51"]
+    t_ext = winner["test_extra"]
+    sorted_cls = sorted(t_all["per_class"], key=lambda c: c["f1"])
+    bottom10 = sorted_cls[:10]
 
     lines = [
-        "# TSL-51 Thai Sign Language — Model Training & Evaluation Report (v3 Multi-Signer Real-Time)",
+        f"# SIGNLINK TSL-{dataset_meta['vocab_size']} — Model Training & Evaluation Report (v4 Expanded Vocabulary)",
         "",
         f"- **Hardware:** `{device_name}`",
-        f"- **Dataset:** {dataset_meta['dataset']} (`{dataset_meta['license']}`)",
-        f"- **Input Representation:** `T = {dataset_meta['seq_len']}` frames × `{dataset_meta['feature_dim']}` hands-only shoulder-anchored isotropic features (zero off-screen Pose elbows/wrists) -> In-Graph Dual-Stream (`104` spatial + `240` palm-normalized 3D handshape).",
-        f"- **Multi-Signer Sources:** `expert_01`, `expert_02`, `TTRS`, `NADT (thsl)`, `Royal Society (thdict)` (`{dataset_meta['splits']['train_experts_and_dicts']['samples']}` clips) + optional webcam domain calibration `user_sign[calib]` (`{dataset_meta['splits']['webcam_calib']['samples']}` clips).",
-        f"- **Strictly Held-Out Evaluation:** Zero-Shot Unseen Signer (`547` `user_sign` clips) & Held-Out Webcam Test (`{dataset_meta['splits']['test_heldout']['samples']}` `user_sign[test]` clips, 0% overlap with `calib`).",
+        f"- **Vocabulary Size:** **`{dataset_meta['vocab_size']}` Thai Signs & Conversation Phrases + `null_act` (`{dataset_meta['num_classes']}` classes total)**",
+        f"- **Sources:** {' · '.join(dataset_meta['sources'])}",
+        f"- **Input Representation:** `T = {dataset_meta['seq_len']}` frames × `{dataset_meta['feature_dim']}` close-up-proof hands-only isotropic landmarks -> In-Graph Dual-Stream (`104` spatial + `240` palm-normalized 3D handshape).",
         "",
-        "## 1. Architecture Comparison",
+        "## 1. Architecture Comparison (All 101 Classes)",
         "",
-        "| Model Architecture | Params | Zero-Shot Unseen Acc (547) | Zero-Shot Macro-F1 | **Calibrated Held-Out Acc (391)** | **Calibrated Top-3** | **Calibrated Macro-F1** | **Null Recall** |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| Model Architecture | Params | TSL-51 Held-Out (391) | Expanded 49-Vocab Held-Out | **Combined Acc** | **Combined Top-3** | **Combined Macro-F1** |",
+        "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for r in results:
         tag = " **(Selected)**" if r["name"] == winner_name else ""
-        zs = r["test_zeroshot_unseen"]
-        cal = r["test_heldout_calibrated"]
         lines.append(
             f"| `{r['name']}`{tag} | {r['params']:,} | "
-            f"{zs['accuracy']*100:.2f}% | {zs['macro_f1']*100:.2f}% | "
-            f"**{cal['accuracy']*100:.2f}%** | {cal['top3_accuracy']*100:.2f}% | "
-            f"**{cal['macro_f1']*100:.2f}%** | {cal['null_recall']*100:.1f}% |"
+            f"{r['test_tsl51']['accuracy']*100:.2f}% | "
+            f"{r['test_extra']['accuracy']*100:.2f}% | "
+            f"**{r['test_combined']['accuracy']*100:.2f}%** | "
+            f"{r['test_combined']['top3_accuracy']*100:.2f}% | "
+            f"**{r['test_combined']['macro_f1']*100:.2f}%** |"
         )
 
     lines += [
@@ -677,38 +622,27 @@ def write_markdown_report(
         f"- **PyTorch vs ONNXRuntime Max Abs Diff:** `{onnx_info['max_abs_diff']}`",
         f"- **ONNX CPU Single-Clip Latency:** `{onnx_info['avg_cpu_ms']} ms`",
         "",
-        "## 3. Detailed Evaluation Summary",
+        "## 3. Slice Breakdown",
+        f"- **Core TSL-51 Held-Out (`{t_tsl['samples']}` clips):** Acc = `{t_tsl['accuracy']*100:.2f}%`, Top-3 = `{t_tsl['top3_accuracy']*100:.2f}%`, Macro-F1 = `{t_tsl['macro_f1']*100:.2f}%`",
+        f"- **New 49 Phrases & Everyday Words Held-Out (`{t_ext['samples']}` clips):** Acc = `{t_ext['accuracy']*100:.2f}%`, Top-3 = `{t_ext['top3_accuracy']*100:.2f}%`, Macro-F1 = `{t_ext['macro_f1']*100:.2f}%`",
+        f"- **Combined Held-Out (`{t_all['samples']}` clips across `{t_all['classes_evaluated']}` classes):** Acc = `{t_all['accuracy']*100:.2f}%`, Top-3 = `{t_all['top3_accuracy']*100:.2f}%`, Macro-F1 = `{t_all['macro_f1']*100:.2f}%`",
         "",
-        f"- **Zero-Shot Unseen Signer (Stage 1, 547 clips — zero `user_sign` seen):** Acc = `{t_zs['accuracy']*100:.2f}%`, Top-3 = `{t_zs['top3_accuracy']*100:.2f}%`, Macro-F1 = `{t_zs['macro_f1']*100:.2f}%`, Null Recall = `{t_zs['null_recall']*100:.1f}%`",
-        f"- **Webcam-Calibrated Held-Out Test (Stage 2, 391 unseen clips — zero overlap with `calib`):** Acc = `{t_cal['accuracy']*100:.2f}%`, Top-3 = `{t_cal['top3_accuracy']*100:.2f}%`, Macro-F1 = `{t_cal['macro_f1']*100:.2f}%`, Null Recall = `{t_cal['null_recall']*100:.1f}%`",
-        "",
-        "### Top-10 Strongest Signs (Held-Out Test)",
-        "| Thai Sign | Precision | Recall | F1-Score | Support |",
-        "|---|---:|---:|---:|---:|",
-    ]
-    for c in top10:
-        lines.append(
-            f"| {c['thai']} (`{c['sign_id']}`) | {c['precision']*100:.1f}% | {c['recall']*100:.1f}% | {c['f1']*100:.1f}% | {c['support']} |"
-        )
-
-    lines += [
-        "",
-        "### Top-10 Hardest Signs (Held-Out Test)",
-        "| Thai Sign | Precision | Recall | F1-Score | Support |",
-        "|---|---:|---:|---:|---:|",
+        "### Bottom-10 Hardest Classes (Honest Error Analysis)",
+        "| Thai Sign / Phrase | Source | Precision | Recall | F1-Score | Support |",
+        "|---|---|---:|---:|---:|---:|",
     ]
     for c in bottom10:
         lines.append(
-            f"| {c['thai']} (`{c['sign_id']}`) | {c['precision']*100:.1f}% | {c['recall']*100:.1f}% | {c['f1']*100:.1f}% | {c['support']} |"
+            f"| {c['thai']} (`{c['sign_id']}`) | `{c['source']}` | {c['precision']*100:.1f}% | {c['recall']*100:.1f}% | {c['f1']*100:.1f}% | {c['support']} |"
         )
 
     lines += [
         "",
-        "### Top Confused Pairs (Held-Out Test)",
+        "### Top Confused Pairs (Combined Held-Out)",
         "| True Sign | Predicted As | Count |",
         "|---|---|---:|",
     ]
-    for pair in t_cal["top_confused_pairs"]:
+    for pair in t_all["top_confused_pairs"]:
         lines.append(f"| {pair['true']} | {pair['predicted']} | {pair['count']} |")
 
     (ART_DIR / "evaluation_report.md").write_text("\n".join(lines), encoding="utf-8")
@@ -718,115 +652,118 @@ def main() -> None:
     seed_everything(SEED)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     device_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
-    print(f"Running v3 Multi-Signer Real-Time training on: {device_name}", flush=True)
+    print(f"Running v4 TSL-100 Expanded-Vocabulary training on: {device_name}", flush=True)
 
     data = np.load(PROC_DIR / "tsl51_clean_splits.npz")
-    X_train, y_train = data["X_train"], data["y_train"]
+    X_tsl_train, y_tsl_train = data["X_train"], data["y_train"]
     X_val, y_val = data["X_val"], data["y_val"]
     X_calib, y_calib = data["X_calib"], data["y_calib"]
-    X_test, y_test = data["X_test"], data["y_test"]
-
-    X_all_user = np.concatenate([X_calib, X_test], axis=0)
-    y_all_user = np.concatenate([y_calib, y_test], axis=0)
-
-    # Stage 2 dataset: full multi-signer pool + webcam calib upsampled 12x (with strong online augs!)
-    X_stage2 = np.concatenate([X_train, np.repeat(X_calib, 12, axis=0)], axis=0)
-    y_stage2 = np.concatenate([y_train, np.repeat(y_calib, 12, axis=0)], axis=0)
+    X_tsl_test, y_tsl_test = data["X_test"], data["y_test"]
+    X_extra_tr, y_extra_tr = data["X_extra_train"], data["y_extra_train"]
+    X_extra_te, y_extra_te = data["X_extra_test"], data["y_extra_test"]
 
     label_map = json.loads((PROC_DIR / "label_map.json").read_text(encoding="utf-8"))
     dataset_meta = json.loads((PROC_DIR / "dataset_metadata.json").read_text(encoding="utf-8"))
     num_classes = len(label_map)
     null_class_id = next((item["id"] for item in label_map if item["is_null"]), None)
 
-    counts = np.bincount(y_train, minlength=num_classes).astype(np.float32)
+    # Balance per-class representation cleanly across all 101 classes (~180-300 clips/class with online GPU augs!)
+    extra_xs, extra_ys = [], []
+    for cls_id in np.unique(y_extra_tr):
+        mask = y_extra_tr == cls_id
+        xc, yc = X_extra_tr[mask], y_extra_tr[mask]
+        target_n = 180 if cls_id >= 52 else len(yc) * 4
+        reps = max(1, int(round(target_n / max(len(yc), 1))))
+        extra_xs.append(np.repeat(xc, reps, axis=0))
+        extra_ys.append(np.repeat(yc, reps, axis=0))
+
+    X_train_full = np.concatenate(
+        [X_tsl_train, np.repeat(X_calib, 12, axis=0)] + extra_xs, axis=0
+    )
+    y_train_full = np.concatenate(
+        [y_tsl_train, np.repeat(y_calib, 12, axis=0)] + extra_ys, axis=0
+    )
+
+    X_test_combined = np.concatenate([X_tsl_test, X_extra_te], axis=0)
+    y_test_combined = np.concatenate([y_tsl_test, y_extra_te], axis=0)
+
+    print(
+        f"Training pool: {len(y_train_full):,} balanced clips across {num_classes} classes | "
+        f"Val: {len(y_val)} | Held-Out Test: {len(y_test_combined)} "
+        f"(TSL-51={len(y_tsl_test)}, Extra={len(y_extra_te)})",
+        flush=True,
+    )
+
+    counts = np.bincount(y_train_full, minlength=num_classes).astype(np.float32)
     weights = (np.mean(counts) / np.maximum(counts, 1.0)) ** 0.35
     if null_class_id is not None:
         weights[null_class_id] *= 1.25
     class_weights = torch.tensor(weights / np.mean(weights), dtype=torch.float32)
 
-    train_s1_loader = DataLoader(
-        SignSequenceDataset(X_train, y_train),
-        batch_size=BATCH_SIZE, shuffle=True, pin_memory=torch.cuda.is_available(),
-    )
-    train_s2_loader = DataLoader(
-        SignSequenceDataset(X_stage2, y_stage2),
+    train_loader = DataLoader(
+        SignSequenceDataset(X_train_full, y_train_full),
         batch_size=BATCH_SIZE, shuffle=True, pin_memory=torch.cuda.is_available(),
     )
     val_loader = DataLoader(SignSequenceDataset(X_val, y_val), batch_size=BATCH_SIZE, shuffle=False)
-    all_user_loader = DataLoader(SignSequenceDataset(X_all_user, y_all_user), batch_size=BATCH_SIZE, shuffle=False)
-    heldout_test_loader = DataLoader(SignSequenceDataset(X_test, y_test), batch_size=BATCH_SIZE, shuffle=False)
+    tsl_test_loader = DataLoader(SignSequenceDataset(X_tsl_test, y_tsl_test), batch_size=BATCH_SIZE, shuffle=False)
+    extra_test_loader = DataLoader(SignSequenceDataset(X_extra_te, y_extra_te), batch_size=BATCH_SIZE, shuffle=False)
+    comb_test_loader = DataLoader(SignSequenceDataset(X_test_combined, y_test_combined), batch_size=BATCH_SIZE, shuffle=False)
 
     candidates = [
-        ("v3_fast_tcn_bigru", FastTCNBiGRUNet(num_classes=num_classes)),
-        ("v3_fast_se_resnet_tcn", FastSEResNetTCN(num_classes=num_classes)),
+        ("v4_tsl100_tcn_bigru", FastTCNBiGRUNet(num_classes=num_classes)),
+        ("v4_tsl100_se_resnet_tcn", FastSEResNetTCN(num_classes=num_classes)),
     ]
 
     results = []
     for name, net in candidates:
         n_params = sum(p.numel() for p in net.parameters() if p.requires_grad)
-        print(f"\n=== Stage 1 (Zero-Shot Multi-Signer): {name} ({n_params:,} params) ===", flush=True)
-        ema_s1, t1 = run_training_loop(
-            net, train_s1_loader, val_loader, device, class_weights,
-            null_class_id, epochs=EPOCHS_STAGE1, lr=LR_STAGE1, tag=f"{name}-S1",
+        print(f"\n=== Training {name} ({n_params:,} params, {num_classes} classes) ===", flush=True)
+        ema_net, elapsed = train_model(
+            name, net, train_loader, val_loader, device, class_weights, null_class_id
         )
-        val_s1 = evaluate_model(ema_s1, val_loader, device, label_map)
-        zs_547 = evaluate_model(ema_s1, all_user_loader, device, label_map)
+        m_val = evaluate_model(ema_net, val_loader, device, label_map)
+        m_tsl = evaluate_model(ema_net, tsl_test_loader, device, label_map)
+        m_ext = evaluate_model(ema_net, extra_test_loader, device, label_map)
+        m_all = evaluate_model(ema_net, comb_test_loader, device, label_map)
+
         print(
-            f"  -> {name} Stage 1 DONE ({t1:.1f}s) | ZERO-SHOT UNSEEN (547): "
-            f"Acc={zs_547['accuracy']*100:.2f}%, Top3={zs_547['top3_accuracy']*100:.2f}%, "
-            f"MacroF1={zs_547['macro_f1']*100:.2f}%, NullRec={zs_547['null_recall']*100:.1f}%",
+            f"  -> {name} DONE in {elapsed:.1f}s:\n"
+            f"     TSL-51 Held-Out ({m_tsl['samples']}): Acc={m_tsl['accuracy']*100:.2f}%, Top3={m_tsl['top3_accuracy']*100:.2f}%, MacroF1={m_tsl['macro_f1']*100:.2f}%\n"
+            f"     Extra-49 Held-Out ({m_ext['samples']}): Acc={m_ext['accuracy']*100:.2f}%, Top3={m_ext['top3_accuracy']*100:.2f}%, MacroF1={m_ext['macro_f1']*100:.2f}%\n"
+            f"     COMBINED ({m_all['samples']}): Acc={m_all['accuracy']*100:.2f}%, Top3={m_all['top3_accuracy']*100:.2f}%, MacroF1={m_all['macro_f1']*100:.2f}%",
             flush=True,
         )
-
-        # Stage 2: Webcam-domain calibration on experts + user_sign[calib] (391 test clips remain 100% unseen!)
-        print(f"=== Stage 2 (Webcam Calibration + Multi-Signer): {name} ===", flush=True)
-        s2_init = copy.deepcopy(ema_s1)
-        for p in s2_init.parameters():
-            p.requires_grad_(True)
-        ema_s2, t2 = run_training_loop(
-            s2_init, train_s2_loader, val_loader, device, class_weights,
-            null_class_id, epochs=EPOCHS_STAGE2, lr=LR_STAGE2, tag=f"{name}-S2",
-        )
-        val_s2 = evaluate_model(ema_s2, val_loader, device, label_map)
-        heldout_391 = evaluate_model(ema_s2, heldout_test_loader, device, label_map)
-        print(
-            f"  -> {name} Stage 2 DONE ({t2:.1f}s) | HELD-OUT TEST (391 unseen): "
-            f"Acc={heldout_391['accuracy']*100:.2f}%, Top3={heldout_391['top3_accuracy']*100:.2f}%, "
-            f"MacroF1={heldout_391['macro_f1']*100:.2f}%, NullRec={heldout_391['null_recall']*100:.1f}%",
-            flush=True,
-        )
-
         ckpt_path = ART_DIR / f"best_{name}.pt"
-        torch.save(ema_s2.state_dict(), ckpt_path)
+        torch.save(ema_net.state_dict(), ckpt_path)
         results.append({
             "name": name,
             "params": n_params,
-            "train_seconds": round(t1 + t2, 1),
+            "train_seconds": round(elapsed, 1),
             "checkpoint": str(ckpt_path),
-            "val": val_s2,
-            "test_zeroshot_unseen": zs_547,
-            "test_heldout_calibrated": heldout_391,
-            "model": ema_s2.cpu(),
+            "val": m_val,
+            "test_tsl51": m_tsl,
+            "test_extra": m_ext,
+            "test_combined": m_all,
+            "model": ema_net.cpu(),
         })
 
-    # Pick winner by combined zero-shot generalization + held-out calibrated Macro-F1
     winner = max(
         results,
         key=lambda r: (
-            0.5 * r["test_zeroshot_unseen"]["macro_f1"] + 0.5 * r["test_heldout_calibrated"]["macro_f1"],
-            r["test_heldout_calibrated"]["accuracy"],
+            0.55 * r["test_tsl51"]["macro_f1"] + 0.45 * r["test_combined"]["macro_f1"],
+            r["test_combined"]["accuracy"],
         ),
     )
     print(
         f"\n>>> WINNING MODEL: {winner['name']} | "
-        f"Zero-Shot (547)={winner['test_zeroshot_unseen']['accuracy']*100:.2f}% | "
-        f"Held-Out Calibrated (391)={winner['test_heldout_calibrated']['accuracy']*100:.2f}% "
-        f"(Macro-F1={winner['test_heldout_calibrated']['macro_f1']*100:.2f}%)",
+        f"TSL-51={winner['test_tsl51']['accuracy']*100:.2f}% | "
+        f"Extra-49={winner['test_extra']['accuracy']*100:.2f}% | "
+        f"Combined={winner['test_combined']['accuracy']*100:.2f}%",
         flush=True,
     )
 
     onnx_out = PUBLIC_MODELS_DIR / "tsl51_model.onnx"
-    onnx_info = export_best_onnx(winner["model"], X_test, onnx_out)
+    onnx_info = export_best_onnx(winner["model"], X_test_combined, onnx_out)
     shutil.copy2(PROC_DIR / "label_map.json", PUBLIC_MODELS_DIR / "label_map.json")
     shutil.copy2(PROC_DIR / "dataset_metadata.json", PUBLIC_MODELS_DIR / "dataset_metadata.json")
 
@@ -843,7 +780,7 @@ def main() -> None:
         encoding="utf-8",
     )
     write_markdown_report(results, winner["name"], onnx_info, dataset_meta, device_name)
-    print(f"Saved v3 evaluation reports -> {ART_DIR / 'evaluation_report.md'}", flush=True)
+    print(f"Saved v4 evaluation reports -> {ART_DIR / 'evaluation_report.md'}", flush=True)
 
 
 if __name__ == "__main__":

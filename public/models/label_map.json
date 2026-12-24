@@ -4,363 +4,807 @@
     "sign_id": "null_act",
     "thai": "ไม่มีท่า (พักมือ)",
     "english": "Null / Rest",
-    "is_null": true
+    "is_null": true,
+    "source": "tsl51"
   },
   {
     "id": 1,
     "sign_id": "กรุงเทพ_var_1",
     "thai": "กรุงเทพฯ",
     "english": "Bangkok",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 2,
     "sign_id": "กลัว_var_1",
     "thai": "กลัว",
     "english": "Scared / Afraid",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 3,
     "sign_id": "กิน_var_1",
     "thai": "กิน",
     "english": "Eat",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 4,
     "sign_id": "ขนมปัง_var_1",
     "thai": "ขนมปัง",
     "english": "Bread",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 5,
     "sign_id": "ขอบคุณ_เปิดมือสองข้าง",
     "thai": "ขอบคุณ",
     "english": "Thank you",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 6,
     "sign_id": "ขอโทษ_อายุเท่ากันหรือน้อยกว่า",
     "thai": "ขอโทษ",
     "english": "Sorry",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 7,
     "sign_id": "ข้าว_var_1",
     "thai": "ข้าว",
     "english": "Rice / Meal",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 8,
     "sign_id": "คุณ_var_1",
     "thai": "คุณ",
     "english": "You",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 9,
     "sign_id": "ง่วง_var_1",
     "thai": "ง่วงนอน",
     "english": "Sleepy",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 10,
     "sign_id": "ฉัน_var_1",
     "thai": "ฉัน (สุภาพ)",
     "english": "I / Me (polite)",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 11,
     "sign_id": "ฉัน_var_2",
     "thai": "ฉัน (กันเอง)",
     "english": "I / Me (casual)",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 12,
     "sign_id": "ชอบ_var_1",
     "thai": "ชอบ",
     "english": "Like",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 13,
     "sign_id": "ชื่อ_var_1",
     "thai": "ชื่อ",
     "english": "Name",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 14,
     "sign_id": "ดี_var_1",
     "thai": "ดี",
     "english": "Good",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 15,
     "sign_id": "ด้วยกัน_var_1",
     "thai": "ด้วยกัน",
     "english": "Together",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 16,
     "sign_id": "ตลาด_var_4",
     "thai": "ตลาด",
     "english": "Market",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 17,
     "sign_id": "ถาม_ทำท่ามือถามไปยังผู้นั้น",
     "thai": "ถาม",
     "english": "Ask",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 18,
     "sign_id": "ทำงาน_var_2",
     "thai": "ทำงาน",
     "english": "Work",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 19,
     "sign_id": "ทำไม_var_1",
     "thai": "ทำไม",
     "english": "Why",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 20,
     "sign_id": "ที่ไหน_var_1",
     "thai": "ที่ไหน",
     "english": "Where",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 21,
     "sign_id": "น้อง_var_1",
     "thai": "น้อง",
     "english": "Younger sibling",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 22,
     "sign_id": "บ้าน_var_1",
     "thai": "บ้าน",
     "english": "Home / House",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 23,
     "sign_id": "พรุ่งนี้_var_1",
     "thai": "พรุ่งนี้",
     "english": "Tomorrow",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 24,
     "sign_id": "พี่_var_1",
     "thai": "พี่",
     "english": "Older sibling",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 25,
     "sign_id": "ภาษามือ_var_1",
     "thai": "ภาษามือ",
     "english": "Sign language",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 26,
     "sign_id": "ยาย_var_1",
     "thai": "ยาย",
     "english": "Grandmother",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 27,
     "sign_id": "ร้อน_สองมือ",
     "thai": "ร้อน",
     "english": "Hot",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 28,
     "sign_id": "วันนี้_var_1",
     "thai": "วันนี้",
     "english": "Today",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 29,
     "sign_id": "วันหยุด_var_1",
     "thai": "วันหยุด",
     "english": "Holiday / Day off",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 30,
     "sign_id": "สบายดี_var_1",
     "thai": "สบายดี",
     "english": "Fine / Well",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 31,
     "sign_id": "สวัสดี_อายุเท่ากันหรือน้อยกว่า",
     "thai": "สวัสดี",
     "english": "Hello",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 32,
     "sign_id": "หูหนวก_var_2",
     "thai": "หูหนวก",
     "english": "Deaf",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 33,
     "sign_id": "อยู่บ้าน_var_1",
     "thai": "อยู่บ้าน",
     "english": "Stay home",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 34,
     "sign_id": "อย่า_var_1",
     "thai": "อย่า",
     "english": "Don't",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 35,
     "sign_id": "อะไร_var_1",
     "thai": "อะไร",
     "english": "What",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 36,
     "sign_id": "เกิด_var_2",
     "thai": "เกิด",
     "english": "Born",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 37,
     "sign_id": "เช้า_var_1",
     "thai": "เช้า",
     "english": "Morning",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 38,
     "sign_id": "เที่ยว_var_1",
     "thai": "เที่ยว",
     "english": "Travel",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 39,
     "sign_id": "เรียก_var_1",
     "thai": "เรียก",
     "english": "Call",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 40,
     "sign_id": "เรียน_var_1",
     "thai": "เรียน",
     "english": "Study / Learn",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 41,
     "sign_id": "เหงา_var_1",
     "thai": "เหงา",
     "english": "Lonely",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 42,
     "sign_id": "เหนื่อย_var_1",
     "thai": "เหนื่อย",
     "english": "Tired",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 43,
     "sign_id": "แต่งงาน_var_1",
     "thai": "แต่งงาน",
     "english": "Marry",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 44,
     "sign_id": "แฟน_var_1",
     "thai": "แฟน",
     "english": "Partner / Boyfriend / Girlfriend",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 45,
     "sign_id": "แมว_var_1",
     "thai": "แมว",
     "english": "Cat",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 46,
     "sign_id": "แม่_var_1",
     "thai": "แม่",
     "english": "Mother",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 47,
     "sign_id": "โกรธ_var_1",
     "thai": "โกรธ",
     "english": "Angry",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 48,
     "sign_id": "โรงเรียน_var_1",
     "thai": "โรงเรียน",
     "english": "School",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 49,
     "sign_id": "โสด_var_1",
     "thai": "โสด",
     "english": "Single",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 50,
     "sign_id": "ไข่_var_2",
     "thai": "ไข่",
     "english": "Egg",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
   },
   {
     "id": 51,
     "sign_id": "ไป_var_2",
     "thai": "ไป",
     "english": "Go",
-    "is_null": false
+    "is_null": false,
+    "source": "tsl51"
+  },
+  {
+    "id": 52,
+    "sign_id": "phrase_ขอโทษที่มาสาย",
+    "thai": "ขอโทษที่มาสาย",
+    "english": "Sorry I'm late",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 53,
+    "sign_id": "phrase_คุณกินข้าวแล้วหรือยัง",
+    "thai": "คุณกินข้าวแล้วหรือยัง",
+    "english": "Have you eaten yet?",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 54,
+    "sign_id": "phrase_คุณจะกลับบ้านกี่โมง",
+    "thai": "คุณจะกลับบ้านกี่โมง",
+    "english": "What time are you going home?",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 55,
+    "sign_id": "phrase_คุณชื่ออะไร",
+    "thai": "คุณชื่ออะไร",
+    "english": "What is your name?",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 56,
+    "sign_id": "phrase_คุณทำงานอะไร",
+    "thai": "คุณทำงานอะไร",
+    "english": "What do you do for work?",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 57,
+    "sign_id": "phrase_คุณสบายดีไหม",
+    "thai": "คุณสบายดีไหม",
+    "english": "How are you?",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 58,
+    "sign_id": "phrase_คุณอายุเท่าไหร่",
+    "thai": "คุณอายุเท่าไหร่",
+    "english": "How old are you?",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 59,
+    "sign_id": "phrase_คุณเข้าใจไหม",
+    "thai": "คุณเข้าใจไหม",
+    "english": "Do you understand?",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 60,
+    "sign_id": "phrase_คุณเหนื่อยไหม",
+    "thai": "คุณเหนื่อยไหม",
+    "english": "Are you tired?",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 61,
+    "sign_id": "phrase_ฉันกำลังจะกลับบ้าน",
+    "thai": "ฉันกำลังจะกลับบ้าน",
+    "english": "I'm going home",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 62,
+    "sign_id": "phrase_ฉันกำลังทานข้าว",
+    "thai": "ฉันกำลังทานข้าว",
+    "english": "I'm eating right now",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 63,
+    "sign_id": "phrase_ฉันขอโทษ",
+    "thai": "ฉันขอโทษ",
+    "english": "I'm sorry",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 64,
+    "sign_id": "phrase_ฉันทำงานเป็นคนขับรถแท็กซี่",
+    "thai": "ฉันทำงานเป็นคนขับแท็กซี่",
+    "english": "I work as a taxi driver",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 65,
+    "sign_id": "phrase_ฉันทำงานเป็นช่างทำผม",
+    "thai": "ฉันทำงานเป็นช่างทำผม",
+    "english": "I work as a hairdresser",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 66,
+    "sign_id": "phrase_ฉันสบายดี",
+    "thai": "ฉันสบายดี",
+    "english": "I'm doing well",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 67,
+    "sign_id": "phrase_ฉันหิวข้าว",
+    "thai": "ฉันหิวข้าว",
+    "english": "I'm hungry",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 68,
+    "sign_id": "phrase_ฉันไปหาหมอ",
+    "thai": "ฉันไปหาหมอ",
+    "english": "I'm going to see a doctor",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 69,
+    "sign_id": "phrase_ฉันไม่สบาย",
+    "thai": "ฉันไม่สบาย",
+    "english": "I'm not feeling well",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 70,
+    "sign_id": "phrase_ฉันไม่เข้าใจ",
+    "thai": "ฉันไม่เข้าใจ",
+    "english": "I don't understand",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 71,
+    "sign_id": "phrase_ฉันไม่เป็นไร",
+    "thai": "ฉันไม่เป็นไร",
+    "english": "I'm okay / Never mind",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 72,
+    "sign_id": "phrase_พรุ่งนี้คุณจะไปไหน",
+    "thai": "พรุ่งนี้คุณจะไปไหน",
+    "english": "Where are you going tomorrow?",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 73,
+    "sign_id": "phrase_ยินดีที่ได้รู้จัก",
+    "thai": "ยินดีที่ได้รู้จัก",
+    "english": "Nice to meet you",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 74,
+    "sign_id": "phrase_วันนี้อากาศดี",
+    "thai": "วันนี้อากาศดี",
+    "english": "Nice weather today",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 75,
+    "sign_id": "phrase_เมื่อวานฉันไปเที่ยว",
+    "thai": "เมื่อวานฉันไปเที่ยว",
+    "english": "Yesterday I went out",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 76,
+    "sign_id": "phrase_เมื่อวานไปไหนมา",
+    "thai": "เมื่อวานไปไหนมา",
+    "english": "Where did you go yesterday?",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 77,
+    "sign_id": "phrase_แล้วพบกันใหม่",
+    "thai": "แล้วพบกันใหม่",
+    "english": "See you again",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 78,
+    "sign_id": "phrase_โชคดี",
+    "thai": "โชคดี",
+    "english": "Good luck",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 79,
+    "sign_id": "phrase_ไปกินข้าวด้วยกันไหม",
+    "thai": "ไปกินข้าวด้วยกันไหม",
+    "english": "Want to eat together?",
+    "is_null": false,
+    "source": "wassidak_phrases"
+  },
+  {
+    "id": 80,
+    "sign_id": "vocab_carry",
+    "thai": "แบก",
+    "english": "Carry",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 81,
+    "sign_id": "vocab_cold",
+    "thai": "หนาว",
+    "english": "Cold",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 82,
+    "sign_id": "vocab_fall",
+    "thai": "ตก",
+    "english": "Fall",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 83,
+    "sign_id": "vocab_go_back",
+    "thai": "กลับ",
+    "english": "Go back / Return",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 84,
+    "sign_id": "vocab_lift",
+    "thai": "ยก",
+    "english": "Lift",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 85,
+    "sign_id": "vocab_rain",
+    "thai": "ฝนตก",
+    "english": "Rain",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 86,
+    "sign_id": "vocab_กระโดด",
+    "thai": "กระโดด",
+    "english": "Jump",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 87,
+    "sign_id": "vocab_ขนม",
+    "thai": "ขนม",
+    "english": "Snack / Dessert",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 88,
+    "sign_id": "vocab_ขึ้น",
+    "thai": "ขึ้น",
+    "english": "Go up / Up",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 89,
+    "sign_id": "vocab_คุย",
+    "thai": "คุย",
+    "english": "Chat / Talk",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 90,
+    "sign_id": "vocab_จำได้",
+    "thai": "จำได้",
+    "english": "Remember",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 91,
+    "sign_id": "vocab_ตัด",
+    "thai": "ตัด",
+    "english": "Cut",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 92,
+    "sign_id": "vocab_ฟัง",
+    "thai": "ฟัง",
+    "english": "Listen",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 93,
+    "sign_id": "vocab_มอง",
+    "thai": "มอง",
+    "english": "Look / Watch",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 94,
+    "sign_id": "vocab_รอ",
+    "thai": "รอ",
+    "english": "Wait",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 95,
+    "sign_id": "vocab_ลง",
+    "thai": "ลง",
+    "english": "Go down / Down",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 96,
+    "sign_id": "vocab_หาย",
+    "thai": "หาย",
+    "english": "Lost / Disappear",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 97,
+    "sign_id": "vocab_อยู่",
+    "thai": "อยู่",
+    "english": "Stay / Be at",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 98,
+    "sign_id": "vocab_เจอ",
+    "thai": "เจอ",
+    "english": "Meet / Find",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 99,
+    "sign_id": "vocab_เชื่อ",
+    "thai": "เชื่อ",
+    "english": "Believe / Trust",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 100,
+    "sign_id": "vocab_แนะนำ",
+    "thai": "แนะนำ",
+    "english": "Introduce / Recommend",
+    "is_null": false,
+    "source": "aruchak_mit"
   }
 ]

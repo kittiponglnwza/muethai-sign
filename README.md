@@ -1,6 +1,6 @@
 # SIGNLINK — Thai Sign Language (TSL) Academy & Live AI Interpreter
 
-SIGNLINK is a client-first Thai Sign Language learning and recognition web platform built with **TypeScript**, **Vite**, **MediaPipe Pose + Hand Landmarker**, an in-browser **TSL-51 Isotropic Multi-Stream TCN-BiGRU ONNX** model, and optional **Gemini Vision** sentence interpretation.
+SIGNLINK is a client-first Thai Sign Language learning and recognition web platform built with **TypeScript**, **Vite**, **MediaPipe Pose + Hand Landmarker**, an in-browser **TSL-100 Fast Hands-Only SE-ResNet-TCN ONNX** model (**100 Thai signs & conversation phrases + `null_act`**), and optional **Gemini Vision** open-vocabulary sentence interpretation.
 
 ## Key Capabilities
 
@@ -20,16 +20,16 @@ SIGNLINK is a client-first Thai Sign Language learning and recognition web platf
 - **Strict Separation of Recognized Signs vs. Generated Interpretation:** Clearly labels raw offline TSL-51 outputs separately from Gemini Vision / AI-composed natural Thai sentences, with anti-hallucination prompts and offline speech fallback.
 
 ### 3. Reproducible ML Pipeline & Benchmarks (`ml/`)
-Evaluated across **multi-signer TSL-51 splits** (`expert_01`, `expert_02`, `TTRS`, `NADT thsl`, `Royal Society thdict` + webcam calibration `user_sign[calib]`; strictly held-out `user_sign[test]` 391 clips):
+Evaluated across **101 classes (`100` Thai signs & phrases + `null_act`)** combining **TSL-51** (51 core multi-signer words + TTRS/NADT/RoyalSoc dictionaries), **wassidak** (28 Thai conversation phrases), and **AruchaK** (21 MIT-licensed everyday Thai verbs/nouns):
 
-| Architecture | Zero-Shot Unseen (547) | Zero-Shot Top-3 | Held-Out Calibrated (391) | Held-Out Top-3 | Held-Out Macro-F1 |
-|---|---:|---:|---:|---:|---:|
-| `temporal_transformer` (v1 baseline) | 66.00% | 85.92% | — | — | — |
-| `multistream_tcn_bigru` (v2 isotropic) | 81.54% | 90.31% | — | — | — |
-| `v3_fast_se_resnet_tcn` (v3 multi-signer) | 87.02% | 95.61% | **96.68%** | **98.72%** | **97.14%** |
-| `v3_fast_tcn_bigru` **(v3 Deployed)** | **89.21%** | **95.61%** | **96.16%** | **98.47%** | **96.86%** |
+| Architecture | Classes | TSL-51 Held-Out (391) | Expanded 49 Held-Out (210) | Combined Acc (601) | Top-3 | Macro-F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| `temporal_transformer` (v1) | 52 | 66.00% (unseen) | — | — | 85.92% | 62.21% |
+| `multistream_tcn_bigru` (v2) | 52 | 81.54% (unseen) | — | — | 90.31% | 79.21% |
+| `v3_fast_tcn_bigru` (v3) | 52 | 96.16% (89.2% zero-shot) | — | — | 98.47% | 96.86% |
+| `v4_tsl100_se_resnet_tcn` **(v4 Deployed)** | **101** | **96.16%** | **97.14%** | **96.51%** | **98.50%** | **96.72%** |
 
-- Exported ONNX: `public/models/tsl51_model.onnx` (`3.20 MB`, `1.70 ms` CPU single-clip latency, `9.54e-07` PyTorch parity).
+- Exported ONNX: `public/models/tsl51_model.onnx` (`4.75 MB`, `1.29–1.45 ms` CPU single-clip latency, `ECE = 0.0215`, `2.86e-06` PyTorch parity).
 - Full details, limitations, and calibration script: see [`ml/README.md`](ml/README.md) and [`ml/artifacts/evaluation_report.md`](ml/artifacts/evaluation_report.md).
 
 ## Quick Start

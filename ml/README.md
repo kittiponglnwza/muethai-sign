@@ -32,23 +32,20 @@ python ml/scripts/03_train_and_export.py
 python ml/scripts/04_validate_and_calibrate.py
 ```
 
-## 3. Split Design (v3 Multi-Signer Real-Time)
+## 3. Split Design (v4 TSL-100 Expanded Vocabulary — 101 Classes)
 
-- **Stage 1 Multi-Signer Train (`16,466` clips):** `expert_01` + `expert_02` (`13,431` clips) + official Thai Sign Language dictionaries `TTRS`, `NADT (thsl)`, `Royal Society (thdict)` (`3,050` non-hflip clips from 122 orig videos).
-- **Validation (`202` clips):** Original-only clips from `expert_01` + `expert_02` with **0 overlap** in `original_video_id`.
-- **Stage 2 Webcam Calibration (`156` clips):** Official `user_sign[subset=calib]` (3 clips/class, `640×480` desktop webcam).
-- **Strictly Held-Out Test (`391` clips):** `user_sign[subset=test]` (**0% overlap** with `calib`), plus Stage 1 Zero-Shot Unseen benchmark on all `547` `user_sign` clips.
+- **Core TSL-51 (`51` words + `null_act`):** `expert_01` + `expert_02` (`13,431` clips) + official Thai dictionaries `TTRS`, `NADT`, `Royal Society` (`3,050` non-hflip clips) + webcam calib (`156` clips), evaluated on strictly held-out `user_sign[test]` (`391` clips).
+- **Expanded Thai Conversation Phrases (`wassidak/Thai-sign-language-translator`):** `28` everyday Thai phrases (`80/20` clip split: `24` train / `6` held-out test per class) + extra webcam samples for `สวัสดี`, `ขอบคุณ`, and `null_act`.
+- **Expanded Everyday Thai Verbs & Nouns (`AruchaK/Mediapipe_ThaiHandSign`, MIT):** `21` curated everyday words (`80/20` clip split: `10` train / `2` held-out test per class).
 
 ## 4. Measured Results (`ml/artifacts/evaluation_report.md`)
 
-| Architecture | Params | Zero-Shot Unseen (547) | Zero-Shot Macro-F1 | Held-Out Calibrated (391) | Held-Out Top-3 | Held-Out Macro-F1 |
-|---|---:|---:|---:|---:|---:|---:|
-| `temporal_transformer` (v1) | 935,572 | 66.00% | 62.21% | — | — | — |
-| `multistream_tcn_bigru` (v2) | 1,068,277 | 81.54% | 79.21% | — | — | — |
-| `v3_fast_se_resnet_tcn` (v3) | 1,014,853 | 87.02% | 85.72% | **96.68%** | **98.72%** | **97.14%** |
-| `v3_fast_tcn_bigru` **(v3 Exported)** | 814,133 | **89.21%** | **88.38%** | **96.16%** | **98.47%** | **96.86%** |
+| Architecture | Classes | Params | TSL-51 Held-Out (391) | Extra-49 Held-Out (210) | Combined Acc (601) | Top-3 | Macro-F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `v4_tsl100_tcn_bigru` | 101 | 1,031,190 | 95.65% | 95.24% | 95.51% | **98.84%** | 95.93% |
+| `v4_tsl100_se_resnet_tcn` **(v4 Exported)** | **101** | 1,219,414 | **96.16%** | **97.14%** | **96.51%** | 98.50% | **96.72%** |
 
-- **Exported ONNX:** `public/models/tsl51_model.onnx` (`3.20 MB`, max abs diff vs PyTorch `9.54e-07`, CPU latency `1.70 ms`, calibrated `ECE = 0.0239`).
+- **Exported ONNX:** `public/models/tsl51_model.onnx` (`4.75 MB`, max abs diff vs PyTorch `2.86e-06`, CPU latency `1.29–1.45 ms`, test `ECE = 0.0215`).
 - **Key v2 Improvements & Remaining Limitations (Honest Disclosure):**
   1. Fixing aspect-ratio distortion (`y *= H/W`), eliminating Pose-Z contamination from hand Z, suppressing resting lap-hands, active-span trimming, and adding an in-graph Dual-Stream Spatial + Palm-Normalized 3D Handshape extractor lifted unseen-signer accuracy from **66.00% → 81.54%** (+15.54%) and Macro-F1 from **62.21% → 79.21%** (+17.00%).
   2. Raw `null_act` recall jumped from **21.7% → 56.5%**, and in the browser (`src/ai/tsl51Pipeline.ts`) we further guard against idle false positives with temperature calibration (`T = 1.08`), margin + Shannon entropy rejection, EMA + temporal majority voting, and kinematic wrist motion-energy idle gating.

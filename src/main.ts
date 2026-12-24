@@ -1140,7 +1140,8 @@ function updateTrackingHud(frame: TrackingFrame): void {
 
 function updateOnnxDecisionUI(pred: Tsl51Prediction): void {
   const d = pred.decision;
-  onnxModelStatusEl.textContent = `51 คำ TSL · ${pred.latencyMs.toFixed(1)} ms`;
+  const vocabCount = cachedVocabLabels.length || 100;
+  onnxModelStatusEl.textContent = `${vocabCount} คำ/ประโยค TSL · ${pred.latencyMs.toFixed(1)} ms`;
   onnxCalibMetaEl.textContent = `T=${DEFAULT_CALIBRATION_CONFIG.temperature.toFixed(2)} · Margin: ${(d.margin * 100).toFixed(0)}% · Entropy: ${d.entropy.toFixed(2)}`;
   onnxMotionMetaEl.textContent = `Motion: ${d.motionEnergy.toFixed(3)}`;
 
@@ -1938,10 +1939,12 @@ renderTranscriptFeed();
 renderSegmentedQueue();
 renderActiveLesson();
 void tsl51Onnx.init().then((ok) => {
-  onnxModelStatusEl.textContent = ok
-    ? 'พร้อมใช้ (51 คำ TSL · ออฟไลน์ 100%)'
-    : 'โหลดโมเดลออฟไลน์ไม่สำเร็จ · ใช้โหมด Gemini Vision ได้';
   if (ok) {
     cachedVocabLabels = tsl51Onnx.getLabels().filter((l) => !l.is_null);
+    const n = cachedVocabLabels.length;
+    onnxModelStatusEl.textContent = `พร้อมใช้ (${n} คำ/ประโยค TSL · ออฟไลน์ 100%)`;
+    btnModelInfo.textContent = `โมเดล & ${n} คำ`;
+  } else {
+    onnxModelStatusEl.textContent = 'โหลดโมเดลออฟไลน์ไม่สำเร็จ · ใช้โหมด Gemini Vision ได้';
   }
 });

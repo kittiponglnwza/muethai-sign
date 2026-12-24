@@ -41,7 +41,7 @@
 
         <div class="duo-stats" aria-label="ความคืบหน้าและประสิทธิภาพ">
           <button id="btn-model-info" type="button" class="btn btn-outline btn-sm" aria-haspopup="dialog">
-            โมเดล &amp; 51 คำ
+            โมเดล &amp; 100 คำ
           </button>
           <span class="stat-pill stat-xp" id="duo-xp-badge">0 XP</span>
           <span class="stat-pill stat-fps" id="badge-fps">0 fps</span>
@@ -122,7 +122,7 @@
 
             <div class="stage-footer">
               <span id="model-status" class="muted-meta">
-                MediaPipe Pose + 2 Hands ออฟไลน์ · TSL-51 ONNX (51 คำ) + Gemini Vision
+                MediaPipe Pose + 2 Hands ออฟไลน์ · TSL-100 ONNX (100 คำ/ประโยค) + Gemini Vision
               </span>
               <div class="hand-legend">
                 <span class="legend-item"><span class="legend-dot dot-left"></span>มือซ้าย (L)</span>
@@ -446,7 +446,7 @@
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <h2 id="model-modal-title" class="section-title">ความโปร่งใสโมเดล TSL-51 &amp; คำศัพท์ที่รองรับ</h2>
+            <h2 id="model-modal-title" class="section-title">ความโปร่งใสโมเดล TSL-100 &amp; คำศัพท์ที่รองรับ</h2>
             <span class="muted-meta">ข้อมูลผลทดสอบจริงแบบไม่รั่วไหลข้ามผู้ทำท่า (Zero-Leakage Unseen-Signer Evaluation)</span>
           </div>
           <button id="btn-close-model-modal" type="button" class="btn btn-outline btn-sm" aria-label="ปิดหน้าต่าง">
@@ -456,31 +456,31 @@
 
         <div class="modal-metrics-grid">
           <div class="metric-tile">
-            <span class="metric-label">Zero-Shot Unseen (547)</span>
-            <strong class="metric-val">89.2%</strong>
+            <span class="metric-label">คลังคำ/ประโยคออฟไลน์</span>
+            <strong class="metric-val">100 คำ</strong>
           </div>
           <div class="metric-tile">
-            <span class="metric-label">Webcam Held-Out (391)</span>
-            <strong class="metric-val">96.2%</strong>
+            <span class="metric-label">Held-Out Top-1 (601)</span>
+            <strong class="metric-val">96.5%</strong>
           </div>
           <div class="metric-tile">
             <span class="metric-label">Top-3 / Macro F1</span>
-            <strong class="metric-val">98.5% / 96.9%</strong>
+            <strong class="metric-val">98.5% / 96.7%</strong>
           </div>
           <div class="metric-tile">
             <span class="metric-label">ONNX CPU Latency</span>
-            <strong class="metric-val">1.7 ms</strong>
+            <strong class="metric-val">1.3 ms</strong>
           </div>
         </div>
 
         <div class="modal-notice">
           <strong>ขอบเขตและข้อจำกัดอย่างตรงไปตรงมา:</strong>
-          โมเดลออฟไลน์ v3 <code>tsl51_model.onnx</code> (Fast Hands-Only Multi-Stream TCN-BiGRU, <code>3.2 MB</code>, <code>T=24</code>) รองรับ <strong>51 คำภาษามือไทยเดี่ยว + ท่าพักมือ (null_act)</strong> ฝึกจากหลายผู้ทำท่า (<code>expert_01</code>, <code>expert_02</code>, พจนานุกรม TTRS, สมาคมคนหูหนวกฯ, ราชบัณฑิตยสภา + webcam calibration 156 คลิป) จากชุดข้อมูล <strong>TSL-51 จุฬาลงกรณ์มหาวิทยาลัย (CC BY-NC-SA 4.0 เพื่อการศึกษาและวิจัยที่ไม่แสวงหากำไรเท่านั้น)</strong> ตัดพิกัดข้อศอก/ข้อมือ Pose ที่หลุดขอบล่างกล้องออก ใช้เฉพาะมือ 2 ข้างอ้างอิงไหล่ + หน้าต่างเรียลไทม์ 1.5 วิ + โหวตข้ามเฟรมเพื่อความแม่นและไวบนกล้องโน้ตบุ๊ก
+          โมเดลออฟไลน์ v4 <code>tsl51_model.onnx</code> (Fast Hands-Only Multi-Stream SE-ResNet-TCN, <code>4.75 MB</code>, <code>T=24</code>, <code>ECE=0.021</code>) รองรับ <strong>100 คำและประโยคภาษามือไทย + ท่าพักมือ (null_act)</strong> รวม 3 แหล่งข้อมูล: <strong>TSL-51 จุฬาฯ</strong> (51 คำ · CC BY-NC-SA 4.0) + <strong>wassidak</strong> (28 ประโยคสนทนาไทย) + <strong>AruchaK MIT</strong> (21 คำกริยา/คำนามชีวิตประจำวัน) — คำหลัก 51 คำฝึกข้ามหลายผู้ทำท่า (Zero-Shot Unseen 89.2%) ส่วน 49 คำ/ประโยคเสริมมีผู้ทำท่า 1 คนต่อแหล่ง จึงแนะนำทำท่าตามมาตรฐานและใช้ Gemini Vision ช่วยสำหรับประโยคอิสระนอกชุดคำศัพท์ครับ
         </div>
 
         <div class="vocab-search-wrap">
-          <input id="vocab-search-input" type="search" class="vocab-search-input" placeholder="ค้นหาคำศัพท์ TSL-51 (เช่น สวัสดี, ขอบคุณ, กิน, ที่ไหน)…" aria-label="ค้นหาคำศัพท์ TSL-51" />
-          <span id="vocab-count-label" class="muted-meta">51 คำ</span>
+          <input id="vocab-search-input" type="search" class="vocab-search-input" placeholder="ค้นหาคำ/ประโยค TSL-100 (เช่น สวัสดี, ขอบคุณ, ฝนตก, ยินดีที่ได้รู้จัก, ฉันไม่เข้าใจ)…" aria-label="ค้นหาคำศัพท์ TSL-100" />
+          <span id="vocab-count-label" class="muted-meta">100 คำ</span>
         </div>
 
         <div id="vocab-grid" class="vocab-grid"></div>

@@ -1,41 +1,21 @@
 {
-  "dataset": "TSL-51 Multi-Signer Real-Time v3 (expert_primary + TTRS/NADT/RoyalSoc dictionaries + webcam calib)",
-  "source_url": "https://huggingface.co/datasets/Namonpas/thai-sign-language-tsl51",
+  "dataset": "SIGNLINK TSL-100 Multi-Source v4 (TSL-51 + wassidak Thai Phrases + AruchaK MIT Everyday Vocab)",
+  "sources": [
+    "Namonpas/thai-sign-language-tsl51 (Chulalongkorn Univ. · CC BY-NC-SA 4.0 · 51 words + null)",
+    "wassidak/Thai-sign-language-translator (28 everyday Thai phrases)",
+    "AruchaK/Mediapipe_ThaiHandSign (MIT License · 21 everyday Thai verbs/nouns)"
+  ],
   "license": "CC BY-NC-SA 4.0 (Non-commercial research & educational use only)",
   "seq_len": 24,
   "feature_dim": 128,
-  "feature_layout": "21 LH * 3 (x_torso, y_torso_iso, z_wrist_rel) + 21 RH * 3 (x_torso, y_torso_iso, z_wrist_rel) + [lh_present, rh_present] (zero off-screen Pose elbows/wrists!)",
-  "normalization": "aspect-ratio isotropic (y *= H/W), shoulder-only anchor (11,12), wrist-relative hand Z, lap-hand suppression, active-span trimmed to 24 frames",
-  "num_classes": 52,
+  "num_classes": 101,
+  "vocab_size": 100,
   "splits": {
-    "train_experts_and_dicts": {
-      "samples": 16466,
-      "sources": [
-        "expert_01",
-        "expert_02",
-        "ttrs",
-        "thsl (NADT)",
-        "thdict (Royal Society)"
-      ]
-    },
-    "val": {
-      "samples": 202,
-      "originals_only": true,
-      "overlap_with_train_original_video_id": 0
-    },
-    "webcam_calib": {
-      "samples": 156,
-      "source": "user_sign[subset=calib] (3 clips/class, 640x480 webcam)"
-    },
-    "test_heldout": {
-      "samples": 391,
-      "source": "user_sign[subset=test] (strictly held-out, 0% overlap with calib)"
-    }
-  },
-  "skipped_files": {
-    "train": 0,
-    "val": 0,
-    "calib": 0,
-    "test": 0
+    "tsl51_train": 16466,
+    "tsl51_val": 202,
+    "tsl51_webcam_calib": 156,
+    "tsl51_heldout_test": 391,
+    "extra_train_orig": 954,
+    "extra_heldout_test": 210
   }
 }

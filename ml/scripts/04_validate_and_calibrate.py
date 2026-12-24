@@ -105,6 +105,9 @@ def main() -> None:
     X_train, y_train = data["X_train"], data["y_train"]
     X_val, y_val = data["X_val"], data["y_val"]
     X_test, y_test = data["X_test"], data["y_test"]
+    if "X_extra_test" in data and "y_extra_test" in data:
+        X_test = np.concatenate([X_test, data["X_extra_test"]], axis=0)
+        y_test = np.concatenate([y_test, data["y_extra_test"]], axis=0)
 
     quality = [
         audit_split_quality("train", X_train, y_train, num_classes),
