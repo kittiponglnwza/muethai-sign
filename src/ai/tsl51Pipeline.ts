@@ -51,7 +51,7 @@ export const DEFAULT_CALIBRATION_CONFIG: CalibrationConfig = {
   nullThreshold: 0.34,
   idleMotionThreshold: 0.008,
   minHandPresenceRatio: 0.20,
-  emaAlpha: 0.72,
+  emaAlpha: 0.78,
   voteWindowSize: 3,
   minConsistentVotes: 2,
 };
@@ -361,9 +361,9 @@ export class TemporalVoteSmoother {
       };
     }
 
-    // Allow snappy 1-window recognition when single-window confidence & margin are overwhelmingly decisive
+    // Allow snappy 1-window recognition when single-window confidence & margin are decisive
     const fastTrackStrong =
-      top1Conf >= 0.86 && margin >= 0.45 && entropy <= 0.40 && nullProb < 0.15;
+      top1Conf >= 0.74 && margin >= 0.24 && entropy <= 0.55 && nullProb < 0.20;
     if (voteCount < this.config.minConsistentVotes && !fastTrackStrong) {
       return {
         status: 'uncertain',

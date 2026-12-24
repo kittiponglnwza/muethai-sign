@@ -284,7 +284,7 @@ export class Tsl51OnnxRecognizer {
   private readonly segmenter: ContinuousSignSegmenter;
   private busy = false;
 
-  constructor(windowMs = 1500, calibration?: Partial<CalibrationConfig>) {
+  constructor(windowMs = 1150, calibration?: Partial<CalibrationConfig>) {
     this.windowMs = windowMs;
     this.smoother = new TemporalVoteSmoother(calibration);
     this.segmenter = new ContinuousSignSegmenter();

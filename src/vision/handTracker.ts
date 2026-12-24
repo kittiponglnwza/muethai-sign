@@ -96,7 +96,39 @@ export class HandTracker {
   private cachedFaceExp: FacialExpressionState | null = null;
   private cachedFaceAtMs = 0;
   private lastFaceAttemptAtMs = 0;
+  private faceEnabled = true;
+  private auxCanvas: HTMLCanvasElement | null = null;
+  private auxCtx: CanvasRenderingContext2D | null = null;
   private readonly headGestureTracker = new HeadGestureTracker();
+  public lastTimings = { handMs: 0, poseMs: 0, faceMs: 0, totalMs: 0, handDelegate: 'unknown', poseDelegate: 'unknown', faceDelegate: 'unknown' };
+
+  setFaceEnabled(enabled: boolean): void {
+    this.faceEnabled = enabled;
+    if (!enabled) {
+      this.cachedFace = null;
+      this.cachedFaceExp = null;
+      this.cachedFaceAtMs = 0;
+    }
+  }
+
+  private getDownscaledFrame(video: HTMLVideoElement): HTMLVideoElement | HTMLCanvasElement {
+    const vw = video.videoWidth || 640;
+    const vh = video.videoHeight || 480;
+    if (vw <= 320 || typeof document === 'undefined') return video;
+    const targetW = 320;
+    const targetH = Math.max(180, Math.round((vh / vw) * targetW));
+    if (!this.auxCanvas) {
+      this.auxCanvas = document.createElement('canvas');
+      this.auxCtx = this.auxCanvas.getContext('2d', { alpha: false });
+    }
+    if (!this.auxCtx) return video;
+    if (this.auxCanvas.width !== targetW || this.auxCanvas.height !== targetH) {
+      this.auxCanvas.width = targetW;
+      this.auxCanvas.height = targetH;
+    }
+    this.auxCtx.drawImage(video, 0, 0, targetW, targetH);
+    return this.auxCanvas;
+  }
 
   async init(): Promise<void> {
     if (this.landmarker) return;
@@ -118,11 +150,13 @@ export class HandTracker {
             baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: 'GPU' },
             ...handCommon,
           });
+          this.lastTimings.handDelegate = 'GPU';
         } catch {
           this.landmarker = await HandLandmarker.createFromOptions(vision, {
             baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: 'CPU' },
             ...handCommon,
           });
+          this.lastTimings.handDelegate = 'CPU';
         }
 
         // Load lightweight PoseLandmarker for upper-body tracking + anatomical L/R wrist lock
@@ -138,12 +172,14 @@ export class HandTracker {
             baseOptions: { modelAssetPath: POSE_MODEL_URL, delegate: 'GPU' },
             ...poseCommon,
           });
+          this.lastTimings.poseDelegate = 'GPU';
         } catch {
           try {
             this.poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
               baseOptions: { modelAssetPath: POSE_MODEL_URL, delegate: 'CPU' },
               ...poseCommon,
             });
+            this.lastTimings.poseDelegate = 'CPU';
           } catch {
             // Pose is additive; continue cleanly with hands if pose fails to load
             this.poseLandmarker = null;
@@ -164,12 +200,14 @@ export class HandTracker {
             baseOptions: { modelAssetPath: FACE_MODEL_URL, delegate: 'GPU' },
             ...faceCommon,
           });
+          this.lastTimings.faceDelegate = 'GPU';
         } catch {
           try {
             this.faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
               baseOptions: { modelAssetPath: FACE_MODEL_URL, delegate: 'CPU' },
               ...faceCommon,
             });
+            this.lastTimings.faceDelegate = 'CPU';
           } catch {
             // Face is additive; never block hand/pose tracking
             this.faceLandmarker = null;
@@ -188,6 +226,9 @@ export class HandTracker {
     if (!this.landmarker || video.readyState < 2) {
       return { hands: [], pose: null, face: null, facialExpression: null };
     }
+    const tStart = performance.now();
+    let poseMs = 0;
+    let faceMs = 0;
 
     // Expire stale pose / face after 1200ms (smooth HUD with zero flicker)
     if (this.cachedPose && timestampMs - this.cachedPoseAtMs > 1200) {
@@ -198,19 +239,21 @@ export class HandTracker {
       this.cachedFaceExp = null;
     }
 
-    // Time-throttle Pose (~6 Hz) and Face (~3 Hz) AND stagger them so they NEVER both run on the same frame.
-    // This keeps main-thread HandLandmarker fast (~25-30 FPS instead of dropping to 5 FPS).
+    // Time-throttle Pose (~7 Hz) and Face (~2.5 Hz) on a lightweight 320px downscaled frame
+    // AND stagger them so they NEVER both run on the same animation frame.
     let ranPoseThisFrame = false;
     let pose: Point3D[] | null = this.cachedPose;
     if (
       this.poseLandmarker &&
-      (timestampMs - this.lastPoseAttemptAtMs >= 160 || !this.cachedPose)
+      (timestampMs - this.lastPoseAttemptAtMs >= 140 || !this.cachedPose)
     ) {
       this.lastPoseAttemptAtMs = timestampMs;
       ranPoseThisFrame = true;
+      const tp0 = performance.now();
       try {
+        const poseSource = this.getDownscaledFrame(video);
         const poseRes: PoseLandmarkerResult = this.poseLandmarker.detectForVideo(
-          video,
+          poseSource,
           timestampMs,
         );
         if (poseRes.landmarks?.[0]?.length) {
@@ -224,19 +267,23 @@ export class HandTracker {
       } catch {
         pose = this.cachedPose;
       }
+      poseMs = performance.now() - tp0;
     }
 
-    let face: Point3D[] | null = this.cachedFace;
-    let facialExpression: FacialExpressionState | null = this.cachedFaceExp;
+    let face: Point3D[] | null = this.faceEnabled ? this.cachedFace : null;
+    let facialExpression: FacialExpressionState | null = this.faceEnabled ? this.cachedFaceExp : null;
     if (
+      this.faceEnabled &&
       this.faceLandmarker &&
       !ranPoseThisFrame &&
-      timestampMs - this.lastFaceAttemptAtMs >= 340
+      timestampMs - this.lastFaceAttemptAtMs >= 400
     ) {
       this.lastFaceAttemptAtMs = timestampMs;
+      const tf0 = performance.now();
       try {
+        const faceSource = this.getDownscaledFrame(video);
         const faceRes: FaceLandmarkerResult = this.faceLandmarker.detectForVideo(
-          video,
+          faceSource,
           timestampMs,
         );
         if (faceRes.faceLandmarks?.[0]?.length) {
@@ -263,13 +310,20 @@ export class HandTracker {
         face = this.cachedFace;
         facialExpression = this.cachedFaceExp;
       }
+      faceMs = performance.now() - tf0;
     }
     this.frameCounter++;
 
+    const th0 = performance.now();
     const result: HandLandmarkerResult = this.landmarker.detectForVideo(
       video,
       timestampMs,
     );
+    const handMs = performance.now() - th0;
+    this.lastTimings.handMs = handMs;
+    if (poseMs > 0) this.lastTimings.poseMs = poseMs;
+    if (faceMs > 0) this.lastTimings.faceMs = faceMs;
+    this.lastTimings.totalMs = performance.now() - tStart;
 
     if (!result.landmarks || result.landmarks.length === 0) {
       return { hands: [], pose, face, facialExpression };
@@ -503,12 +557,21 @@ export function drawTrackingOverlay(
   }
 
   // 1. Draw upper-body pose skeleton (shoulders, arms, torso) cleanly
+  // Snap Pose wrists (15=Left, 16=Right) directly to live HandLandmarker wrists so arms NEVER lag behind moving hands!
   if (frame.pose) {
+    const liveLeftWrist = frame.hands.find((h) => h.handedness === 'Left')?.landmarks[0];
+    const liveRightWrist = frame.hands.find((h) => h.handedness === 'Right')?.landmarks[0];
+    const getPosePt = (idx: number): Point3D | undefined => {
+      if (idx === 15 && liveLeftWrist) return liveLeftWrist;
+      if (idx === 16 && liveRightWrist) return liveRightWrist;
+      return frame.pose?.[idx];
+    };
+
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
     ctx.lineWidth = 2.5;
     for (const [aIdx, bIdx] of UPPER_BODY_CONNECTIONS) {
-      const a = frame.pose[aIdx];
-      const b = frame.pose[bIdx];
+      const a = getPosePt(aIdx);
+      const b = getPosePt(bIdx);
       if (!a || !b) continue;
       ctx.beginPath();
       ctx.moveTo(mapX(a.x), mapY(a.y));
@@ -517,7 +580,7 @@ export function drawTrackingOverlay(
     }
 
     for (const jIdx of UPPER_BODY_JOINTS) {
-      const pt = frame.pose[jIdx];
+      const pt = getPosePt(jIdx);
       if (!pt) continue;
       ctx.beginPath();
       ctx.arc(mapX(pt.x), mapY(pt.y), 4.5, 0, Math.PI * 2);

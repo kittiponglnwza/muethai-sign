@@ -74,6 +74,8 @@ let mode: 'practice' | 'translate' = 'practice';
 let cameraActive = false;
 let mirrored = true;
 let showSkeleton = true;
+let showFace = true;
+let videoTestSpeed = 1.0;
 let cameraExpanded = false;
 let activeModuleFilter: 'all' | LessonModule = 'all';
 let rafId: number | null = null;
@@ -181,7 +183,9 @@ const btnReplayVideo = $<HTMLButtonElement>('btn-replay-video');
 const videoFileInput = $<HTMLInputElement>('video-file-input');
 const btnMirror = $<HTMLButtonElement>('btn-mirror');
 const btnSkeleton = $<HTMLButtonElement>('btn-skeleton');
+const btnFaceToggle = $<HTMLButtonElement>('btn-face-toggle');
 const btnExpandCam = $<HTMLButtonElement>('btn-expand-cam');
+const btnVideoSpeed = $<HTMLButtonElement>('btn-video-speed');
 
 // Practice DOM
 const lessonStripEl = $<HTMLDivElement>('lesson-strip');
@@ -1074,6 +1078,7 @@ async function startCamera(): Promise<void> {
     videoEl.onended = null;
     videoTestMode = false;
     btnReplayVideo.classList.add('hidden');
+  btnVideoSpeed.classList.add('hidden');
     mirrored = true;
     videoEl.classList.toggle('mirrored', mirrored);
     btnMirror.textContent = 'กลับด้าน';
@@ -1146,6 +1151,7 @@ function stopCamera(clearError = true): void {
     uploadedVideoName = '';
   }
   btnReplayVideo.classList.add('hidden');
+  btnVideoSpeed.classList.add('hidden');
   cameraStageEl.style.removeProperty('--cam-ar');
   ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
   placeholderEl.classList.remove('hidden');
@@ -1234,6 +1240,9 @@ async function startVideoFileTest(file: File): Promise<void> {
     btnToggleCam.classList.remove('btn-green');
     btnToggleCam.classList.add('btn-danger');
     btnReplayVideo.classList.remove('hidden');
+    btnVideoSpeed.classList.remove('hidden');
+    videoEl.playbackRate = videoTestSpeed;
+    btnVideoSpeed.textContent = `ความเร็ว: ${videoTestSpeed}x`;
     modelStatusEl.textContent = `โหมดเทสวิดีโอ: ${uploadedVideoName} (MediaPipe + TSL-100 ONNX สด)`;
 
     videoEl.onended = () => {
@@ -1376,11 +1385,13 @@ function updateOnnxDecisionUI(pred: Tsl51Prediction): void {
 }
 
 function updateLiveInterpreterFrame(frame: TrackingFrame, now: number): void {
-  // Run fast v3 real-time TSL-51 ONNX model every 160ms with isotropic video aspect ratio
-  tsl51Onnx.pushFrame(frame, now, videoEl.videoWidth || 640, videoEl.videoHeight || 480);
-  if (tsl51Onnx.isReady() && now - lastOnnxInferAt >= 160) {
+  // Use true video playback timeline (ms) during MP4 testing so the 1.15s temporal window
+  // stays 1:1 synchronized with the video even at 0.75x slow-motion or brief FPS dips!
+  const sampleTsMs = videoTestMode ? videoEl.currentTime * 1000 : now;
+  tsl51Onnx.pushFrame(frame, sampleTsMs, videoEl.videoWidth || 640, videoEl.videoHeight || 480);
+  if (tsl51Onnx.isReady() && now - lastOnnxInferAt >= 90) {
     lastOnnxInferAt = now;
-    void tsl51Onnx.predictLatest(now).then((pred) => {
+    void tsl51Onnx.predictLatest(sampleTsMs).then((pred) => {
       if (!pred || mode !== 'translate') return;
       latestOnnxPred = pred;
       updateOnnxDecisionUI(pred);
@@ -1539,6 +1550,7 @@ function loop(): void {
       mirrored,
       isRecording: manualRecording || autoCapturing || !hudRecordingEl.classList.contains('hidden'),
       showSkeleton,
+      showFace,
       guideZone:
         mode === 'practice' && !quizMode ? activeLesson().guideZone : undefined,
     });
@@ -1554,6 +1566,12 @@ function loop(): void {
     if (now - fpsWindowStart >= 500) {
       const fps = Math.round((fpsFrames * 1000) / (now - fpsWindowStart));
       badgeFpsEl.textContent = `${fps} fps`;
+      (window as unknown as Record<string, unknown>).__signlinkPerf = {
+        fps,
+        ...tracker.lastTimings,
+        onnxMs: latestOnnxPred?.latencyMs ?? 0,
+        tokens: tsl51Onnx.getSegmentedTokens().map((t) => `${t.thai}(${Math.round(t.confidence * 100)}%)`),
+      };
       fpsFrames = 0;
       fpsWindowStart = now;
     }
@@ -1911,6 +1929,23 @@ btnMirror.addEventListener('click', () => {
 btnSkeleton.addEventListener('click', () => {
   showSkeleton = !showSkeleton;
   btnSkeleton.setAttribute('aria-pressed', String(showSkeleton));
+});
+
+btnFaceToggle.addEventListener('click', () => {
+  showFace = !showFace;
+  tracker.setFaceEnabled(showFace);
+  btnFaceToggle.setAttribute('aria-pressed', String(showFace));
+  btnFaceToggle.textContent = showFace ? 'ใบหน้า: เปิด' : 'ใบหน้า: ปิด (ลื่นสุด)';
+  showToast(showFace ? 'เปิดจับสีหน้า (Face NMM)' : 'ปิดจับสีหน้าแล้ว — โฟกัสมือลื่นเต็ม FPS');
+});
+
+btnVideoSpeed.addEventListener('click', () => {
+  const speeds = [1.0, 0.75, 0.5];
+  const nextIdx = (speeds.indexOf(videoTestSpeed) + 1) % speeds.length;
+  videoTestSpeed = speeds[nextIdx];
+  videoEl.playbackRate = videoTestSpeed;
+  btnVideoSpeed.textContent = `ความเร็ว: ${videoTestSpeed}x`;
+  showToast(`ปรับความเร็ววิดีโอเทสเป็น ${videoTestSpeed}x`);
 });
 
 btnExpandCam.addEventListener('click', () => {
