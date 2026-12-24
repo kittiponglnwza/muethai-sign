@@ -108,13 +108,14 @@ function buildDirectPrompt(
 
   if (mode === 'compose') {
     return [
-      'You are a Thai Sign Language (TSL) linguist converting an ordered sequence of recognized TSL glosses into natural, fluent spoken Thai.',
-      'Important TSL grammar rule: Thai Sign Language often uses SOV / OSV / Topic-Comment word order, so you MUST reorder glosses into natural Thai SVO (e.g., ["ฉัน", "ข้าว", "กิน"] -> "ฉันกินข้าว", ["ขนมปัง", "ฉัน", "กิน"] -> "ฉันกินขนมปัง", ["กรุงเทพฯ", "ฉัน", "เที่ยว", "ชอบ"] -> "ฉันชอบเที่ยวกรุงเทพฯ", ["วันนี้", "คุณ", "ข้าว", "กิน", "ไป", "ที่ไหน"] -> "วันนี้คุณไปกินข้าวที่ไหน").',
+      'You are an expert Thai Sign Language (TSL) linguist converting a raw stream of recognized TSL sign tokens into clean, natural, fluent spoken Thai sentences.',
+      'Important TSL grammar & denoising rules:',
+      '1. TSL uses SOV / OSV / Topic-Comment order, so reorder into natural Thai SVO (e.g., ["ฉัน", "ข้าว", "กิน"] -> "ฉันกินข้าว", ["ขนมปัง", "ฉัน", "กิน"] -> "ฉันกินขนมปัง", ["ภาษามือ", "ฉัน", "เรียน", "ชอบ"] -> "ฉันชอบเรียนภาษามือ", ["วันนี้", "คุณ", "ข้าว", "กิน", "ไป", "ที่ไหน"] -> "วันนี้คุณไปกินข้าวที่ไหน").',
+      '2. Ignore obvious single-token sliding-window transition glitches that make no grammatical sense with neighboring signs, deduplicate consecutive repeats, and split multiple sentences cleanly.',
+      '3. Never invent new names, places, or facts not supported by the core tokens.',
       signsBlock,
-      'Strict anti-hallucination rules:',
-      '1. Only use meaning present in the provided gloss tokens. Do NOT invent new names, places, or facts. Deduplicate consecutive repeated glosses cleanly.',
-      '2. Return ONLY valid JSON with no markdown fences:',
-      '{"isSigning": true, "thai": "natural fluent Thai sentence", "english": "natural English translation", "signsDetected": ["exact input glosses"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note explaining how the TSL glosses were reordered into natural Thai"}',
+      'Return ONLY valid JSON with no markdown fences:',
+      '{"isSigning": true, "thai": "natural fluent spoken Thai sentence(s)", "english": "natural fluent English translation", "signsDetected": ["cleaned core Thai glosses"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note explaining how Gemini reordered and denoised the TSL tokens"}',
     ].join('\n');
   }
 

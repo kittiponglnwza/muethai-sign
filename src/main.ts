@@ -362,8 +362,8 @@ function stateLabelTh(state: FingerState): string {
 }
 
 function sourceDisplayLabel(source: OutputSourceKind): string {
-  if (source === 'onnx-offline') return 'TSL-51 ออฟไลน์ (คำที่โมเดลจับได้)';
-  if (source === 'ai-composed') return 'AI เรียบเรียงจากคิวคำ TSL-51';
+  if (source === 'onnx-offline') return 'TSL-100 ออฟไลน์';
+  if (source === 'ai-composed') return 'Gemini AI เรียบเรียงประโยค';
   return 'AI แปลประโยค (Gemini Vision)';
 }
 
@@ -990,20 +990,18 @@ async function composeSentenceFromQueue(): Promise<void> {
     );
   } catch (err) {
     if (reqSeq !== geminiRequestSeq) return;
-    // Graceful offline fallback: reorder TSL glosses into natural Thai offline (e.g. "ฉัน ข้าว กิน" -> "ฉันกินข้าว")
+    // Graceful offline fallback: reorder TSL glosses into natural Thai offline
     const offline = composeNaturalThaiOffline(glosses);
     const msg = err instanceof Error ? err.message : 'เชื่อมต่อ Gemini ไม่สำเร็จ';
-    showToast(`${msg} — เรียบเรียงประโยคไทยแบบออฟไลน์แทน`);
+    showToast(`Gemini: ${msg} — ใช้ตัวเรียบเรียงออฟไลน์แทนชั่วคราว`);
     displayInterpretedOutput(
       {
         isSigning: true,
         thai: offline.thai || glosses.join(' '),
-        english: tokens.map((t) => t.english).join(' '),
+        english: '',
         signsDetected: offline.cleanedGlosses.length > 0 ? offline.cleanedGlosses : glosses,
         confidence: 'medium',
-        coachingTipTh: offline.wasReordered
-          ? `เรียบเรียงไวยากรณ์ภาษามือเป็นภาษาไทยธรรมชาติแบบออฟไลน์ (${offline.cleanedGlosses.join(' → ')} ⇒ ${offline.thai})`
-          : 'แสดงประโยคจากโมเดล TSL-100 แบบออฟไลน์ (ไม่ได้เชื่อม Gemini)',
+        coachingTipTh: `Gemini ยังไม่ตอบกลับ (${msg}) · ใช้การเรียบเรียงออฟไลน์แทน`,
       },
       'onnx-offline',
     );
@@ -2037,16 +2035,15 @@ btnSpeakQueue.addEventListener('click', () => {
   const glosses = tokens.map((t) => t.thai);
   const offline = composeNaturalThaiOffline(glosses);
   const thai = offline.thai || glosses.join(' ');
-  const english = tokens.map((t) => t.english).join(' ');
   displayInterpretedOutput(
     {
       isSigning: true,
       thai,
-      english,
+      english: '',
       signsDetected: offline.cleanedGlosses.length > 0 ? offline.cleanedGlosses : glosses,
       confidence: 'high',
       coachingTipTh: offline.wasReordered
-        ? `เรียบเรียงประโยคไทยธรรมชาติแบบออฟไลน์ 100% (${offline.cleanedGlosses.join(' → ')} ⇒ ${thai})`
+        ? 'เรียบเรียงประโยคไทยแบบออฟไลน์ (กด "ให้ Gemini เรียบเรียงประโยคไทย" เพื่อให้ Gemini เกลาประโยคและตัดคำหลุดให้เป็นธรรมชาติยิ่งขึ้น)'
         : 'อ่านออกเสียงประโยคจากโมเดล TSL-100 แบบออฟไลน์ 100%',
     },
     'onnx-offline',

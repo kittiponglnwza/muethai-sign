@@ -91,9 +91,11 @@ export class HandTracker {
   private frameCounter = 0;
   private cachedPose: Point3D[] | null = null;
   private cachedPoseAtMs = 0;
+  private lastPoseAttemptAtMs = 0;
   private cachedFace: Point3D[] | null = null;
   private cachedFaceExp: FacialExpressionState | null = null;
   private cachedFaceAtMs = 0;
+  private lastFaceAttemptAtMs = 0;
   private readonly headGestureTracker = new HeadGestureTracker();
 
   async init(): Promise<void> {
@@ -187,17 +189,25 @@ export class HandTracker {
       return { hands: [], pose: null, face: null, facialExpression: null };
     }
 
-    // Expire stale pose / face after 800ms
-    if (this.cachedPose && timestampMs - this.cachedPoseAtMs > 800) {
+    // Expire stale pose / face after 1200ms (smooth HUD with zero flicker)
+    if (this.cachedPose && timestampMs - this.cachedPoseAtMs > 1200) {
       this.cachedPose = null;
     }
-    if (this.cachedFace && timestampMs - this.cachedFaceAtMs > 800) {
+    if (this.cachedFace && timestampMs - this.cachedFaceAtMs > 1200) {
       this.cachedFace = null;
       this.cachedFaceExp = null;
     }
 
+    // Time-throttle Pose (~6 Hz) and Face (~3 Hz) AND stagger them so they NEVER both run on the same frame.
+    // This keeps main-thread HandLandmarker fast (~25-30 FPS instead of dropping to 5 FPS).
+    let ranPoseThisFrame = false;
     let pose: Point3D[] | null = this.cachedPose;
-    if (this.poseLandmarker && (this.frameCounter % 4 === 0 || !this.cachedPose)) {
+    if (
+      this.poseLandmarker &&
+      (timestampMs - this.lastPoseAttemptAtMs >= 160 || !this.cachedPose)
+    ) {
+      this.lastPoseAttemptAtMs = timestampMs;
+      ranPoseThisFrame = true;
       try {
         const poseRes: PoseLandmarkerResult = this.poseLandmarker.detectForVideo(
           video,
@@ -218,7 +228,12 @@ export class HandTracker {
 
     let face: Point3D[] | null = this.cachedFace;
     let facialExpression: FacialExpressionState | null = this.cachedFaceExp;
-    if (this.faceLandmarker && (this.frameCounter % 3 === 0 || !this.cachedFace)) {
+    if (
+      this.faceLandmarker &&
+      !ranPoseThisFrame &&
+      timestampMs - this.lastFaceAttemptAtMs >= 340
+    ) {
+      this.lastFaceAttemptAtMs = timestampMs;
       try {
         const faceRes: FaceLandmarkerResult = this.faceLandmarker.detectForVideo(
           video,
@@ -312,9 +327,11 @@ export class HandTracker {
     this.faceLandmarker = null;
     this.cachedPose = null;
     this.cachedPoseAtMs = 0;
+    this.lastPoseAttemptAtMs = 0;
     this.cachedFace = null;
     this.cachedFaceExp = null;
     this.cachedFaceAtMs = 0;
+    this.lastFaceAttemptAtMs = 0;
     this.headGestureTracker.reset();
     this.frameCounter = 0;
     this.initPromise = null;

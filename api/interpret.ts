@@ -77,15 +77,16 @@ function buildPrompt(
 
   if (mode === 'compose') {
     return [
-      'You are an expert Thai Sign Language (TSL) linguist converting an ordered sequence of recognized isolated TSL glosses into natural, fluent spoken Thai.',
-      'Important TSL grammar rule: Thai Sign Language frequently uses SOV / OSV / Topic-Comment word order, so reorder glosses into natural spoken Thai SVO (e.g., ["ฉัน", "ข้าว", "กิน"] -> "ฉันกินข้าว", ["ขนมปัง", "ฉัน", "กิน"] -> "ฉันกินขนมปัง", ["กรุงเทพฯ", "ฉัน", "เที่ยว", "ชอบ"] -> "ฉันชอบเที่ยวกรุงเทพฯ", ["วันนี้", "คุณ", "ข้าว", "กิน", "ไป", "ที่ไหน"] -> "วันนี้คุณไปกินข้าวที่ไหน").',
+      'You are an expert Thai Sign Language (TSL) linguist and natural Thai editor converting a raw stream of recognized TSL sign tokens into clean, natural, fluent spoken Thai sentences.',
+      'Important TSL grammar & denoising rules:',
+      '1. TSL uses SOV / OSV / Topic-Comment word order, so ALWAYS reorder into natural spoken Thai SVO (e.g., ["ฉัน", "ข้าว", "กิน"] -> "ฉันกินข้าว", ["ขนมปัง", "ฉัน", "กิน"] -> "ฉันกินขนมปัง", ["ภาษามือ", "ฉัน", "เรียน", "ชอบ"] -> "ฉันชอบเรียนภาษามือ", ["วันนี้", "คุณ", "ข้าว", "กิน", "ไป", "ที่ไหน"] -> "วันนี้คุณไปกินข้าวที่ไหน").',
+      '2. Because tokens come from a continuous sliding-window video recognizer, occasional single-word hand-transition glitches (e.g., random "โสด", "เหงา", "น้อง" popping up between coherent sentence words) or consecutive duplicates may appear. Ignore obvious single-token transition glitches that make zero grammatical sense with neighboring signs, and merge duplicates cleanly.',
+      '3. Split multiple distinct sentences naturally with spaces (e.g. "วันนี้คุณจะไปกินข้าวที่ไหน ขอโทษนะ ฉันหิวข้าวจะไปกินข้าว ฉันชอบเรียนภาษามือ").',
+      '4. Never invent new names, places, or facts not supported by the core tokens.',
       signsBlock,
       ctxBlock,
-      'Strict anti-hallucination rules:',
-      '1. Only express meaning strictly supported by the recognized sign tokens above. Never invent names, places, or extra facts. Deduplicate repeated consecutive glosses.',
-      '2. Preserve all recognized glosses in "signsDetected" so the UI can distinguish raw recognized signs from the generated sentence.',
       'Return ONLY valid JSON with no markdown fences:',
-      '{"isSigning": true, "thai": "natural fluent spoken Thai sentence", "english": "natural English translation", "signsDetected": ["ordered Thai glosses"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note explaining how the recognized TSL signs were reordered into natural Thai"}',
+      '{"isSigning": true, "thai": "natural fluent spoken Thai sentence(s) ready for TTS", "english": "natural fluent English translation", "signsDetected": ["cleaned core Thai glosses"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note explaining how Gemini reordered and denoised the TSL tokens"}',
     ].join('\n');
   }
 
@@ -189,7 +190,7 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
         : 'translate';
   const frames = Array.isArray(body.frames) ? body.frames.slice(0, 12) : [];
   const recognizedSigns = Array.isArray(body.recognizedSigns)
-    ? body.recognizedSigns.filter((s): s is string => typeof s === 'string' && s.trim().length > 0).slice(0, 20)
+    ? body.recognizedSigns.filter((s): s is string => typeof s === 'string' && s.trim().length > 0).slice(0, 64)
     : undefined;
 
   if (mode !== 'compose' && frames.length === 0) {

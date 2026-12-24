@@ -58,6 +58,48 @@ describe('composeNaturalThaiOffline (TSL SOV/OSV -> Natural Spoken Thai)', () =>
     expect(composeNaturalThaiOffline(['ขอโทษที่มาสาย']).thai).toBe('ขอโทษที่มาสาย');
   });
 
+  it('isolates full phrases so following clauses still reorder properly (e.g. after ฉันขอโทษ)', () => {
+    const res = composeNaturalThaiOffline([
+      'ฉันขอโทษ',
+      'ภาษามือ',
+      'ฉัน',
+      'เรียน',
+      'ชอบ',
+    ]);
+    expect(res.thai).toBe('ฉันขอโทษ ฉันชอบเรียนภาษามือ');
+  });
+
+  it('never glues unrelated state words like โสด/เหงา directly onto action verbs like กิน', () => {
+    const res = composeNaturalThaiOffline([
+      'วันนี้',
+      'คุณ',
+      'โสด',
+      'ด้วยกัน',
+      'กิน',
+      'ไป',
+    ]);
+    expect(res.thai).not.toContain('กินโสด');
+    expect(res.thai).toContain('วันนี้คุณไปกิน');
+  });
+
+  it('splits a new OSV clause cleanly after a prior completed verb phrase', () => {
+    const res = composeNaturalThaiOffline([
+      'ขอโทษ',
+      'ฉันหิวข้าว',
+      'ฉันขอโทษ',
+      'กิน',
+      'ไป',
+      'ภาษามือ',
+      'ฉัน',
+      'เรียน',
+      'ชอบ',
+      'เหงา',
+    ]);
+    expect(res.thai).toContain('ฉันชอบเรียนภาษามือ');
+    expect(res.thai).not.toContain('เรียนเหงา');
+    expect(res.thai).not.toContain('ภาษามือ ฉัน เรียน ชอบ');
+  });
+
   it('returns empty strings safely for empty input', () => {
     expect(composeNaturalThaiOffline([]).thai).toBe('');
   });

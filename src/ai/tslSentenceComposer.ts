@@ -4,7 +4,8 @@
  * Thai Sign Language frequently uses SOV / OSV / Topic-Comment word order
  * (e.g., "ฉัน ข้าว กิน", "ขนมปัง ฉัน กิน", "ภาษามือ ฉัน เรียน ชอบ",
  * "วันนี้ คุณ ข้าว กิน ไป ที่ไหน"). This module reorders recognized TSL glosses
- * into natural SVO Thai instantly and 100% offline, with zero API latency.
+ * into natural SVO Thai instantly and 100% offline, used as live preview and
+ * fallback when Gemini AI is unavailable.
  */
 
 export interface OfflineComposedSentence {
@@ -102,6 +103,12 @@ function isFullPhraseToken(token: string): boolean {
   return !ALL_KNOWN_ISOLATED.has(token) && token.length >= 5;
 }
 
+function hasVerbOrMotion(clause: readonly string[]): boolean {
+  return clause.some(
+    (t) => ACTION_VERBS.has(t) || ATTITUDE_VERBS.has(t) || MOTION_AUX.has(t),
+  );
+}
+
 function hasPredicate(clause: readonly string[]): boolean {
   return clause.some(
     (t) =>
@@ -117,15 +124,58 @@ function splitIntoClauses(tokens: readonly string[]): string[][] {
   const clauses: string[][] = [];
   let current: string[] = [];
 
-  for (const tok of tokens) {
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    const nextTok = tokens[i + 1];
+
+    // Full conversational phrases (e.g. "ฉันขอโทษ", "ฉันหิวข้าว", "ไปกินข้าวด้วยกันไหม")
+    // are always isolated cleanly as their own clause so they NEVER break SVO reordering
+    // of surrounding clauses!
+    if (isFullPhraseToken(tok)) {
+      if (current.length > 0) {
+        // Attach a lone leading opener ("สวัสดี" / "ขอโทษ") directly onto the full phrase
+        const onlyOpeners = current.every((t) => OPENERS.has(t));
+        if (onlyOpeners) {
+          clauses.push([...current, tok]);
+          current = [];
+          continue;
+        }
+        clauses.push(current);
+        current = [];
+      }
+      clauses.push([tok]);
+      continue;
+    }
+
     const curHasBody = current.some((t) => !OPENERS.has(t));
     const curHasPred = hasPredicate(current);
+    const curHasAction = hasVerbOrMotion(current);
+
+    // Start a new clause if:
+    // 1. A greeting/opener arrives after body content
+    // 2. A time word arrives after a completed predicate
+    // 3. A new OSV topic (object followed by a subject, e.g. "ภาษามือ ฉัน ...") starts after an existing action verb
+    // 4. A new subject arrives after a completed clause that already has a subject + predicate
+    const startsNewOsvTopic =
+      curHasAction &&
+      OBJECTS_PLACES.has(tok) &&
+      nextTok !== undefined &&
+      SUBJECTS.has(nextTok);
+
+    const curHasSubject = current.some((t) => SUBJECTS.has(t));
+    const startsNewSubjectClause =
+      curHasSubject &&
+      curHasPred &&
+      SUBJECTS.has(tok) &&
+      nextTok !== undefined &&
+      (ACTION_VERBS.has(nextTok) || STATE_PREDS.has(nextTok) || OBJECTS_PLACES.has(nextTok));
 
     if (
       current.length > 0 &&
       ((OPENERS.has(tok) && curHasBody) ||
         (TIME_WORDS.has(tok) && curHasPred) ||
-        (isFullPhraseToken(tok) && curHasPred))
+        startsNewOsvTopic ||
+        startsNewSubjectClause)
     ) {
       clauses.push(current);
       current = [tok];
@@ -159,8 +209,6 @@ function composeClause(clause: readonly string[]): string {
     return openerPrefix ? `${openerPrefix} ${body[0]}` : body[0];
   }
 
-  // If the clause contains a pre-composed full conversational phrase (e.g. from wassidak),
-  // preserve it cleanly instead of shuffling inside it.
   if (body.some(isFullPhraseToken)) {
     const joined = body.join(' ');
     return openerPrefix ? `${openerPrefix} ${joined}` : joined;
@@ -193,7 +241,6 @@ function composeClause(clause: readonly string[]): string {
   }
 
   // Special relational predicates with 2 agents:
-  // "คุณ ฉัน แต่งงาน" -> "คุณแต่งงานกับฉัน"
   if (
     subjects.length === 2 &&
     verbs.length === 1 &&
@@ -204,7 +251,6 @@ function composeClause(clause: readonly string[]): string {
     return openerPrefix ? `${openerPrefix} ${core}` : core;
   }
 
-  // "คุณ ฉัน แฟน" -> "คุณเป็นแฟนกับฉัน" (when 2 other people + แฟน with no action verb)
   if (
     subjects.length === 3 &&
     subjects.includes('แฟน') &&
@@ -218,8 +264,19 @@ function composeClause(clause: readonly string[]): string {
     }
   }
 
-  // Standard Thai SVO order:
-  // [Time] [Subject] [Negation] [Attitude: ชอบ] [Motion: ไป] [MainVerb] [State] [Object/Place] [Other] [Modifier] [Question]
+  // Only allow states directly after action verb if it's the natural TSL collocation "เกิด หูหนวก".
+  // Otherwise, never glue unrelated state words (e.g. "โสด", "เหงา") onto action verbs ("กิน", "เรียน").
+  const compatibleStates: string[] = [];
+  const trailingStates: string[] = [];
+  const hasActionVerb = verbs.length > 0;
+  for (const st of states) {
+    if (!hasActionVerb || (verbs.includes('เกิด') && st === 'หูหนวก')) {
+      compatibleStates.push(st);
+    } else {
+      trailingStates.push(st);
+    }
+  }
+
   const ordered = [
     ...times,
     ...subjects,
@@ -227,14 +284,22 @@ function composeClause(clause: readonly string[]): string {
     ...attitudes,
     ...motions,
     ...verbs,
-    ...states,
+    ...compatibleStates,
     ...objects,
     ...others,
     ...modifiers,
-    ...questions,
   ];
 
-  const bodyText = ordered.join('');
+  // If multiple question words appeared (e.g. "อะไร", "ที่ไหน"), separate them with a space
+  const qPart = questions.length > 1 ? ` ${questions.join(' ')}` : questions.join('');
+  let bodyText = `${ordered.join('')}${qPart}`.trim();
+
+  if (trailingStates.length > 0) {
+    bodyText = bodyText
+      ? `${bodyText} (${trailingStates.join(' ')})`
+      : trailingStates.join(' ');
+  }
+
   return openerPrefix ? `${openerPrefix} ${bodyText}` : bodyText;
 }
 
