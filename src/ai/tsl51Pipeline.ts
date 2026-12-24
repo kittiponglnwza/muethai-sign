@@ -44,15 +44,15 @@ export interface CalibrationConfig {
 }
 
 export const DEFAULT_CALIBRATION_CONFIG: CalibrationConfig = {
-  temperature: 1.08,
-  minConfidence: 0.48,
+  temperature: 1.05,
+  minConfidence: 0.46,
   minMargin: 0.12,
-  maxEntropy: 0.68,
-  nullThreshold: 0.32,
-  idleMotionThreshold: 0.015,
-  minHandPresenceRatio: 0.25,
-  emaAlpha: 0.52,
-  voteWindowSize: 4,
+  maxEntropy: 0.70,
+  nullThreshold: 0.34,
+  idleMotionThreshold: 0.008,
+  minHandPresenceRatio: 0.20,
+  emaAlpha: 0.72,
+  voteWindowSize: 3,
   minConsistentVotes: 2,
 };
 
@@ -361,7 +361,10 @@ export class TemporalVoteSmoother {
       };
     }
 
-    if (voteCount < this.config.minConsistentVotes) {
+    // Allow snappy 1-window recognition when single-window confidence & margin are overwhelmingly decisive
+    const fastTrackStrong =
+      top1Conf >= 0.86 && margin >= 0.45 && entropy <= 0.40 && nullProb < 0.15;
+    if (voteCount < this.config.minConsistentVotes && !fastTrackStrong) {
       return {
         status: 'uncertain',
         top1: top1Label,
@@ -400,7 +403,6 @@ export class ContinuousSignSegmenter {
   private readonly config: SegmenterConfig;
   private tokens: SegmentedSignToken[] = [];
   private lastSignId: string | null = null;
-  private lastCommitMs = 0;
   private restStreak = 0;
   private readyForRepeat = true;
 
@@ -411,7 +413,6 @@ export class ContinuousSignSegmenter {
   reset(): void {
     this.tokens = [];
     this.lastSignId = null;
-    this.lastCommitMs = 0;
     this.restStreak = 0;
     this.readyForRepeat = true;
   }
@@ -451,9 +452,10 @@ export class ContinuousSignSegmenter {
     this.restStreak = 0;
     const signId = decision.top1.sign_id;
     const isSameAsLast = signId === this.lastSignId;
-    const cooldownPassed = nowMs - this.lastCommitMs >= this.config.repeatCooldownMs;
 
-    if (isSameAsLast && !this.readyForRepeat && !cooldownPassed) {
+    // Require an explicit rest/null boundary (or different sign) before repeating the same word
+    // so holding a sign never spams duplicate tokens in the queue.
+    if (isSameAsLast && !this.readyForRepeat) {
       return null;
     }
 
@@ -471,7 +473,6 @@ export class ContinuousSignSegmenter {
     }
 
     this.lastSignId = signId;
-    this.lastCommitMs = nowMs;
     this.readyForRepeat = false;
     return token;
   }

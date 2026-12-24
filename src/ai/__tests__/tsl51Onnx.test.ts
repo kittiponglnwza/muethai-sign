@@ -12,17 +12,17 @@ import {
 function makePose(
   shZ = -0.2,
   aspectRatio = 16 / 9,
+  corruptElbows = false,
 ): Point3D[] {
-  // 17 pose landmarks; only 11..16 are used
-  // Keep physical isotropic shoulder width = 0.25 and shoulder Y_iso = 0.35
   const hw = 1 / aspectRatio;
   const pose: Point3D[] = Array.from({ length: 17 }, () => ({ x: 0.5, y: 0.5, z: shZ }));
   pose[11] = { x: 0.625, y: 0.35 / hw, z: shZ }; // left shoulder
   pose[12] = { x: 0.375, y: 0.35 / hw, z: shZ }; // right shoulder
-  pose[13] = { x: 0.66, y: 0.55 / hw, z: shZ }; // left elbow
-  pose[14] = { x: 0.34, y: 0.55 / hw, z: shZ }; // right elbow
-  pose[15] = { x: 0.65, y: 0.72 / hw, z: shZ }; // left wrist
-  pose[16] = { x: 0.35, y: 0.48 / hw, z: shZ }; // right wrist
+  // Elbows & wrists may be off-screen on close-up laptop webcams!
+  pose[13] = corruptElbows ? { x: 2.5, y: 3.0, z: 5.0 } : { x: 0.66, y: 0.55 / hw, z: shZ };
+  pose[14] = corruptElbows ? { x: -1.5, y: 3.0, z: -5.0 } : { x: 0.34, y: 0.55 / hw, z: shZ };
+  pose[15] = corruptElbows ? { x: 2.9, y: 4.0, z: 9.0 } : { x: 0.65, y: 0.72 / hw, z: shZ };
+  pose[16] = corruptElbows ? { x: -2.9, y: 4.0, z: -9.0 } : { x: 0.35, y: 0.48 / hw, z: shZ };
   return pose;
 }
 
@@ -40,14 +40,14 @@ function makeHand(
   }));
 }
 
-describe('TSL-51 v2 Isotropic Preprocessing', () => {
-  it('produces identical tensors across 16:9, 4:3, and 9:16 aspect ratios', () => {
-    const buildForSize = (w: number, h: number, shZ: number) => {
+describe('TSL-51 v3 Close-Up-Proof Isotropic Preprocessing', () => {
+  it('produces identical tensors across 16:9, 4:3, 9:16 AND off-screen corrupted elbows/wrists', () => {
+    const buildForSize = (w: number, h: number, shZ: number, corruptElbows: boolean) => {
       const ar = w / h;
       const snaps: RawFrameSnapshot[] = [];
       for (let t = 0; t < 16; t++) {
         const frame: TrackingFrame = {
-          pose: makePose(shZ, ar),
+          pose: makePose(shZ, ar, corruptElbows),
           hands: [
             {
               handedness: 'Right',
@@ -61,9 +61,9 @@ describe('TSL-51 v2 Isotropic Preprocessing', () => {
       return buildTsl51InputTensor(snaps);
     };
 
-    const t16x9 = buildForSize(1280, 720, -0.15);
-    const t4x3 = buildForSize(640, 480, -0.60);
-    const t9x16 = buildForSize(720, 1280, -0.95);
+    const t16x9 = buildForSize(1280, 720, -0.15, false);
+    const t4x3 = buildForSize(640, 480, -0.60, true);
+    const t9x16 = buildForSize(720, 1280, -0.95, true);
 
     expect(t16x9.length).toBe(TSL51_SEQ_LEN * TSL51_FEAT_DIM);
     for (let i = 0; i < t16x9.length; i++) {
@@ -74,13 +74,11 @@ describe('TSL-51 v2 Isotropic Preprocessing', () => {
   });
 
   it('suppresses motionless lap-resting left hand and trims dead padding frames', () => {
-    const w = 1280;
-    const h = 720;
+    const w = 640;
+    const h = 480;
     const ar = w / h;
     const snaps: RawFrameSnapshot[] = [];
 
-    // 10 empty leading frames + 12 active right-hand frames + 10 empty trailing frames
-    // Left hand stays motionless at lap: y_iso = 0.35 + 1.18 * 0.25 = 0.645
     for (let t = 0; t < 32; t++) {
       const rhActive = t >= 10 && t < 22;
       const hands: TrackingFrame['hands'] = [
@@ -97,7 +95,7 @@ describe('TSL-51 v2 Isotropic Preprocessing', () => {
           score: 0.99,
         });
       }
-      snaps.push(extractRawSnapshot({ pose: makePose(-0.2, ar), hands }, t * 33, w, h));
+      snaps.push(extractRawSnapshot({ pose: makePose(-0.2, ar, true), hands }, t * 33, w, h));
     }
 
     const tensor = buildTsl51InputTensor(snaps);
@@ -106,12 +104,10 @@ describe('TSL-51 v2 Isotropic Preprocessing', () => {
     let rhPresentCount = 0;
     for (let i = 0; i < TSL51_SEQ_LEN; i++) {
       const base = i * TSL51_FEAT_DIM;
-      lhPresentCount += tensor[base + 138];
-      rhPresentCount += tensor[base + 139];
+      lhPresentCount += tensor[base + 126];
+      rhPresentCount += tensor[base + 127];
     }
-    // Resting lap LH must be completely suppressed
     expect(lhPresentCount).toBe(0);
-    // Active RH should fill the majority of the trimmed 32-frame window (not squished to 12/32!)
-    expect(rhPresentCount).toBeGreaterThanOrEqual(24);
+    expect(rhPresentCount).toBeGreaterThanOrEqual(18);
   });
 });

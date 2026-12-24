@@ -456,26 +456,26 @@
 
         <div class="modal-metrics-grid">
           <div class="metric-tile">
-            <span class="metric-label">Unseen-Signer Top-1</span>
-            <strong class="metric-val">81.5%</strong>
+            <span class="metric-label">Zero-Shot Unseen (547)</span>
+            <strong class="metric-val">89.2%</strong>
           </div>
           <div class="metric-tile">
-            <span class="metric-label">Unseen-Signer Top-3</span>
-            <strong class="metric-val">90.3%</strong>
+            <span class="metric-label">Webcam Held-Out (391)</span>
+            <strong class="metric-val">96.2%</strong>
           </div>
           <div class="metric-tile">
-            <span class="metric-label">Macro F1 (52 classes)</span>
-            <strong class="metric-val">79.2%</strong>
+            <span class="metric-label">Top-3 / Macro F1</span>
+            <strong class="metric-val">98.5% / 96.9%</strong>
           </div>
           <div class="metric-tile">
             <span class="metric-label">ONNX CPU Latency</span>
-            <strong class="metric-val">7.7 ms</strong>
+            <strong class="metric-val">1.7 ms</strong>
           </div>
         </div>
 
         <div class="modal-notice">
           <strong>ขอบเขตและข้อจำกัดอย่างตรงไปตรงมา:</strong>
-          โมเดลออฟไลน์ v2 <code>tsl51_model.onnx</code> (Isotropic Multi-Stream TCN-BiGRU) รองรับเฉพาะ <strong>51 คำภาษามือไทยเดี่ยว + ท่าพักมือ (null_act)</strong> ที่ฝึกจากผู้เชี่ยวชาญ 2 ท่านและทดสอบกับผู้ทำท่าที่ไม่เคยเห็นมาก่อน 547 คลิป (ชุดข้อมูล <strong>TSL-51 จุฬาลงกรณ์มหาวิทยาลัย</strong> · สัญญาอนุญาต <strong>CC BY-NC-SA 4.0 เพื่อการศึกษาและวิจัยที่ไม่แสวงหากำไรเท่านั้น</strong>) ใช้พิกัด Isotropic ตามสัดส่วนกล้องจริง + แยกรูปมือ 3 มิติ + การปรับเทียบความมั่นใจ (ECE 0.075) + การโหวตข้ามเฟรม + ตรวจจับการหยุดนิ่ง เพื่อลด False Positive เมื่อพักมือ
+          โมเดลออฟไลน์ v3 <code>tsl51_model.onnx</code> (Fast Hands-Only Multi-Stream TCN-BiGRU, <code>3.2 MB</code>, <code>T=24</code>) รองรับ <strong>51 คำภาษามือไทยเดี่ยว + ท่าพักมือ (null_act)</strong> ฝึกจากหลายผู้ทำท่า (<code>expert_01</code>, <code>expert_02</code>, พจนานุกรม TTRS, สมาคมคนหูหนวกฯ, ราชบัณฑิตยสภา + webcam calibration 156 คลิป) จากชุดข้อมูล <strong>TSL-51 จุฬาลงกรณ์มหาวิทยาลัย (CC BY-NC-SA 4.0 เพื่อการศึกษาและวิจัยที่ไม่แสวงหากำไรเท่านั้น)</strong> ตัดพิกัดข้อศอก/ข้อมือ Pose ที่หลุดขอบล่างกล้องออก ใช้เฉพาะมือ 2 ข้างอ้างอิงไหล่ + หน้าต่างเรียลไทม์ 1.5 วิ + โหวตข้ามเฟรมเพื่อความแม่นและไวบนกล้องโน้ตบุ๊ก
         </div>
 
         <div class="vocab-search-wrap">

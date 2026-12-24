@@ -1,46 +1,41 @@
 {
-  "dataset": "TSL-51 (Namonpas/thai-sign-language-tsl51) — Clean Non-Scraped Subset (v2 Isotropic)",
+  "dataset": "TSL-51 Multi-Signer Real-Time v3 (expert_primary + TTRS/NADT/RoyalSoc dictionaries + webcam calib)",
   "source_url": "https://huggingface.co/datasets/Namonpas/thai-sign-language-tsl51",
   "license": "CC BY-NC-SA 4.0 (Non-commercial research & educational use only)",
-  "excluded_subsets": [
-    "landmarks/expert_scraped.zip (third-party web-scraped clips)"
-  ],
-  "seq_len": 32,
-  "feature_dim": 140,
-  "feature_layout": "6 upper-body pose (11-16) * 2 (x, y_iso) + 21 LH * 3 (x, y_iso, z_wrist_rel) + 21 RH * 3 (x, y_iso, z_wrist_rel) + [lh_present, rh_present]",
-  "normalization": "aspect-ratio isotropic (y *= H/W), clip-level shoulder midpoint/width, wrist-relative hand Z (zero pose-Z bias), lap-hand suppression (y>1.02 & rng<0.15), active-span trimmed to 32 frames",
+  "seq_len": 24,
+  "feature_dim": 128,
+  "feature_layout": "21 LH * 3 (x_torso, y_torso_iso, z_wrist_rel) + 21 RH * 3 (x_torso, y_torso_iso, z_wrist_rel) + [lh_present, rh_present] (zero off-screen Pose elbows/wrists!)",
+  "normalization": "aspect-ratio isotropic (y *= H/W), shoulder-only anchor (11,12), wrist-relative hand Z, lap-hand suppression, active-span trimmed to 24 frames",
   "num_classes": 52,
   "splits": {
-    "train": {
-      "samples": 15145,
-      "signers": [
+    "train_experts_and_dicts": {
+      "samples": 16466,
+      "sources": [
         "expert_01",
-        "expert_02"
-      ],
-      "unique_original_videos": 831,
-      "max_aug_standard": 16,
-      "max_aug_rare_and_null": 31
+        "expert_02",
+        "ttrs",
+        "thsl (NADT)",
+        "thdict (Royal Society)"
+      ]
     },
     "val": {
       "samples": 202,
-      "signers": [
-        "expert_01",
-        "expert_02"
-      ],
       "originals_only": true,
       "overlap_with_train_original_video_id": 0
     },
-    "test_unseen_signer": {
-      "samples": 547,
-      "signers": [
-        "user (researcher — completely unseen during training)"
-      ],
-      "originals_only": true
+    "webcam_calib": {
+      "samples": 156,
+      "source": "user_sign[subset=calib] (3 clips/class, 640x480 webcam)"
+    },
+    "test_heldout": {
+      "samples": 391,
+      "source": "user_sign[subset=test] (strictly held-out, 0% overlap with calib)"
     }
   },
   "skipped_files": {
     "train": 0,
     "val": 0,
+    "calib": 0,
     "test": 0
   }
 }

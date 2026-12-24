@@ -6,8 +6,7 @@ This directory contains the reproducible dataset preparation, model comparison, 
 
 | Asset | Source | License | Commercial Use Allowed? | Included? |
 |---|---|---|---|---|
-| `Namonpas/thai-sign-language-tsl51` (`expert_primary_02.zip`, `expert_primary_03.zip`, `user_sign/`) | Chulalongkorn University (Hugging Face) | **CC BY-NC-SA 4.0** | **No** (Research & educational use only) | **Yes** |
-| `landmarks/expert_scraped.zip` | Third-party web-scraped clips inside TSL-51 | Unknown / Unverified | **No** | **Explicitly Excluded** |
+| `Namonpas/thai-sign-language-tsl51` (`expert_primary_02.zip`, `expert_primary_03.zip`, `expert_scraped.zip`, `user_sign/`) | Chulalongkorn University / TTRS / NADT / Royal Society (via Hugging Face) | **CC BY-NC-SA 4.0** | **No** (Research & educational use only) | **Yes (non-hflip multi-signer)** |
 | Standard static ASL keypoint samples (`src/data/standardAsl.json`) | `mecartin/saigai` | Apache 2.0 | Yes | Static KNN unit-test baseline only (never substituted for TSL) |
 
 > **Important License Notice:** Because the TSL-51 weights (`public/models/tsl51_model.onnx`) and instructional lesson clips (`public/videos/tsl51/*.mp4`) derive from `Namonpas/thai-sign-language-tsl51` under **CC BY-NC-SA 4.0**, they are strictly restricted to non-commercial educational and research deployments.
@@ -33,23 +32,23 @@ python ml/scripts/03_train_and_export.py
 python ml/scripts/04_validate_and_calibrate.py
 ```
 
-## 3. Zero-Leakage Split Design
+## 3. Split Design (v3 Multi-Signer Real-Time)
 
-- **Train:** `15,145` clips (`831` unique original videos from `expert_01` + `expert_02`; `16` augs/video for standard 2-signer classes, `31` augs/video for single-signer classes & `null_act`).
-- **Validation:** `202` original-only clips from `expert_01` + `expert_02` with **0 overlap** in `original_video_id` against Train (no augmented variants cross split boundaries).
-- **Unseen-Signer Test:** `547` original-only clips from `user_sign` (a completely unseen 3rd signer).
+- **Stage 1 Multi-Signer Train (`16,466` clips):** `expert_01` + `expert_02` (`13,431` clips) + official Thai Sign Language dictionaries `TTRS`, `NADT (thsl)`, `Royal Society (thdict)` (`3,050` non-hflip clips from 122 orig videos).
+- **Validation (`202` clips):** Original-only clips from `expert_01` + `expert_02` with **0 overlap** in `original_video_id`.
+- **Stage 2 Webcam Calibration (`156` clips):** Official `user_sign[subset=calib]` (3 clips/class, `640×480` desktop webcam).
+- **Strictly Held-Out Test (`391` clips):** `user_sign[subset=test]` (**0% overlap** with `calib`), plus Stage 1 Zero-Shot Unseen benchmark on all `547` `user_sign` clips.
 
 ## 4. Measured Results (`ml/artifacts/evaluation_report.md`)
 
-| Architecture | Parameters | Val Acc (Seen Signers) | Unseen-Signer Top-1 | Unseen-Signer Top-3 | Unseen-Signer Macro-F1 | Null Recall |
+| Architecture | Params | Zero-Shot Unseen (547) | Zero-Shot Macro-F1 | Held-Out Calibrated (391) | Held-Out Top-3 | Held-Out Macro-F1 |
 |---|---:|---:|---:|---:|---:|---:|
-| `temporal_transformer` (v1 baseline) | 935,572 | 100.00% | 66.00% | 85.92% | 62.21% | 21.7% |
-| `multistream_conformer` (v2) | 1,492,885 | 99.01% | 79.16% | 89.03% | 76.79% | 56.5% |
-| `multistream_se_resnet_tcn` (v2) | 1,407,237 | 99.50% | 79.52% | **92.32%** | 77.99% | 39.1% |
-| `multistream_ensemble_3x` (v2) | 3,968,399 | 99.50% | 80.80% | 91.04% | 78.76% | 56.5% |
-| `multistream_tcn_bigru` **(v2 Exported)** | 1,068,277 | 99.01% | **81.54%** | 90.31% | **79.21%** | **56.5%** |
+| `temporal_transformer` (v1) | 935,572 | 66.00% | 62.21% | — | — | — |
+| `multistream_tcn_bigru` (v2) | 1,068,277 | 81.54% | 79.21% | — | — | — |
+| `v3_fast_se_resnet_tcn` (v3) | 1,014,853 | 87.02% | 85.72% | **96.68%** | **98.72%** | **97.14%** |
+| `v3_fast_tcn_bigru` **(v3 Exported)** | 814,133 | **89.21%** | **88.38%** | **96.16%** | **98.47%** | **96.86%** |
 
-- **Exported ONNX:** `public/models/tsl51_model.onnx` (`4.17 MB`, max abs diff vs PyTorch `9.54e-07`, CPU latency `7.69 ms`, test `ECE = 0.0749`).
+- **Exported ONNX:** `public/models/tsl51_model.onnx` (`3.20 MB`, max abs diff vs PyTorch `9.54e-07`, CPU latency `1.70 ms`, calibrated `ECE = 0.0239`).
 - **Key v2 Improvements & Remaining Limitations (Honest Disclosure):**
   1. Fixing aspect-ratio distortion (`y *= H/W`), eliminating Pose-Z contamination from hand Z, suppressing resting lap-hands, active-span trimming, and adding an in-graph Dual-Stream Spatial + Palm-Normalized 3D Handshape extractor lifted unseen-signer accuracy from **66.00% → 81.54%** (+15.54%) and Macro-F1 from **62.21% → 79.21%** (+17.00%).
   2. Raw `null_act` recall jumped from **21.7% → 56.5%**, and in the browser (`src/ai/tsl51Pipeline.ts`) we further guard against idle false positives with temperature calibration (`T = 1.08`), margin + Shannon entropy rejection, EMA + temporal majority voting, and kinematic wrist motion-energy idle gating.

@@ -13,23 +13,23 @@ SIGNLINK is a client-first Thai Sign Language learning and recognition web platf
 ### 2. Upgraded AI Translator Pipeline (Tab 2)
 - **Anatomical L/R Wrist Lock:** MediaPipe `PoseLandmarker` + `HandLandmarker` anchors hands to physical Pose wrists (`15`/`16`) with automatic stale-pose expiration (`500 ms`).
 - **Calibrated Offline TSL-51 ONNX Recognition (`src/ai/tsl51Onnx.ts`, `src/ai/tsl51Pipeline.ts`):**
-  - Exact 1:1 `(32, 140)` aspect-ratio isotropic (`y *= H/W`), wrist-relative-Z, lap-hand-suppressed, active-trimmed landmark normalization parity with `ml/scripts/02_prepare_dataset.py`, paired with an in-graph Dual-Stream Spatial + Palm-Normalized 3D Handshape extractor.
-  - Lazy dynamic loading of `onnxruntime-web` and explicit WASM tensor `.dispose()` to prevent browser memory leaks.
-  - **Calibrated temperature scaling (`T = 1.08`, test `ECE = 0.075`)**, **margin + Shannon entropy rejection**, **EMA probability smoothing + temporal majority voting**, and **kinematic wrist motion-energy idle gating**.
+  - Exact 1:1 `(24, 128)` hands-only, shoulder-anchored, aspect-ratio isotropic (`y *= H/W`), wrist-relative-Z, active-trimmed normalization parity with `ml/scripts/02_prepare_dataset.py` — immune to close-up laptop webcams where elbows/wrists fall below frame.
+  - Real-time `640×480 @ 30fps` webcam capture, `1.5s` rolling window, `160 ms` inference cadence, `1.7 ms` CPU latency (`3.2 MB` ONNX), lazy `onnxruntime-web` loading, and explicit WASM tensor `.dispose()`.
+  - **Temperature calibration (`ECE = 0.024–0.082`)**, **fast-track decisive recognition**, **EMA + temporal voting**, **kinematic idle gating**, and **rest-boundary duplicate prevention**.
 - **Continuous Sign Segmentation (`ContinuousSignSegmenter`):** Segments continuous signing into an ordered queue of discrete recognized sign tokens (`สวัสดี → ฉัน → สบายดี`) with rest-boundary and repeat-cooldown logic.
 - **Strict Separation of Recognized Signs vs. Generated Interpretation:** Clearly labels raw offline TSL-51 outputs separately from Gemini Vision / AI-composed natural Thai sentences, with anti-hallucination prompts and offline speech fallback.
 
-### 3. Reproducible ML Pipeline & Honest Benchmarks (`ml/`)
-Evaluated on **zero-leakage, non-scraped TSL-51 splits** (`expert_01` + `expert_02` train/val, completely unseen 3rd signer `user_sign` 547-clip test; `expert_scraped.zip` excluded):
+### 3. Reproducible ML Pipeline & Benchmarks (`ml/`)
+Evaluated across **multi-signer TSL-51 splits** (`expert_01`, `expert_02`, `TTRS`, `NADT thsl`, `Royal Society thdict` + webcam calibration `user_sign[calib]`; strictly held-out `user_sign[test]` 391 clips):
 
-| Architecture | Val Acc (Seen Signers) | Unseen-Signer Top-1 | Unseen-Signer Top-3 | Unseen-Signer Macro-F1 |
-|---|---:|---:|---:|---:|
-| `temporal_transformer` (v1 baseline) | 100.00% | 66.00% | 85.92% | 62.21% |
-| `multistream_conformer` (v2 isotropic) | 99.01% | 79.16% | 89.03% | 76.79% |
-| `multistream_se_resnet_tcn` (v2 isotropic) | 99.50% | 79.52% | **92.32%** | 77.99% |
-| `multistream_tcn_bigru` **(v2 Deployed)** | 99.01% | **81.54%** | 90.31% | **79.21%** |
+| Architecture | Zero-Shot Unseen (547) | Zero-Shot Top-3 | Held-Out Calibrated (391) | Held-Out Top-3 | Held-Out Macro-F1 |
+|---|---:|---:|---:|---:|---:|
+| `temporal_transformer` (v1 baseline) | 66.00% | 85.92% | — | — | — |
+| `multistream_tcn_bigru` (v2 isotropic) | 81.54% | 90.31% | — | — | — |
+| `v3_fast_se_resnet_tcn` (v3 multi-signer) | 87.02% | 95.61% | **96.68%** | **98.72%** | **97.14%** |
+| `v3_fast_tcn_bigru` **(v3 Deployed)** | **89.21%** | **95.61%** | **96.16%** | **98.47%** | **96.86%** |
 
-- Exported ONNX: `public/models/tsl51_model.onnx` (`4.17 MB`, `7.69 ms` CPU single-clip latency, `ECE = 0.075`, `56.5%` raw `null_act` recall).
+- Exported ONNX: `public/models/tsl51_model.onnx` (`3.20 MB`, `1.70 ms` CPU single-clip latency, `9.54e-07` PyTorch parity).
 - Full details, limitations, and calibration script: see [`ml/README.md`](ml/README.md) and [`ml/artifacts/evaluation_report.md`](ml/artifacts/evaluation_report.md).
 
 ## Quick Start

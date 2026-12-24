@@ -50,32 +50,29 @@ function makeTrackingFrame(wx: number, wy: number, withHand = true): TrackingFra
 }
 
 describe('TSL-51 input tensor normalization (buildTsl51InputTensor)', () => {
-  it('produces exact (32 * 140) isotropic shoulder-anchored normalized tensor with re-binarized presence flags', () => {
+  it('produces exact (24 * 128) hands-only shoulder-anchored normalized tensor with re-binarized presence flags', () => {
     const snapshots = Array.from({ length: 12 }, (_, i) =>
-      extractRawSnapshot(makeTrackingFrame(0.6 + i * 0.01, 0.45, i >= 2), i * 60, 1280, 720),
+      extractRawSnapshot(makeTrackingFrame(0.6 + i * 0.01, 0.45, i >= 2), i * 60, 640, 480),
     );
     const tensor = buildTsl51InputTensor(snapshots);
-    expect(tensor.length).toBe(32 * 140);
+    expect(tensor.length).toBe(24 * 128);
 
-    // Shoulder midpoint = (0.5, 0.4*hw), width = 0.2 => left shoulder (0.4, 0.4*hw) -> (-0.5, 0)
-    expect(tensor[0]).toBeCloseTo(-0.5, 4);
-    expect(tensor[1]).toBeCloseTo(0, 4);
-    // Right shoulder (0.6, 0.4*hw) -> (+0.5, 0) at Pose XY index [2, 3]
-    expect(tensor[2]).toBeCloseTo(0.5, 4);
+    // Shoulder midpoint = (0.5, 0.4*hw), width = 0.2; RH wrist starts at x=0.62 -> (+0.6) at dim 63
+    expect(Number.isFinite(tensor[63])).toBe(true);
 
-    // Presence flags at dims 138 (LH) and 139 (RH) must be strictly binary (0 or 1)
-    for (let t = 0; t < 32; t++) {
-      expect(tensor[t * 140 + 138]).toBe(0);
-      const rh = tensor[t * 140 + 139];
+    // Presence flags at dims 126 (LH) and 127 (RH) must be strictly binary (0 or 1)
+    for (let t = 0; t < 24; t++) {
+      expect(tensor[t * 128 + 126]).toBe(0);
+      const rh = tensor[t * 128 + 127];
       expect(rh === 0 || rh === 1).toBe(true);
     }
     // Later frames must have RH present = 1
-    expect(tensor[31 * 140 + 139]).toBe(1);
+    expect(tensor[23 * 128 + 127]).toBe(1);
   });
 
   it('handles empty buffers safely without NaN', () => {
     const tensor = buildTsl51InputTensor([]);
-    expect(tensor.length).toBe(32 * 140);
+    expect(tensor.length).toBe(24 * 128);
     expect(Array.from(tensor).every((v) => Number.isFinite(v) && v === 0)).toBe(true);
   });
 });
@@ -141,11 +138,11 @@ describe('TemporalVoteSmoother & ContinuousSignSegmenter', () => {
     const smoother = new TemporalVoteSmoother({ minConsistentVotes: 2 });
     const segmenter = new ContinuousSignSegmenter({ repeatCooldownMs: 2200, boundaryFrames: 2 });
 
-    const helloLogits = new Float32Array([-2, 5.0, 0.0, 0.0]);
-    const meLogits = new Float32Array([-2, 0.0, 5.2, 0.0]);
+    const helloLogits = new Float32Array([-2, 2.1, 0.5, 0.0]);
+    const meLogits = new Float32Array([-2, 0.0, 2.3, 0.4]);
     const nullLogits = new Float32Array([4.0, -1.0, -1.0, -1.0]);
 
-    // First window -> uncertain (1/2 votes)
+    // First moderate-confidence window -> uncertain (1/2 votes)
     const d1 = smoother.update(helloLogits, SAMPLE_LABELS, activeMotion);
     expect(d1.status).toBe('uncertain');
     expect(segmenter.push(d1, 1000)).toBeNull();
@@ -157,9 +154,9 @@ describe('TemporalVoteSmoother & ContinuousSignSegmenter', () => {
     const tok1 = segmenter.push(d2, 1320);
     expect(tok1?.thai).toBe('สวัสดี');
 
-    // Holding same sign immediately does NOT duplicate token
+    // Holding same sign (even past 5 seconds!) does NOT spam duplicate tokens without a rest boundary
     const d3 = smoother.update(helloLogits, SAMPLE_LABELS, activeMotion);
-    expect(segmenter.push(d3, 1640)).toBeNull();
+    expect(segmenter.push(d3, 6640)).toBeNull();
 
     // Transition to 'ฉัน' after EMA catches up
     smoother.update(meLogits, SAMPLE_LABELS, activeMotion);

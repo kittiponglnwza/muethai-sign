@@ -126,13 +126,13 @@ export class HandTracker {
       return { hands: [], pose: null };
     }
 
-    // Expire stale pose after 500ms so hands are never anchored to an old torso frame
-    if (this.cachedPose && timestampMs - this.cachedPoseAtMs > 500) {
+    // Expire stale pose after 800ms so hands are never anchored to an old torso frame
+    if (this.cachedPose && timestampMs - this.cachedPoseAtMs > 800) {
       this.cachedPose = null;
     }
 
     let pose: Point3D[] | null = this.cachedPose;
-    if (this.poseLandmarker && (this.frameCounter % 2 === 0 || !this.cachedPose)) {
+    if (this.poseLandmarker && (this.frameCounter % 4 === 0 || !this.cachedPose)) {
       try {
         const poseRes: PoseLandmarkerResult = this.poseLandmarker.detectForVideo(
           video,
