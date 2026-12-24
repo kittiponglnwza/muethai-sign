@@ -73,6 +73,8 @@ export interface TrackingFrame {
   pose: Point3D[] | null;
   face?: Point3D[] | null;
   facialExpression?: FacialExpressionState | null;
+  /** Exact captured video snapshot canvas matching the landmarks 1:1 (zero frame desync). */
+  frameCanvas?: HTMLCanvasElement | null;
 }
 
 export interface OverlayOptions {
@@ -87,6 +89,7 @@ export class HandTracker {
   private landmarker: HandLandmarker | null = null;
   private poseLandmarker: PoseLandmarker | null = null;
   private faceLandmarker: FaceLandmarker | null = null;
+  private visionRuntime: Awaited<ReturnType<typeof FilesetResolver.forVisionTasks>> | null = null;
   private initPromise: Promise<void> | null = null;
   private frameCounter = 0;
   private cachedPose: Point3D[] | null = null;
@@ -97,8 +100,13 @@ export class HandTracker {
   private cachedFaceAtMs = 0;
   private lastFaceAttemptAtMs = 0;
   private faceEnabled = true;
+  private snapCanvas: HTMLCanvasElement | null = null;
+  private snapCtx: CanvasRenderingContext2D | null = null;
   private auxCanvas: HTMLCanvasElement | null = null;
   private auxCtx: CanvasRenderingContext2D | null = null;
+  private handSamplesMs: number[] = [];
+  private switchedHandToCpu = false;
+  private switchingHandToCpu = false;
   private readonly headGestureTracker = new HeadGestureTracker();
   public lastTimings = { handMs: 0, poseMs: 0, faceMs: 0, totalMs: 0, handDelegate: 'unknown', poseDelegate: 'unknown', faceDelegate: 'unknown' };
 
@@ -111,23 +119,95 @@ export class HandTracker {
     }
   }
 
-  private getDownscaledFrame(video: HTMLVideoElement): HTMLVideoElement | HTMLCanvasElement {
+  /**
+   * Captures a single crisp snapshot (max 480px wide) of the live video frame so:
+   * 1) MediaPipe processes far fewer pixels on HD webcams/videos (huge FPS boost)
+   * 2) drawTrackingOverlay paints THIS exact snapshot underneath the skeleton = 0ms visual desync!
+   */
+  private captureHandSnapshot(video: HTMLVideoElement): HTMLCanvasElement | null {
     const vw = video.videoWidth || 640;
     const vh = video.videoHeight || 480;
-    if (vw <= 320 || typeof document === 'undefined') return video;
-    const targetW = 320;
+    if (typeof document === 'undefined' || vw === 0 || vh === 0) return null;
+    const targetW = Math.min(vw, 480);
     const targetH = Math.max(180, Math.round((vh / vw) * targetW));
+    if (!this.snapCanvas) {
+      this.snapCanvas = document.createElement('canvas');
+      this.snapCtx = this.snapCanvas.getContext('2d', { alpha: false });
+    }
+    if (!this.snapCtx) return null;
+    if (this.snapCanvas.width !== targetW || this.snapCanvas.height !== targetH) {
+      this.snapCanvas.width = targetW;
+      this.snapCanvas.height = targetH;
+    }
+    this.snapCtx.drawImage(video, 0, 0, targetW, targetH);
+    return this.snapCanvas;
+  }
+
+  private getDownscaledFrame(
+    source: HTMLVideoElement | HTMLCanvasElement,
+    vw: number,
+    vh: number,
+  ): HTMLVideoElement | HTMLCanvasElement {
+    if (vw <= 256 || typeof document === 'undefined') return source;
+    const targetW = 256;
+    const targetH = Math.max(144, Math.round((vh / vw) * targetW));
     if (!this.auxCanvas) {
       this.auxCanvas = document.createElement('canvas');
       this.auxCtx = this.auxCanvas.getContext('2d', { alpha: false });
     }
-    if (!this.auxCtx) return video;
+    if (!this.auxCtx) return source;
     if (this.auxCanvas.width !== targetW || this.auxCanvas.height !== targetH) {
       this.auxCanvas.width = targetW;
       this.auxCanvas.height = targetH;
     }
-    this.auxCtx.drawImage(video, 0, 0, targetW, targetH);
+    this.auxCtx.drawImage(source, 0, 0, targetW, targetH);
     return this.auxCanvas;
+  }
+
+  private maybeFallbackHandToCpu(): void {
+    if (
+      this.switchedHandToCpu ||
+      this.switchingHandToCpu ||
+      this.lastTimings.handDelegate !== 'GPU' ||
+      !this.visionRuntime ||
+      this.handSamplesMs.length < 14
+    ) {
+      return;
+    }
+    const avg =
+      this.handSamplesMs.reduce((a, b) => a + b, 0) / this.handSamplesMs.length;
+    // If WebGL GPU delegate stalls (>70ms/frame on software ANGLE / integrated GPU),
+    // hot-swap HandLandmarker to fast XNNPACK CPU SIMD automatically!
+    if (avg < 70) return;
+
+    this.switchingHandToCpu = true;
+    const vision = this.visionRuntime;
+    void HandLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: 'CPU' },
+      runningMode: 'VIDEO',
+      numHands: 2,
+      minHandDetectionConfidence: 0.35,
+      minHandPresenceConfidence: 0.35,
+      minTrackingConfidence: 0.3,
+    })
+      .then((cpuHand) => {
+        const old = this.landmarker;
+        this.landmarker = cpuHand;
+        this.lastTimings.handDelegate = 'CPU (auto)';
+        this.switchedHandToCpu = true;
+        this.handSamplesMs = [];
+        try {
+          old?.close();
+        } catch {
+          // ignore close errors
+        }
+      })
+      .catch(() => {
+        this.switchedHandToCpu = true;
+      })
+      .finally(() => {
+        this.switchingHandToCpu = false;
+      });
   }
 
   async init(): Promise<void> {
@@ -137,12 +217,15 @@ export class HandTracker {
     this.initPromise = (async () => {
       try {
         const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
+        this.visionRuntime = vision;
+        // Lower tracking thresholds keep fast-moving signing hands locked in fast tracking mode
+        // instead of dropping out and re-running the heavy full-frame palm detector!
         const handCommon = {
           runningMode: 'VIDEO' as const,
           numHands: 2,
-          minHandDetectionConfidence: 0.5,
-          minHandPresenceConfidence: 0.5,
-          minTrackingConfidence: 0.45,
+          minHandDetectionConfidence: 0.35,
+          minHandPresenceConfidence: 0.35,
+          minTrackingConfidence: 0.3,
         };
 
         try {
@@ -159,59 +242,43 @@ export class HandTracker {
           this.lastTimings.handDelegate = 'CPU';
         }
 
-        // Load lightweight PoseLandmarker for upper-body tracking + anatomical L/R wrist lock
+        // Run Pose & Face on CPU XNNPACK SIMD (at 256px) so HandLandmarker is the SOLE owner
+        // of the WebGL2 GPU pipeline — eliminating Windows Chrome ANGLE GPU context-switch stalls!
         const poseCommon = {
           runningMode: 'VIDEO' as const,
           numPoses: 1,
-          minPoseDetectionConfidence: 0.45,
-          minPosePresenceConfidence: 0.45,
-          minTrackingConfidence: 0.45,
+          minPoseDetectionConfidence: 0.4,
+          minPosePresenceConfidence: 0.4,
+          minTrackingConfidence: 0.35,
         };
         try {
           this.poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath: POSE_MODEL_URL, delegate: 'GPU' },
+            baseOptions: { modelAssetPath: POSE_MODEL_URL, delegate: 'CPU' },
             ...poseCommon,
           });
-          this.lastTimings.poseDelegate = 'GPU';
+          this.lastTimings.poseDelegate = 'CPU';
         } catch {
-          try {
-            this.poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
-              baseOptions: { modelAssetPath: POSE_MODEL_URL, delegate: 'CPU' },
-              ...poseCommon,
-            });
-            this.lastTimings.poseDelegate = 'CPU';
-          } catch {
-            // Pose is additive; continue cleanly with hands if pose fails to load
-            this.poseLandmarker = null;
-          }
+          this.poseLandmarker = null;
         }
-        // Load FaceLandmarker with 52 ARKit Blendshapes + Head Pose for Sign Language NMMs
+
         const faceCommon = {
           runningMode: 'VIDEO' as const,
           numFaces: 1,
           outputFaceBlendshapes: true,
           outputFacialTransformationMatrixes: true,
-          minFaceDetectionConfidence: 0.45,
-          minFacePresenceConfidence: 0.45,
-          minTrackingConfidence: 0.45,
+          minFaceDetectionConfidence: 0.4,
+          minFacePresenceConfidence: 0.4,
+          minTrackingConfidence: 0.35,
         };
         try {
           this.faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath: FACE_MODEL_URL, delegate: 'GPU' },
+            baseOptions: { modelAssetPath: FACE_MODEL_URL, delegate: 'CPU' },
             ...faceCommon,
           });
-          this.lastTimings.faceDelegate = 'GPU';
+          this.lastTimings.faceDelegate = 'CPU';
         } catch {
-          try {
-            this.faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
-              baseOptions: { modelAssetPath: FACE_MODEL_URL, delegate: 'CPU' },
-              ...faceCommon,
-            });
-            this.lastTimings.faceDelegate = 'CPU';
-          } catch {
-            // Face is additive; never block hand/pose tracking
-            this.faceLandmarker = null;
-          }
+          // Face is additive; never block hand/pose tracking
+          this.faceLandmarker = null;
         }
       } catch (err) {
         this.initPromise = null;
@@ -224,13 +291,33 @@ export class HandTracker {
 
   detectFrame(video: HTMLVideoElement, timestampMs: number): TrackingFrame {
     if (!this.landmarker || video.readyState < 2) {
-      return { hands: [], pose: null, face: null, facialExpression: null };
+      return { hands: [], pose: null, face: null, facialExpression: null, frameCanvas: null };
     }
     const tStart = performance.now();
     let poseMs = 0;
     let faceMs = 0;
 
-    // Expire stale pose / face after 1200ms (smooth HUD with zero flicker)
+    // 1. Capture ONE exact frame snapshot for both detection & zero-desync canvas painting
+    const snap = this.captureHandSnapshot(video);
+    const handSource: HTMLVideoElement | HTMLCanvasElement = snap ?? video;
+    const srcW = snap ? snap.width : (video.videoWidth || 640);
+    const srcH = snap ? snap.height : (video.videoHeight || 480);
+
+    // 2. Always prioritize real-time Hands FIRST on every frame
+    const th0 = performance.now();
+    const result: HandLandmarkerResult = this.landmarker.detectForVideo(
+      handSource,
+      timestampMs,
+    );
+    const handMs = performance.now() - th0;
+    this.lastTimings.handMs = handMs;
+    if (!this.switchedHandToCpu && this.lastTimings.handDelegate === 'GPU') {
+      this.handSamplesMs.push(handMs);
+      if (this.handSamplesMs.length > 20) this.handSamplesMs.shift();
+      this.maybeFallbackHandToCpu();
+    }
+
+    // Expire stale pose / face after 1200ms
     if (this.cachedPose && timestampMs - this.cachedPoseAtMs > 1200) {
       this.cachedPose = null;
     }
@@ -239,19 +326,19 @@ export class HandTracker {
       this.cachedFaceExp = null;
     }
 
-    // Time-throttle Pose (~7 Hz) and Face (~2.5 Hz) on a lightweight 320px downscaled frame
-    // AND stagger them so they NEVER both run on the same animation frame.
+    // 3. Stagger lightweight 256px CPU Pose (~5.5 Hz) and Face (~2.5 Hz) —
+    //    skip Face automatically if Hands alone already exceeded 45ms so FPS never tanks!
     let ranPoseThisFrame = false;
     let pose: Point3D[] | null = this.cachedPose;
     if (
       this.poseLandmarker &&
-      (timestampMs - this.lastPoseAttemptAtMs >= 140 || !this.cachedPose)
+      (timestampMs - this.lastPoseAttemptAtMs >= 180 || !this.cachedPose)
     ) {
       this.lastPoseAttemptAtMs = timestampMs;
       ranPoseThisFrame = true;
       const tp0 = performance.now();
       try {
-        const poseSource = this.getDownscaledFrame(video);
+        const poseSource = this.getDownscaledFrame(handSource, srcW, srcH);
         const poseRes: PoseLandmarkerResult = this.poseLandmarker.detectForVideo(
           poseSource,
           timestampMs,
@@ -276,12 +363,13 @@ export class HandTracker {
       this.faceEnabled &&
       this.faceLandmarker &&
       !ranPoseThisFrame &&
-      timestampMs - this.lastFaceAttemptAtMs >= 400
+      handMs < 50 &&
+      timestampMs - this.lastFaceAttemptAtMs >= 380
     ) {
       this.lastFaceAttemptAtMs = timestampMs;
       const tf0 = performance.now();
       try {
-        const faceSource = this.getDownscaledFrame(video);
+        const faceSource = this.getDownscaledFrame(handSource, srcW, srcH);
         const faceRes: FaceLandmarkerResult = this.faceLandmarker.detectForVideo(
           faceSource,
           timestampMs,
@@ -314,19 +402,12 @@ export class HandTracker {
     }
     this.frameCounter++;
 
-    const th0 = performance.now();
-    const result: HandLandmarkerResult = this.landmarker.detectForVideo(
-      video,
-      timestampMs,
-    );
-    const handMs = performance.now() - th0;
-    this.lastTimings.handMs = handMs;
     if (poseMs > 0) this.lastTimings.poseMs = poseMs;
     if (faceMs > 0) this.lastTimings.faceMs = faceMs;
     this.lastTimings.totalMs = performance.now() - tStart;
 
     if (!result.landmarks || result.landmarks.length === 0) {
-      return { hands: [], pose, face, facialExpression };
+      return { hands: [], pose, face, facialExpression, frameCanvas: snap };
     }
 
     // MediaPipe Pose landmarks: 15 = physical Left wrist, 16 = physical Right wrist
@@ -364,7 +445,7 @@ export class HandTracker {
       hands[1].handedness = hands[0].handedness === 'Left' ? 'Right' : 'Left';
     }
 
-    return { hands, pose, face, facialExpression };
+    return { hands, pose, face, facialExpression, frameCanvas: snap };
   }
 
   /** Legacy helper returning only hands array */
@@ -379,6 +460,7 @@ export class HandTracker {
     this.landmarker = null;
     this.poseLandmarker = null;
     this.faceLandmarker = null;
+    this.visionRuntime = null;
     this.cachedPose = null;
     this.cachedPoseAtMs = 0;
     this.lastPoseAttemptAtMs = 0;
@@ -386,6 +468,9 @@ export class HandTracker {
     this.cachedFaceExp = null;
     this.cachedFaceAtMs = 0;
     this.lastFaceAttemptAtMs = 0;
+    this.handSamplesMs = [];
+    this.switchedHandToCpu = false;
+    this.switchingHandToCpu = false;
     this.headGestureTracker.reset();
     this.frameCounter = 0;
     this.initPromise = null;
@@ -507,7 +592,20 @@ export function drawTrackingOverlay(
     showFace = true,
     guideZone,
   } = options;
-  ctx.clearRect(0, 0, width, height);
+
+  // Frame-locked painting: draw the EXACT video snapshot that MediaPipe just analyzed
+  // underneath the skeleton so video pixels & skeleton overlay have ZERO frame desync!
+  if (frame.frameCanvas && showSkeleton) {
+    ctx.save();
+    if (mirrored) {
+      ctx.translate(width, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(frame.frameCanvas, 0, 0, width, height);
+    ctx.restore();
+  } else {
+    ctx.clearRect(0, 0, width, height);
+  }
 
   const mapX = (nx: number) => (mirrored ? (1 - nx) * width : nx * width);
   const mapY = (ny: number) => ny * height;

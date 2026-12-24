@@ -81,6 +81,8 @@ let activeModuleFilter: 'all' | LessonModule = 'all';
 let rafId: number | null = null;
 let mediaStream: MediaStream | null = null;
 let lastVideoTime = -1;
+let lastHudUpdateAt = 0;
+let videoFrameCbId: number | null = null;
 let latestFrame: TrackingFrame = { hands: [], pose: null };
 let videoTestMode = false;
 let uploadedVideoUrl: string | null = null;
@@ -1131,6 +1133,12 @@ function stopCamera(clearError = true): void {
     cancelAnimationFrame(rafId);
     rafId = null;
   }
+  if (videoFrameCbId !== null && 'cancelVideoFrameCallback' in videoEl) {
+    (
+      videoEl as HTMLVideoElement & { cancelVideoFrameCallback: (id: number) => void }
+    ).cancelVideoFrameCallback(videoFrameCbId);
+    videoFrameCbId = null;
+  }
 
   if (mediaStream) {
     for (const track of mediaStream.getTracks()) track.stop();
@@ -1527,56 +1535,81 @@ function updateLiveInterpreterFrame(frame: TrackingFrame, now: number): void {
   }
 }
 
-function loop(): void {
-  if (!cameraActive) return;
-  const now = performance.now();
+function processCurrentVideoFrame(now: number): void {
+  if (!cameraActive || videoEl.readyState < 2) return;
+  if (videoTestMode && videoEl.currentTime === lastVideoTime) return;
+  lastVideoTime = videoEl.currentTime;
 
-  if (videoEl.currentTime !== lastVideoTime && videoEl.readyState >= 2) {
-    lastVideoTime = videoEl.currentTime;
-
-    if (
-      canvasEl.width !== videoEl.videoWidth ||
-      canvasEl.height !== videoEl.videoHeight
-    ) {
-      canvasEl.width = videoEl.videoWidth;
-      canvasEl.height = videoEl.videoHeight;
-      syncCameraAspectRatio();
-    }
-
-    const frame = tracker.detectFrame(videoEl, now);
-    latestFrame = frame;
-    motionEngine.push(frame.hands, now, frame.pose);
-    drawTrackingOverlay(ctx, canvasEl.width, canvasEl.height, frame, {
-      mirrored,
-      isRecording: manualRecording || autoCapturing || !hudRecordingEl.classList.contains('hidden'),
-      showSkeleton,
-      showFace,
-      guideZone:
-        mode === 'practice' && !quizMode ? activeLesson().guideZone : undefined,
-    });
-    updateTrackingHud(frame);
-
-    if (mode === 'practice') {
-      updatePracticeFrame(frame, now);
-    } else {
-      updateLiveInterpreterFrame(frame, now);
-    }
-
-    fpsFrames++;
-    if (now - fpsWindowStart >= 500) {
-      const fps = Math.round((fpsFrames * 1000) / (now - fpsWindowStart));
-      badgeFpsEl.textContent = `${fps} fps`;
-      (window as unknown as Record<string, unknown>).__signlinkPerf = {
-        fps,
-        ...tracker.lastTimings,
-        onnxMs: latestOnnxPred?.latencyMs ?? 0,
-        tokens: tsl51Onnx.getSegmentedTokens().map((t) => `${t.thai}(${Math.round(t.confidence * 100)}%)`),
-      };
-      fpsFrames = 0;
-      fpsWindowStart = now;
-    }
+  if (
+    canvasEl.width !== videoEl.videoWidth ||
+    canvasEl.height !== videoEl.videoHeight
+  ) {
+    canvasEl.width = videoEl.videoWidth;
+    canvasEl.height = videoEl.videoHeight;
+    syncCameraAspectRatio();
   }
 
+  const frame = tracker.detectFrame(videoEl, now);
+  latestFrame = frame;
+  drawTrackingOverlay(ctx, canvasEl.width, canvasEl.height, frame, {
+    mirrored,
+    isRecording: manualRecording || autoCapturing || !hudRecordingEl.classList.contains('hidden'),
+    showSkeleton,
+    showFace,
+    guideZone:
+      mode === 'practice' && !quizMode ? activeLesson().guideZone : undefined,
+  });
+
+  // Throttle DOM text updates to ~8 Hz so DOM layout churn never steals frame budget
+  if (now - lastHudUpdateAt >= 120) {
+    lastHudUpdateAt = now;
+    updateTrackingHud(frame);
+  }
+
+  if (mode === 'practice') {
+    motionEngine.push(frame.hands, now, frame.pose);
+    updatePracticeFrame(frame, now);
+  } else {
+    updateLiveInterpreterFrame(frame, now);
+  }
+
+  fpsFrames++;
+  if (now - fpsWindowStart >= 500) {
+    const fps = Math.round((fpsFrames * 1000) / (now - fpsWindowStart));
+    const handMs = Math.round(tracker.lastTimings.handMs);
+    badgeFpsEl.textContent = `${fps} fps · ${handMs}ms`;
+    (window as unknown as Record<string, unknown>).__signlinkPerf = {
+      fps,
+      ...tracker.lastTimings,
+      onnxMs: latestOnnxPred?.latencyMs ?? 0,
+      tokens: tsl51Onnx.getSegmentedTokens().map((t) => `${t.thai}(${Math.round(t.confidence * 100)}%)`),
+    };
+    fpsFrames = 0;
+    fpsWindowStart = now;
+  }
+}
+
+function loop(): void {
+  if (!cameraActive) return;
+
+  // Prefer requestVideoFrameCallback (exact decoded-frame sync in Chrome/Edge/Safari)
+  if ('requestVideoFrameCallback' in videoEl) {
+    const vWithCb = videoEl as HTMLVideoElement & {
+      requestVideoFrameCallback: (cb: (now: number) => void) => number;
+    };
+    const onVideoFrame = (now: number): void => {
+      videoFrameCbId = null;
+      if (!cameraActive) return;
+      processCurrentVideoFrame(now);
+      if (cameraActive) {
+        videoFrameCbId = vWithCb.requestVideoFrameCallback(onVideoFrame);
+      }
+    };
+    videoFrameCbId = vWithCb.requestVideoFrameCallback(onVideoFrame);
+    return;
+  }
+
+  processCurrentVideoFrame(performance.now());
   rafId = requestAnimationFrame(loop);
 }
 
@@ -1914,9 +1947,12 @@ btnReplayVideo.addEventListener('click', () => {
   renderSegmentedQueue();
   lastOnnxInferAt = 0;
   lastVideoTime = -1;
+  lastHudUpdateAt = 0;
   videoEl.currentTime = 0;
+  videoEl.playbackRate = videoTestSpeed;
   modelStatusEl.textContent = `กำลังเล่นซ้ำ: ${uploadedVideoName}`;
   void videoEl.play();
+  if (videoFrameCbId === null && rafId === null) loop();
 });
 
 btnMirror.addEventListener('click', () => {
