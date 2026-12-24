@@ -284,7 +284,7 @@ export class Tsl51OnnxRecognizer {
   private readonly segmenter: ContinuousSignSegmenter;
   private busy = false;
 
-  constructor(windowMs = 1150, calibration?: Partial<CalibrationConfig>) {
+  constructor(windowMs = 1300, calibration?: Partial<CalibrationConfig>) {
     this.windowMs = windowMs;
     this.smoother = new TemporalVoteSmoother(calibration);
     this.segmenter = new ContinuousSignSegmenter();
@@ -379,12 +379,12 @@ export class Tsl51OnnxRecognizer {
   }
 
   async predictLatest(nowMs = performance.now()): Promise<Tsl51Prediction | null> {
-    if (!this.session || !this.ort || this.busy || this.buffer.length < 6) {
+    if (!this.session || !this.ort || this.busy || this.buffer.length < 10) {
       return null;
     }
 
     const motion = computeWindowMotionEnergy(this.buffer);
-    if (motion.handPresenceRatio < 0.15) {
+    if (motion.handPresenceRatio < 0.30) {
       const nullLabel = this.labels.find((l) => l.is_null) ?? this.labels[0];
       const idleDecision: CalibratedTsl51Decision = {
         status: 'idle',

@@ -45,15 +45,15 @@ export interface CalibrationConfig {
 
 export const DEFAULT_CALIBRATION_CONFIG: CalibrationConfig = {
   temperature: 1.05,
-  minConfidence: 0.46,
-  minMargin: 0.12,
-  maxEntropy: 0.70,
-  nullThreshold: 0.34,
-  idleMotionThreshold: 0.008,
-  minHandPresenceRatio: 0.20,
-  emaAlpha: 0.78,
-  voteWindowSize: 3,
-  minConsistentVotes: 2,
+  minConfidence: 0.54,
+  minMargin: 0.18,
+  maxEntropy: 0.62,
+  nullThreshold: 0.32,
+  idleMotionThreshold: 0.016,
+  minHandPresenceRatio: 0.35,
+  emaAlpha: 0.65,
+  voteWindowSize: 4,
+  minConsistentVotes: 3,
 };
 
 export type Tsl51DecisionStatus = 'idle' | 'null' | 'uncertain' | 'recognized';
@@ -288,10 +288,10 @@ export class TemporalVoteSmoother {
         ? 0
         : this.voteHistory.filter((v) => v === top1Label.sign_id).length;
 
-    // 1. Kinematic idle gating (allow override only if model is overwhelmingly confident >= 0.84)
+    // 1. Kinematic idle gating (only allow static override if overwhelmingly confident >= 0.92)
     if (
       motion.handPresenceRatio < this.config.minHandPresenceRatio ||
-      (motion.isIdle && top1Conf < 0.84)
+      (motion.isIdle && top1Conf < 0.92)
     ) {
       return {
         status: 'idle',
@@ -361,9 +361,9 @@ export class TemporalVoteSmoother {
       };
     }
 
-    // Allow snappy 1-window recognition when single-window confidence & margin are decisive
+    // Only allow 1-window fast-track if overwhelmingly decisive (prevents hair-trigger twitches)
     const fastTrackStrong =
-      top1Conf >= 0.74 && margin >= 0.24 && entropy <= 0.55 && nullProb < 0.20;
+      top1Conf >= 0.91 && margin >= 0.58 && entropy <= 0.28 && nullProb < 0.10;
     if (voteCount < this.config.minConsistentVotes && !fastTrackStrong) {
       return {
         status: 'uncertain',

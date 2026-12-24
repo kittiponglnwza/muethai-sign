@@ -1397,21 +1397,22 @@ function updateLiveInterpreterFrame(frame: TrackingFrame, now: number): void {
   // stays 1:1 synchronized with the video even at 0.75x slow-motion or brief FPS dips!
   const sampleTsMs = videoTestMode ? videoEl.currentTime * 1000 : now;
   tsl51Onnx.pushFrame(frame, sampleTsMs, videoEl.videoWidth || 640, videoEl.videoHeight || 480);
-  if (tsl51Onnx.isReady() && now - lastOnnxInferAt >= 90) {
+  if (tsl51Onnx.isReady() && now - lastOnnxInferAt >= 120) {
     lastOnnxInferAt = now;
     void tsl51Onnx.predictLatest(sampleTsMs).then((pred) => {
       if (!pred || mode !== 'translate') return;
       latestOnnxPred = pred;
       updateOnnxDecisionUI(pred);
 
-      // Optional 100% offline single-word speech when calibrated recognition succeeds
+      // Optional 100% offline single-word speech when calibrated recognition is genuinely steady
       const tNow = performance.now();
       if (
         toggleOnnxSpeak.checked &&
         !interpreterBusy &&
         pred.decision.status === 'recognized' &&
         !pred.isNull &&
-        pred.confidence >= 0.62 &&
+        pred.confidence >= 0.72 &&
+        pred.decision.voteCount >= 2 &&
         (pred.top1.sign_id !== lastOnnxSpokenId || tNow - lastOnnxSpokenAt > 2600)
       ) {
         lastOnnxSpokenId = pred.top1.sign_id;

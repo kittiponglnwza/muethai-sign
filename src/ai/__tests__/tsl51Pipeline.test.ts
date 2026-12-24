@@ -135,6 +135,18 @@ describe('TemporalVoteSmoother & ContinuousSignSegmenter', () => {
     expect(ambiguous.status).toBe('uncertain');
   });
 
+  it('does not hair-trigger on a single brief 1-window hand twitch (requires steady votes)', () => {
+    const smoother = new TemporalVoteSmoother();
+    // 1 window with ~80% confidence must wait for steady confirmation instead of firing immediately
+    const twitchLogits = new Float32Array([-2.0, 2.4, 0.7, 0.0, -2.0]);
+    const d1 = smoother.update(twitchLogits, SAMPLE_LABELS, activeMotion);
+    const d2 = smoother.update(twitchLogits, SAMPLE_LABELS, activeMotion);
+    expect(d1.status).toBe('uncertain');
+    expect(d2.status).toBe('uncertain');
+    const d3 = smoother.update(twitchLogits, SAMPLE_LABELS, activeMotion);
+    expect(d3.status).toBe('recognized');
+  });
+
   it('requires consistent temporal votes before recognizing and segments continuous multi-sign streams', () => {
     const smoother = new TemporalVoteSmoother({ minConsistentVotes: 2 });
     const segmenter = new ContinuousSignSegmenter({ repeatCooldownMs: 2200, boundaryFrames: 2 });
