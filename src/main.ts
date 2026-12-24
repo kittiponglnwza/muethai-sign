@@ -79,6 +79,9 @@ let rafId: number | null = null;
 let mediaStream: MediaStream | null = null;
 let lastVideoTime = -1;
 let latestFrame: TrackingFrame = { hands: [], pose: null };
+let videoTestMode = false;
+let uploadedVideoUrl: string | null = null;
+let uploadedVideoName = '';
 
 // Academy video/diagram state
 let playbackSpeed = loadVideoSpeed();
@@ -170,6 +173,10 @@ const panelTranslate = $<HTMLDivElement>('panel-translate');
 
 const btnToggleCam = $<HTMLButtonElement>('btn-toggle-cam');
 const btnStartCamHero = $<HTMLButtonElement>('btn-start-cam-hero');
+const btnUploadVideo = $<HTMLButtonElement>('btn-upload-video');
+const btnUploadVideoHero = $<HTMLButtonElement>('btn-upload-video-hero');
+const btnReplayVideo = $<HTMLButtonElement>('btn-replay-video');
+const videoFileInput = $<HTMLInputElement>('video-file-input');
 const btnMirror = $<HTMLButtonElement>('btn-mirror');
 const btnSkeleton = $<HTMLButtonElement>('btn-skeleton');
 const btnExpandCam = $<HTMLButtonElement>('btn-expand-cam');
@@ -1042,6 +1049,14 @@ async function startCamera(): Promise<void> {
     });
 
     videoEl.srcObject = mediaStream;
+    videoEl.removeAttribute('src');
+    videoEl.onended = null;
+    videoTestMode = false;
+    btnReplayVideo.classList.add('hidden');
+    mirrored = true;
+    videoEl.classList.toggle('mirrored', mirrored);
+    btnMirror.textContent = 'กลับด้าน';
+    btnMirror.setAttribute('aria-pressed', 'true');
     await videoEl.play();
 
     canvasEl.width = videoEl.videoWidth || 640;
@@ -1096,7 +1111,20 @@ function stopCamera(clearError = true): void {
     mediaStream = null;
   }
 
+  videoEl.pause();
   videoEl.srcObject = null;
+  videoEl.onended = null;
+  if (uploadedVideoUrl) {
+    URL.revokeObjectURL(uploadedVideoUrl);
+    uploadedVideoUrl = null;
+  }
+  if (videoTestMode) {
+    videoEl.removeAttribute('src');
+    videoEl.load();
+    videoTestMode = false;
+    uploadedVideoName = '';
+  }
+  btnReplayVideo.classList.add('hidden');
   cameraStageEl.style.removeProperty('--cam-ar');
   ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
   placeholderEl.classList.remove('hidden');
@@ -1116,6 +1144,110 @@ function stopCamera(clearError = true): void {
   resetPracticeTransientState();
   resetPracticeMetersUI();
   tsl51Onnx.clear();
+}
+
+async function startVideoFileTest(file: File): Promise<void> {
+  if (cameraActive) stopCamera(true);
+
+  // Switch to Live Translator tab automatically when testing a video file
+  if (mode !== 'translate') {
+    setMode('translate');
+  }
+
+  btnToggleCam.disabled = true;
+  btnStartCamHero.disabled = true;
+  btnUploadVideo.disabled = true;
+  cameraErrorBoxEl.classList.add('hidden');
+  cameraLoadingEl.classList.remove('hidden');
+  cameraLoadingTextEl.textContent = 'กำลังโหลด MediaPipe + โมเดล TSL-100 เพื่อตรวจวิดีโอ…';
+  modelStatusEl.textContent = `กำลังเตรียมเทสวิดีโอ: ${file.name}`;
+
+  try {
+    await Promise.all([tracker.init(), tsl51Onnx.init()]);
+
+    uploadedVideoUrl = URL.createObjectURL(file);
+    uploadedVideoName = file.name;
+    videoEl.srcObject = null;
+    videoEl.src = uploadedVideoUrl;
+    videoEl.loop = false;
+    videoEl.muted = true;
+    videoEl.playsInline = true;
+
+    await new Promise<void>((resolve, reject) => {
+      const onReady = () => {
+        videoEl.removeEventListener('loadeddata', onReady);
+        videoEl.removeEventListener('error', onErr);
+        resolve();
+      };
+      const onErr = () => {
+        videoEl.removeEventListener('loadeddata', onReady);
+        videoEl.removeEventListener('error', onErr);
+        reject(new Error('เบราว์เซอร์ไม่สามารถเล่นไฟล์วิดีโอนี้ได้ (แนะนำไฟล์ .mp4 H.264 หรือ .webm)'));
+      };
+      videoEl.addEventListener('loadeddata', onReady);
+      videoEl.addEventListener('error', onErr);
+      videoEl.load();
+    });
+
+    // Recorded videos are NOT selfie-mirrored -> disable mirror so skeleton matches hands 1:1
+    mirrored = false;
+    videoEl.classList.remove('mirrored');
+    btnMirror.textContent = 'ภาพจริง';
+    btnMirror.setAttribute('aria-pressed', 'false');
+
+    canvasEl.width = videoEl.videoWidth || 640;
+    canvasEl.height = videoEl.videoHeight || 480;
+    syncCameraAspectRatio();
+
+    videoTestMode = true;
+    cameraActive = true;
+    tsl51Onnx.resetAll();
+    renderSegmentedQueue();
+    lastOnnxInferAt = 0;
+
+    cameraLoadingEl.classList.add('hidden');
+    placeholderEl.classList.add('hidden');
+    liveHudEl.classList.remove('hidden');
+    hudHandEl.classList.add('live');
+    btnToggleCam.textContent = 'ปิดวิดีโอ';
+    btnToggleCam.classList.remove('btn-green');
+    btnToggleCam.classList.add('btn-danger');
+    btnReplayVideo.classList.remove('hidden');
+    modelStatusEl.textContent = `โหมดเทสวิดีโอ: ${uploadedVideoName} (MediaPipe + TSL-100 ONNX สด)`;
+
+    videoEl.onended = () => {
+      if (!videoTestMode || !cameraActive) return;
+      // Trigger one final prediction at the end of short clips so nothing is missed
+      if (tsl51Onnx.isReady()) {
+        void tsl51Onnx.predictLatest(performance.now()).then((pred) => {
+          if (pred && mode === 'translate') {
+            latestOnnxPred = pred;
+            updateOnnxDecisionUI(pred);
+          }
+        });
+      }
+      modelStatusEl.textContent = `เล่นจบแล้ว (${uploadedVideoName}) — กด "เล่นซ้ำ" หรือเลือกคลิปใหม่ได้เลย`;
+    };
+
+    fpsFrames = 0;
+    fpsWindowStart = performance.now();
+    lastVideoTime = -1;
+    await videoEl.play();
+    showToast(`กำลังเทสวิดีโอ: ${uploadedVideoName}`);
+    loop();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'เปิดไฟล์วิดีโอไม่สำเร็จ';
+    cameraLoadingEl.classList.add('hidden');
+    cameraErrorTitleEl.textContent = 'ไม่สามารถเล่นไฟล์วิดีโอนี้ได้';
+    cameraErrorDetailEl.textContent = msg;
+    cameraErrorBoxEl.classList.remove('hidden');
+    showToast(msg);
+    stopCamera(false);
+  } finally {
+    btnToggleCam.disabled = false;
+    btnStartCamHero.disabled = false;
+    btnUploadVideo.disabled = false;
+  }
 }
 
 function updateTrackingHud(frame: TrackingFrame): void {
@@ -1686,6 +1818,27 @@ btnToggleCam.addEventListener('click', () => {
   else void startCamera();
 });
 btnStartCamHero.addEventListener('click', () => void startCamera());
+
+const triggerVideoPicker = () => {
+  videoFileInput.value = '';
+  videoFileInput.click();
+};
+btnUploadVideo.addEventListener('click', triggerVideoPicker);
+btnUploadVideoHero.addEventListener('click', triggerVideoPicker);
+videoFileInput.addEventListener('change', () => {
+  const file = videoFileInput.files?.[0];
+  if (file) void startVideoFileTest(file);
+});
+btnReplayVideo.addEventListener('click', () => {
+  if (!videoTestMode || !cameraActive) return;
+  tsl51Onnx.resetAll();
+  renderSegmentedQueue();
+  lastOnnxInferAt = 0;
+  lastVideoTime = -1;
+  videoEl.currentTime = 0;
+  modelStatusEl.textContent = `กำลังเล่นซ้ำ: ${uploadedVideoName}`;
+  void videoEl.play();
+});
 
 btnMirror.addEventListener('click', () => {
   mirrored = !mirrored;

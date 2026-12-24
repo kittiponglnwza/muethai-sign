@@ -76,6 +76,13 @@
                 <button id="btn-expand-cam" type="button" class="btn btn-outline btn-sm" aria-pressed="false">
                   ขยายกล้อง
                 </button>
+                <button id="btn-upload-video" type="button" class="btn btn-blue btn-sm">
+                  เทสด้วยวิดีโอ
+                </button>
+                <button id="btn-replay-video" type="button" class="btn btn-outline btn-sm hidden">
+                  เล่นซ้ำ
+                </button>
+                <input id="video-file-input" type="file" accept="video/mp4,video/webm,video/quicktime" class="hidden" />
                 <button id="btn-toggle-cam" type="button" class="btn btn-green btn-sm">
                   เปิดกล้อง
                 </button>
@@ -103,9 +110,14 @@
                   <p id="camera-error-detail"></p>
                 </div>
 
-                <button id="btn-start-cam-hero" type="button" class="btn btn-green btn-lg">
-                  เปิดกล้องเริ่มเลย
-                </button>
+                <div class="inline-actions" style="justify-content:center;flex-wrap:wrap;gap:10px;">
+                  <button id="btn-start-cam-hero" type="button" class="btn btn-green btn-lg">
+                    เปิดกล้องเริ่มเลย
+                  </button>
+                  <button id="btn-upload-video-hero" type="button" class="btn btn-blue btn-lg">
+                    อัปโหลดวิดีโอเทส (.mp4)
+                  </button>
+                </div>
               </div>
 
               <div id="live-hud" class="live-hud hidden">

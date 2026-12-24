@@ -11,3 +11,4 @@ ml/.venv/
 ml/data/
 ml/artifacts/*.pt
 ml/**/__pycache__/
+test_videos_unseen/
