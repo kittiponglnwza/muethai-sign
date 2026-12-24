@@ -368,7 +368,7 @@ function stateLabelTh(state: FingerState): string {
 }
 
 function sourceDisplayLabel(source: OutputSourceKind): string {
-  if (source === 'onnx-offline') return 'TSL-100 ออฟไลน์';
+  if (source === 'onnx-offline') return 'TSL-166 ออฟไลน์';
   if (source === 'ai-composed') return 'Gemini AI เรียบเรียงประโยค';
   return 'AI แปลประโยค (Gemini Vision)';
 }
@@ -774,7 +774,7 @@ function renderSegmentedQueue(): void {
 
   if (!hasTokens) {
     segmentedTokensRowEl.innerHTML =
-      '<span class="muted-meta">ทำท่าจากชุดคำ TSL-100 ต่อเนื่อง (เช่น ฉัน → ข้าว → กิน) ระบบจะต่อคำและเรียบเรียงเป็นประโยคธรรมชาติให้อัตโนมัติ</span>';
+      '<span class="muted-meta">ทำท่าจากชุดคำ TSL-166 ต่อเนื่อง (เช่น ฉัน → ข้าว → กิน) ระบบจะต่อคำและเรียบเรียงเป็นประโยคธรรมชาติให้อัตโนมัติ</span>';
     segmentedNaturalPreviewEl.classList.add('hidden');
     segmentedNaturalTextEl.textContent = '';
     return;
@@ -1194,7 +1194,7 @@ async function startVideoFileTest(file: File): Promise<void> {
   btnUploadVideo.disabled = true;
   cameraErrorBoxEl.classList.add('hidden');
   cameraLoadingEl.classList.remove('hidden');
-  cameraLoadingTextEl.textContent = 'กำลังโหลด MediaPipe + โมเดล TSL-100 เพื่อตรวจวิดีโอ…';
+  cameraLoadingTextEl.textContent = 'กำลังโหลด MediaPipe + โมเดล TSL-166 เพื่อตรวจวิดีโอ…';
   modelStatusEl.textContent = `กำลังเตรียมเทสวิดีโอ: ${file.name}`;
 
   try {
@@ -1251,7 +1251,7 @@ async function startVideoFileTest(file: File): Promise<void> {
     btnVideoSpeed.classList.remove('hidden');
     videoEl.playbackRate = videoTestSpeed;
     btnVideoSpeed.textContent = `ความเร็ว: ${videoTestSpeed}x`;
-    modelStatusEl.textContent = `โหมดเทสวิดีโอ: ${uploadedVideoName} (MediaPipe + TSL-100 ONNX สด)`;
+    modelStatusEl.textContent = `โหมดเทสวิดีโอ: ${uploadedVideoName} (MediaPipe + TSL-166 ONNX สด)`;
 
     videoEl.onended = () => {
       if (!videoTestMode || !cameraActive) return;
@@ -2115,7 +2115,7 @@ btnSpeakQueue.addEventListener('click', () => {
       confidence: 'high',
       coachingTipTh: offline.wasReordered
         ? 'เรียบเรียงประโยคไทยแบบออฟไลน์ (กด "ให้ Gemini เรียบเรียงประโยคไทย" เพื่อให้ Gemini เกลาประโยคและตัดคำหลุดให้เป็นธรรมชาติยิ่งขึ้น)'
-        : 'อ่านออกเสียงประโยคจากโมเดล TSL-100 แบบออฟไลน์ 100%',
+        : 'อ่านออกเสียงประโยคจากโมเดล TSL-166 แบบออฟไลน์ 100%',
     },
     'onnx-offline',
   );

@@ -16,7 +16,10 @@ export interface OfflineComposedSentence {
 
 const OPENERS = new Set(['สวัสดี', 'ขอบคุณ', 'ขอโทษ']);
 const TIME_WORDS = new Set(['วันนี้', 'พรุ่งนี้', 'เช้า', 'วันหยุด']);
-const SUBJECTS = new Set(['ฉัน', 'คุณ', 'แม่', 'ยาย', 'พี่', 'น้อง', 'แฟน', 'แมว']);
+const SUBJECTS = new Set([
+  'ฉัน', 'คุณ', 'แม่', 'ยาย', 'พี่', 'น้อง', 'แฟน', 'แมว',
+  'นักเขียนโปรแกรม', 'พนักงานขาย', 'พ่อครัว', 'เจ้าหน้าที่ตำรวจ',
+]);
 const NEGATIONS = new Set(['อย่า']);
 const ATTITUDE_VERBS = new Set(['ชอบ']);
 const MOTION_AUX = new Set(['ไป', 'กลับ']);
@@ -45,6 +48,16 @@ const ACTION_VERBS = new Set([
   'ลง',
   'อยู่',
   'หาย',
+  'ชน',
+  'ดูเหมือน',
+  'ทำหาย',
+  'ปลูก',
+  'ผ่าน',
+  'พา',
+  'รวม',
+  'วาง',
+  'สมัคร',
+  'เฝ้า',
 ]);
 const STATE_PREDS = new Set([
   'สบายดี',
@@ -74,6 +87,8 @@ const OBJECTS_PLACES = new Set([
   'ตลาด',
   'โรงเรียน',
   'บ้าน',
+  'เนื้อหมู',
+  'เนื้อลูกแกะ',
 ]);
 const MODIFIERS = new Set(['ด้วยกัน']);
 const QUESTIONS = new Set(['อะไร', 'ที่ไหน', 'ทำไม']);

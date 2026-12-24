@@ -147,7 +147,12 @@ WASSIDAK_NEW_PHRASES: dict[str, tuple[str, str]] = {
     "ไปกินข้าวด้วยกันไหม": ("ไปกินข้าวด้วยกันไหม", "Want to eat together?"),
 }
 
-# 21 Curated Everyday Thai Words from AruchaK (MIT License)
+# 87 Curated Everyday Thai Words, Careers, News Figures & Full Thai Alphabet from AruchaK (MIT License)
+ARUCHAK_MERGE_INTO_TSL51: dict[str, str] = {
+    "hello": "สวัสดี_อายุเท่ากันหรือน้อยกว่า",
+    "today": "วันนี้_var_1",
+    "อะไร": "อะไร_var_1",
+}
 ARUCHAK_NEW_WORDS: dict[str, tuple[str, str]] = {
     "rain": ("ฝนตก", "Rain"),
     "cold": ("หนาว", "Cold"),
@@ -170,6 +175,72 @@ ARUCHAK_NEW_WORDS: dict[str, tuple[str, str]] = {
     "หาย": ("หาย", "Lost / Disappear"),
     "เชื่อ": ("เชื่อ", "Believe / Trust"),
     "อยู่": ("อยู่", "Stay / Be at"),
+    "ชน": ("ชน", "Crash / Collide"),
+    "ดูเหมือน": ("ดูเหมือน", "Seem / Look like"),
+    "ทำหาย": ("ทำหาย", "Lose (something)"),
+    "นักเขียนโปรแกรม": ("นักเขียนโปรแกรม", "Programmer"),
+    "ปลูก": ("ปลูก", "Plant / Grow"),
+    "ผ่าน": ("ผ่าน", "Pass"),
+    "พนักงานขาย": ("พนักงานขาย", "Salesperson"),
+    "พา": ("พา", "Take / Bring along"),
+    "พ่อครัว": ("พ่อครัว", "Chef / Cook"),
+    "รวม": ("รวม", "Combine / Total"),
+    "วาง": ("วาง", "Put down / Place"),
+    "สมัคร": ("สมัคร", "Apply / Register"),
+    "เจ้าหน้าที่ตำรวจ": ("เจ้าหน้าที่ตำรวจ", "Police officer"),
+    "เนื้อลูกแกะ": ("เนื้อลูกแกะ", "Lamb meat"),
+    "เนื้อหมู": ("เนื้อหมู", "Pork"),
+    "เฝ้า": ("เฝ้า", "Guard / Watch over"),
+    "เศรษฐา ทวีสิน": ("เศรษฐา ทวีสิน", "Srettha Thavisin"),
+    "แพทองธาร ชินวัตร": ("แพทองธาร ชินวัตร", "Paetongtarn Shinawatra"),
+    "อนุทิน ชาญวีรกูล": ("อนุทิน ชาญวีรกูล", "Anutin Charnvirakul"),
+    "ยิ่งลักษณ์ ชินวัตร": ("ยิ่งลักษณ์ ชินวัตร", "Yingluck Shinawatra"),
+    "พีระพันธุ์ สาลีรัฐวิภาค": ("พีระพันธุ์ สาลีรัฐวิภาค", "Pirapan Salirathavibhaga"),
+    "ศิริกัญญา ตันสกุล": ("ศิริกัญญา ตันสกุล", "Sirikanya Tansakun"),
+    "วราวุธ ศิลปะอาชา": ("วราวุธ ศิลปะอาชา", "Varawut Silpa-archa"),
+    "สุชัชวีร์ สุวรรณสวัสดิ์": ("สุชัชวีร์ สุวรรณสวัสดิ์", "Suchatvee Suwansawat"),
+    "สุวัจน์ ลิปตพัลลภ": ("สุวัจน์ ลิปตพัลลภ", "Suwat Liptapanlop"),
+    "ก": ("ตัวอักษร ก", "Thai letter ก"),
+    "ข": ("ตัวอักษร ข", "Thai letter ข"),
+    "ค": ("ตัวอักษร ค", "Thai letter ค"),
+    "ฆ": ("ตัวอักษร ฆ", "Thai letter ฆ"),
+    "ง": ("ตัวอักษร ง", "Thai letter ง"),
+    "จ": ("ตัวอักษร จ", "Thai letter จ"),
+    "ฉ": ("ตัวอักษร ฉ", "Thai letter ฉ"),
+    "ช": ("ตัวอักษร ช", "Thai letter ช"),
+    "ซ": ("ตัวอักษร ซ", "Thai letter ซ"),
+    "ญ": ("ตัวอักษร ญ", "Thai letter ญ"),
+    "ฎ": ("ตัวอักษร ฎ", "Thai letter ฎ"),
+    "ฏ": ("ตัวอักษร ฏ", "Thai letter ฏ"),
+    "ฐ": ("ตัวอักษร ฐ", "Thai letter ฐ"),
+    "ฑ": ("ตัวอักษร ฑ", "Thai letter ฑ"),
+    "ฒ": ("ตัวอักษร ฒ", "Thai letter ฒ"),
+    "ณ": ("ตัวอักษร ณ", "Thai letter ณ"),
+    "ด": ("ตัวอักษร ด", "Thai letter ด"),
+    "ต": ("ตัวอักษร ต", "Thai letter ต"),
+    "ถ": ("ตัวอักษร ถ", "Thai letter ถ"),
+    "ท": ("ตัวอักษร ท", "Thai letter ท"),
+    "ธ": ("ตัวอักษร ธ", "Thai letter ธ"),
+    "น": ("ตัวอักษร น", "Thai letter น"),
+    "บ": ("ตัวอักษร บ", "Thai letter บ"),
+    "ป": ("ตัวอักษร ป", "Thai letter ป"),
+    "ผ": ("ตัวอักษร ผ", "Thai letter ผ"),
+    "ฝ": ("ตัวอักษร ฝ", "Thai letter ฝ"),
+    "พ": ("ตัวอักษร พ", "Thai letter พ"),
+    "ฟ": ("ตัวอักษร ฟ", "Thai letter ฟ"),
+    "ภ": ("ตัวอักษร ภ", "Thai letter ภ"),
+    "ม": ("ตัวอักษร ม", "Thai letter ม"),
+    "ย": ("ตัวอักษร ย", "Thai letter ย"),
+    "ร": ("ตัวอักษร ร", "Thai letter ร"),
+    "ล": ("ตัวอักษร ล", "Thai letter ล"),
+    "ว": ("ตัวอักษร ว", "Thai letter ว"),
+    "ศ": ("ตัวอักษร ศ", "Thai letter ศ"),
+    "ษ": ("ตัวอักษร ษ", "Thai letter ษ"),
+    "ส": ("ตัวอักษร ส", "Thai letter ส"),
+    "ห": ("ตัวอักษร ห", "Thai letter ห"),
+    "ฬ": ("ตัวอักษร ฬ", "Thai letter ฬ"),
+    "อ": ("ตัวอักษร อ", "Thai letter อ"),
+    "ฮ": ("ตัวอักษร ฮ", "Thai letter ฮ"),
 }
 
 
@@ -547,9 +618,21 @@ def main() -> None:
                     X_extra_te_list.append(clips_norm[idx])
                     y_extra_te_list.append(cls_id)
 
-    # 4. Load AruchaK (21 curated everyday Thai words, MIT license), strict 80/20 clip split!
+    # 4. Load AruchaK (up to 87 new Thai words + 3 merged into TSL-51, MIT license), strict 80/20 clip split!
     if RAW_ARUCHAK.is_dir():
-        print(f"Processing {len(aruchak_available)} AruchaK everyday Thai words...", flush=True)
+        print(f"Processing {len(aruchak_available)} AruchaK MIT Thai words + merges...", flush=True)
+        for word, target_tsl_id in ARUCHAK_MERGE_INTO_TSL51.items():
+            npz_path = RAW_ARUCHAK / f"{word}.npz"
+            if not npz_path.exists() or target_tsl_id not in class_to_idx:
+                continue
+            cls_id = class_to_idx[target_tsl_id]
+            raw_clips = np.load(npz_path)["clips"]
+            for seq in raw_clips:
+                arr = normalize_holistic_1662(seq, 640.0, 480.0)
+                if arr is not None:
+                    X_extra_tr_list.append(arr)
+                    y_extra_tr_list.append(cls_id)
+
         for word in sorted(aruchak_available):
             cls_id = class_to_idx[f"vocab_{word}"]
             raw_clips = np.load(RAW_ARUCHAK / f"{word}.npz")["clips"]

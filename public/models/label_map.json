@@ -689,6 +689,14 @@
   },
   {
     "id": 86,
+    "sign_id": "vocab_ก",
+    "thai": "ตัวอักษร ก",
+    "english": "Thai letter ก",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 87,
     "sign_id": "vocab_กระโดด",
     "thai": "กระโดด",
     "english": "Jump",
@@ -696,7 +704,15 @@
     "source": "aruchak_mit"
   },
   {
-    "id": 87,
+    "id": 88,
+    "sign_id": "vocab_ข",
+    "thai": "ตัวอักษร ข",
+    "english": "Thai letter ข",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 89,
     "sign_id": "vocab_ขนม",
     "thai": "ขนม",
     "english": "Snack / Dessert",
@@ -704,7 +720,7 @@
     "source": "aruchak_mit"
   },
   {
-    "id": 88,
+    "id": 90,
     "sign_id": "vocab_ขึ้น",
     "thai": "ขึ้น",
     "english": "Go up / Up",
@@ -712,7 +728,15 @@
     "source": "aruchak_mit"
   },
   {
-    "id": 89,
+    "id": 91,
+    "sign_id": "vocab_ค",
+    "thai": "ตัวอักษร ค",
+    "english": "Thai letter ค",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 92,
     "sign_id": "vocab_คุย",
     "thai": "คุย",
     "english": "Chat / Talk",
@@ -720,7 +744,31 @@
     "source": "aruchak_mit"
   },
   {
-    "id": 90,
+    "id": 93,
+    "sign_id": "vocab_ฆ",
+    "thai": "ตัวอักษร ฆ",
+    "english": "Thai letter ฆ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 94,
+    "sign_id": "vocab_ง",
+    "thai": "ตัวอักษร ง",
+    "english": "Thai letter ง",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 95,
+    "sign_id": "vocab_จ",
+    "thai": "ตัวอักษร จ",
+    "english": "Thai letter จ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 96,
     "sign_id": "vocab_จำได้",
     "thai": "จำได้",
     "english": "Remember",
@@ -728,7 +776,119 @@
     "source": "aruchak_mit"
   },
   {
-    "id": 91,
+    "id": 97,
+    "sign_id": "vocab_ฉ",
+    "thai": "ตัวอักษร ฉ",
+    "english": "Thai letter ฉ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 98,
+    "sign_id": "vocab_ช",
+    "thai": "ตัวอักษร ช",
+    "english": "Thai letter ช",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 99,
+    "sign_id": "vocab_ชน",
+    "thai": "ชน",
+    "english": "Crash / Collide",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 100,
+    "sign_id": "vocab_ซ",
+    "thai": "ตัวอักษร ซ",
+    "english": "Thai letter ซ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 101,
+    "sign_id": "vocab_ญ",
+    "thai": "ตัวอักษร ญ",
+    "english": "Thai letter ญ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 102,
+    "sign_id": "vocab_ฎ",
+    "thai": "ตัวอักษร ฎ",
+    "english": "Thai letter ฎ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 103,
+    "sign_id": "vocab_ฏ",
+    "thai": "ตัวอักษร ฏ",
+    "english": "Thai letter ฏ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 104,
+    "sign_id": "vocab_ฐ",
+    "thai": "ตัวอักษร ฐ",
+    "english": "Thai letter ฐ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 105,
+    "sign_id": "vocab_ฑ",
+    "thai": "ตัวอักษร ฑ",
+    "english": "Thai letter ฑ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 106,
+    "sign_id": "vocab_ฒ",
+    "thai": "ตัวอักษร ฒ",
+    "english": "Thai letter ฒ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 107,
+    "sign_id": "vocab_ณ",
+    "thai": "ตัวอักษร ณ",
+    "english": "Thai letter ณ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 108,
+    "sign_id": "vocab_ด",
+    "thai": "ตัวอักษร ด",
+    "english": "Thai letter ด",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 109,
+    "sign_id": "vocab_ดูเหมือน",
+    "thai": "ดูเหมือน",
+    "english": "Seem / Look like",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 110,
+    "sign_id": "vocab_ต",
+    "thai": "ตัวอักษร ต",
+    "english": "Thai letter ต",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 111,
     "sign_id": "vocab_ตัด",
     "thai": "ตัด",
     "english": "Cut",
@@ -736,7 +896,151 @@
     "source": "aruchak_mit"
   },
   {
-    "id": 92,
+    "id": 112,
+    "sign_id": "vocab_ถ",
+    "thai": "ตัวอักษร ถ",
+    "english": "Thai letter ถ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 113,
+    "sign_id": "vocab_ท",
+    "thai": "ตัวอักษร ท",
+    "english": "Thai letter ท",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 114,
+    "sign_id": "vocab_ทำหาย",
+    "thai": "ทำหาย",
+    "english": "Lose (something)",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 115,
+    "sign_id": "vocab_ธ",
+    "thai": "ตัวอักษร ธ",
+    "english": "Thai letter ธ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 116,
+    "sign_id": "vocab_น",
+    "thai": "ตัวอักษร น",
+    "english": "Thai letter น",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 117,
+    "sign_id": "vocab_นักเขียนโปรแกรม",
+    "thai": "นักเขียนโปรแกรม",
+    "english": "Programmer",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 118,
+    "sign_id": "vocab_บ",
+    "thai": "ตัวอักษร บ",
+    "english": "Thai letter บ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 119,
+    "sign_id": "vocab_ป",
+    "thai": "ตัวอักษร ป",
+    "english": "Thai letter ป",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 120,
+    "sign_id": "vocab_ปลูก",
+    "thai": "ปลูก",
+    "english": "Plant / Grow",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 121,
+    "sign_id": "vocab_ผ",
+    "thai": "ตัวอักษร ผ",
+    "english": "Thai letter ผ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 122,
+    "sign_id": "vocab_ผ่าน",
+    "thai": "ผ่าน",
+    "english": "Pass",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 123,
+    "sign_id": "vocab_ฝ",
+    "thai": "ตัวอักษร ฝ",
+    "english": "Thai letter ฝ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 124,
+    "sign_id": "vocab_พ",
+    "thai": "ตัวอักษร พ",
+    "english": "Thai letter พ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 125,
+    "sign_id": "vocab_พนักงานขาย",
+    "thai": "พนักงานขาย",
+    "english": "Salesperson",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 126,
+    "sign_id": "vocab_พา",
+    "thai": "พา",
+    "english": "Take / Bring along",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 127,
+    "sign_id": "vocab_พีระพันธุ์ สาลีรัฐวิภาค",
+    "thai": "พีระพันธุ์ สาลีรัฐวิภาค",
+    "english": "Pirapan Salirathavibhaga",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 128,
+    "sign_id": "vocab_พ่อครัว",
+    "thai": "พ่อครัว",
+    "english": "Chef / Cook",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 129,
+    "sign_id": "vocab_ฟ",
+    "thai": "ตัวอักษร ฟ",
+    "english": "Thai letter ฟ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 130,
     "sign_id": "vocab_ฟัง",
     "thai": "ฟัง",
     "english": "Listen",
@@ -744,7 +1048,23 @@
     "source": "aruchak_mit"
   },
   {
-    "id": 93,
+    "id": 131,
+    "sign_id": "vocab_ภ",
+    "thai": "ตัวอักษร ภ",
+    "english": "Thai letter ภ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 132,
+    "sign_id": "vocab_ม",
+    "thai": "ตัวอักษร ม",
+    "english": "Thai letter ม",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 133,
     "sign_id": "vocab_มอง",
     "thai": "มอง",
     "english": "Look / Watch",
@@ -752,7 +1072,39 @@
     "source": "aruchak_mit"
   },
   {
-    "id": 94,
+    "id": 134,
+    "sign_id": "vocab_ย",
+    "thai": "ตัวอักษร ย",
+    "english": "Thai letter ย",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 135,
+    "sign_id": "vocab_ยิ่งลักษณ์ ชินวัตร",
+    "thai": "ยิ่งลักษณ์ ชินวัตร",
+    "english": "Yingluck Shinawatra",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 136,
+    "sign_id": "vocab_ร",
+    "thai": "ตัวอักษร ร",
+    "english": "Thai letter ร",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 137,
+    "sign_id": "vocab_รวม",
+    "thai": "รวม",
+    "english": "Combine / Total",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 138,
     "sign_id": "vocab_รอ",
     "thai": "รอ",
     "english": "Wait",
@@ -760,7 +1112,15 @@
     "source": "aruchak_mit"
   },
   {
-    "id": 95,
+    "id": 139,
+    "sign_id": "vocab_ล",
+    "thai": "ตัวอักษร ล",
+    "english": "Thai letter ล",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 140,
     "sign_id": "vocab_ลง",
     "thai": "ลง",
     "english": "Go down / Down",
@@ -768,7 +1128,95 @@
     "source": "aruchak_mit"
   },
   {
-    "id": 96,
+    "id": 141,
+    "sign_id": "vocab_ว",
+    "thai": "ตัวอักษร ว",
+    "english": "Thai letter ว",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 142,
+    "sign_id": "vocab_วราวุธ ศิลปะอาชา",
+    "thai": "วราวุธ ศิลปะอาชา",
+    "english": "Varawut Silpa-archa",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 143,
+    "sign_id": "vocab_วาง",
+    "thai": "วาง",
+    "english": "Put down / Place",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 144,
+    "sign_id": "vocab_ศ",
+    "thai": "ตัวอักษร ศ",
+    "english": "Thai letter ศ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 145,
+    "sign_id": "vocab_ศิริกัญญา ตันสกุล",
+    "thai": "ศิริกัญญา ตันสกุล",
+    "english": "Sirikanya Tansakun",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 146,
+    "sign_id": "vocab_ษ",
+    "thai": "ตัวอักษร ษ",
+    "english": "Thai letter ษ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 147,
+    "sign_id": "vocab_ส",
+    "thai": "ตัวอักษร ส",
+    "english": "Thai letter ส",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 148,
+    "sign_id": "vocab_สมัคร",
+    "thai": "สมัคร",
+    "english": "Apply / Register",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 149,
+    "sign_id": "vocab_สุชัชวีร์ สุวรรณสวัสดิ์",
+    "thai": "สุชัชวีร์ สุวรรณสวัสดิ์",
+    "english": "Suchatvee Suwansawat",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 150,
+    "sign_id": "vocab_สุวัจน์ ลิปตพัลลภ",
+    "thai": "สุวัจน์ ลิปตพัลลภ",
+    "english": "Suwat Liptapanlop",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 151,
+    "sign_id": "vocab_ห",
+    "thai": "ตัวอักษร ห",
+    "english": "Thai letter ห",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 152,
     "sign_id": "vocab_หาย",
     "thai": "หาย",
     "english": "Lost / Disappear",
@@ -776,7 +1224,31 @@
     "source": "aruchak_mit"
   },
   {
-    "id": 97,
+    "id": 153,
+    "sign_id": "vocab_ฬ",
+    "thai": "ตัวอักษร ฬ",
+    "english": "Thai letter ฬ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 154,
+    "sign_id": "vocab_อ",
+    "thai": "ตัวอักษร อ",
+    "english": "Thai letter อ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 155,
+    "sign_id": "vocab_อนุทิน ชาญวีรกูล",
+    "thai": "อนุทิน ชาญวีรกูล",
+    "english": "Anutin Charnvirakul",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 156,
     "sign_id": "vocab_อยู่",
     "thai": "อยู่",
     "english": "Stay / Be at",
@@ -784,7 +1256,15 @@
     "source": "aruchak_mit"
   },
   {
-    "id": 98,
+    "id": 157,
+    "sign_id": "vocab_ฮ",
+    "thai": "ตัวอักษร ฮ",
+    "english": "Thai letter ฮ",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 158,
     "sign_id": "vocab_เจอ",
     "thai": "เจอ",
     "english": "Meet / Find",
@@ -792,7 +1272,15 @@
     "source": "aruchak_mit"
   },
   {
-    "id": 99,
+    "id": 159,
+    "sign_id": "vocab_เจ้าหน้าที่ตำรวจ",
+    "thai": "เจ้าหน้าที่ตำรวจ",
+    "english": "Police officer",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 160,
     "sign_id": "vocab_เชื่อ",
     "thai": "เชื่อ",
     "english": "Believe / Trust",
@@ -800,10 +1288,50 @@
     "source": "aruchak_mit"
   },
   {
-    "id": 100,
+    "id": 161,
+    "sign_id": "vocab_เนื้อลูกแกะ",
+    "thai": "เนื้อลูกแกะ",
+    "english": "Lamb meat",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 162,
+    "sign_id": "vocab_เนื้อหมู",
+    "thai": "เนื้อหมู",
+    "english": "Pork",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 163,
+    "sign_id": "vocab_เฝ้า",
+    "thai": "เฝ้า",
+    "english": "Guard / Watch over",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 164,
+    "sign_id": "vocab_เศรษฐา ทวีสิน",
+    "thai": "เศรษฐา ทวีสิน",
+    "english": "Srettha Thavisin",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 165,
     "sign_id": "vocab_แนะนำ",
     "thai": "แนะนำ",
     "english": "Introduce / Recommend",
+    "is_null": false,
+    "source": "aruchak_mit"
+  },
+  {
+    "id": 166,
+    "sign_id": "vocab_แพทองธาร ชินวัตร",
+    "thai": "แพทองธาร ชินวัตร",
+    "english": "Paetongtarn Shinawatra",
     "is_null": false,
     "source": "aruchak_mit"
   }

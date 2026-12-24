@@ -1,21 +1,21 @@
 {
-  "dataset": "SIGNLINK TSL-100 Multi-Source v4 (TSL-51 + wassidak Thai Phrases + AruchaK MIT Everyday Vocab)",
+  "dataset": "SIGNLINK TSL-166 Multi-Source v4 (TSL-51 + wassidak Thai Phrases + AruchaK MIT Everyday Vocab)",
   "sources": [
     "Namonpas/thai-sign-language-tsl51 (Chulalongkorn Univ. · CC BY-NC-SA 4.0 · 51 words + null)",
     "wassidak/Thai-sign-language-translator (28 everyday Thai phrases)",
-    "AruchaK/Mediapipe_ThaiHandSign (MIT License · 21 everyday Thai verbs/nouns)"
+    "AruchaK/Mediapipe_ThaiHandSign (MIT License · 87 everyday Thai verbs/nouns)"
   ],
   "license": "CC BY-NC-SA 4.0 (Non-commercial research & educational use only)",
   "seq_len": 24,
   "feature_dim": 128,
-  "num_classes": 101,
-  "vocab_size": 100,
+  "num_classes": 167,
+  "vocab_size": 166,
   "splits": {
     "tsl51_train": 16466,
     "tsl51_val": 202,
     "tsl51_webcam_calib": 156,
     "tsl51_heldout_test": 391,
-    "extra_train_orig": 954,
-    "extra_heldout_test": 210
+    "extra_train_orig": 1516,
+    "extra_heldout_test": 342
   }
 }
