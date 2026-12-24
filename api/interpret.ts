@@ -3,8 +3,9 @@ import { GoogleGenAI } from '@google/genai';
 interface InterpretRequestBody {
   frames?: string[];
   kinematics?: string[];
+  recognizedSigns?: string[];
   recentContext?: string[];
-  mode?: 'translate' | 'coach';
+  mode?: 'translate' | 'coach' | 'compose';
   targetSign?: string;
   apiKey?: string;
   language?: 'th' | 'en';
@@ -53,14 +54,20 @@ Reference Thai Sign Language (ภาษามือไทย / TSL) & ASL Knowle
 `.trim();
 
 function buildPrompt(
-  mode: 'translate' | 'coach',
+  mode: 'translate' | 'coach' | 'compose',
   targetSign?: string,
   kinematics?: string[],
   recentContext?: string[],
+  recognizedSigns?: string[],
 ): string {
   const kinBlock =
     kinematics && kinematics.length > 0
       ? `\nMediaPipe Pose + 2-Hand Telemetry per frame (use alongside visual frames for spatial accuracy):\n${kinematics.join('\n')}\n`
+      : '';
+
+  const signsBlock =
+    recognizedSigns && recognizedSigns.length > 0
+      ? `\nConfirmed offline TSL-51 recognized sign tokens (ordered): [${recognizedSigns.join(' → ')}]\n`
       : '';
 
   const ctxBlock =
@@ -68,9 +75,22 @@ function buildPrompt(
       ? `\nRecent spoken sentences in this session (for conversational continuity):\n- ${recentContext.slice(-3).join('\n- ')}\n`
       : '';
 
+  if (mode === 'compose') {
+    return [
+      'You are an expert Thai Sign Language (TSL) linguist converting an ordered sequence of recognized isolated TSL glosses into natural, polite spoken Thai.',
+      signsBlock,
+      ctxBlock,
+      'Strict anti-hallucination rules:',
+      '1. Only express meaning strictly supported by the recognized sign tokens above. Never invent names, places, or extra facts.',
+      '2. Preserve all recognized glosses in "signsDetected" so the UI can distinguish raw recognized signs from the generated sentence.',
+      'Return ONLY valid JSON with no markdown fences:',
+      '{"isSigning": true, "thai": "natural fluent polite Thai sentence", "english": "natural English translation", "signsDetected": ["ordered Thai glosses"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note explaining how the recognized TSL signs were composed"}',
+    ].join('\n');
+  }
+
   if (mode === 'coach' && targetSign) {
     return [
-      'You are an encouraging, expert Thai Sign Language (TSL) & ASL tutor reviewing chronological webcam frames (oldest to newest).',
+      'You are an encouraging, expert Thai Sign Language (TSL) tutor reviewing chronological webcam frames (oldest to newest).',
       TSL_LEXICON_GUIDE,
       kinBlock,
       `The learner is practicing: "${targetSign}".`,
@@ -81,18 +101,19 @@ function buildPrompt(
   }
 
   return [
-    'You are a professional live broadcast Thai Sign Language (TSL) & ASL Interpreter (ล่ามภาษามือสดอาชีพ).',
-    'The attached images are chronological webcam keyframes (oldest to newest) showing a Deaf or signing user communicating freely — they may sign a single word, a full multi-word sentence (such as "สวัสดีครับ ฉันชื่อท็อป ยินดีที่ได้รู้จัก"), or everyday expressive gestures.',
+    'You are a professional live broadcast Thai Sign Language (TSL) Interpreter (ล่ามภาษามือไทยสดอาชีพ).',
+    'The attached images are chronological webcam keyframes (oldest to newest) showing a Deaf or signing user communicating freely.',
     TSL_LEXICON_GUIDE,
     kinBlock,
+    signsBlock,
     ctxBlock,
     'Rules for live interpretation:',
     '1. Watch the FULL sequence from first frame to last frame to detect multi-word sentences, transitions, and fingerspelled names.',
     '2. Translate into natural, fluent, polite spoken Thai (ready to be read aloud immediately by AI voice — NOT robotic word-by-word glosses).',
-    '3. If the person is merely sitting idle, resting, or not actively signing, set "isSigning": false and "confidence": "low".',
-    '4. Never hallucinate words that were not signed; if partially unclear, give the most likely natural interpretation with confidence "medium" and briefly note what was seen in coachingTipTh.',
+    '3. If the person is merely sitting idle, resting, or not actively signing, set "isSigning": false, "signsDetected": [], and "confidence": "low".',
+    '4. Strict anti-hallucination rule: never invent words that were not signed; if partially unclear, give the most likely natural interpretation with confidence "medium" and briefly note what was seen in coachingTipTh.',
     'Return ONLY valid JSON with no markdown fences:',
-    '{"isSigning": boolean, "thai": "natural fluent spoken Thai sentence ready for TTS", "english": "natural English translation", "signsDetected": ["ordered Thai glosses e.g. สวัสดี, ฉัน, ชื่อ"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note describing the observed gestures"}',
+    '{"isSigning": boolean, "thai": "natural fluent spoken Thai sentence ready for TTS", "english": "natural English translation", "signsDetected": ["ordered Thai glosses e.g. สวัสดี, ฉัน, สบายดี"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note describing the observed gestures"}',
   ].join('\n');
 }
 
@@ -159,9 +180,23 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
     return;
   }
 
+  const mode: 'translate' | 'coach' | 'compose' =
+    body.mode === 'coach'
+      ? 'coach'
+      : body.mode === 'compose'
+        ? 'compose'
+        : 'translate';
   const frames = Array.isArray(body.frames) ? body.frames.slice(0, 12) : [];
-  if (frames.length === 0) {
+  const recognizedSigns = Array.isArray(body.recognizedSigns)
+    ? body.recognizedSigns.filter((s): s is string => typeof s === 'string' && s.trim().length > 0).slice(0, 20)
+    : undefined;
+
+  if (mode !== 'compose' && frames.length === 0) {
     res.status(400).json({ error: 'At least one webcam frame is required' });
+    return;
+  }
+  if (mode === 'compose' && (!recognizedSigns || recognizedSigns.length === 0)) {
+    res.status(400).json({ error: 'At least one recognized sign token is required' });
     return;
   }
 
@@ -178,12 +213,11 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
     return;
   }
 
-  const mode = body.mode === 'coach' ? 'coach' : 'translate';
   const kinematics = Array.isArray(body.kinematics) ? body.kinematics.slice(0, 12) : undefined;
   const recentContext = Array.isArray(body.recentContext)
     ? body.recentContext.slice(-3)
     : undefined;
-  const prompt = buildPrompt(mode, body.targetSign, kinematics, recentContext);
+  const prompt = buildPrompt(mode, body.targetSign, kinematics, recentContext, recognizedSigns);
   const cleanFrames = frames.map((data) =>
     data.replace(/^data:image\/[a-z]+;base64,/i, ''),
   );

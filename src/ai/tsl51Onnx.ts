@@ -1,14 +1,23 @@
-import * as ort from 'onnxruntime-web';
+import type * as OrtNamespace from 'onnxruntime-web';
 import { Point3D } from '../engine';
 import { TrackingFrame } from '../vision/handTracker';
+import {
+  CalibratedTsl51Decision,
+  CalibrationConfig,
+  computeWindowMotionEnergy,
+  ContinuousSignSegmenter,
+  FrameSnapshotLike,
+  SegmentedSignToken,
+  TemporalVoteSmoother,
+  Tsl51LabelInfo,
+} from './tsl51Pipeline';
 
-export interface Tsl51LabelInfo {
-  id: number;
-  sign_id: string;
-  thai: string;
-  english: string;
-  is_null: boolean;
-}
+export type {
+  CalibratedTsl51Decision,
+  CalibrationConfig,
+  SegmentedSignToken,
+  Tsl51LabelInfo,
+} from './tsl51Pipeline';
 
 export interface Tsl51Prediction {
   top1: Tsl51LabelInfo;
@@ -16,14 +25,11 @@ export interface Tsl51Prediction {
   isNull: boolean;
   top3: Array<{ label: Tsl51LabelInfo; confidence: number }>;
   latencyMs: number;
+  decision: CalibratedTsl51Decision;
+  committedToken: SegmentedSignToken | null;
 }
 
-interface RawFrameSnapshot {
-  timestampMs: number;
-  pts: Float32Array; // 48 * 3 = 144 floats (NaN for missing landmarks)
-  lhPresent: number;
-  rhPresent: number;
-}
+export type RawFrameSnapshot = FrameSnapshotLike;
 
 const SEQ_LEN = 32;
 const FEAT_DIM = 146;
@@ -42,25 +48,10 @@ function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
 }
 
-function softmax(logits: Float32Array): Float32Array {
-  let maxVal = -Infinity;
-  for (let i = 0; i < logits.length; i++) {
-    if (logits[i] > maxVal) maxVal = logits[i];
-  }
-  const exps = new Float32Array(logits.length);
-  let sum = 0;
-  for (let i = 0; i < logits.length; i++) {
-    const e = Math.exp(logits[i] - maxVal);
-    exps[i] = e;
-    sum += e;
-  }
-  if (sum > 0) {
-    for (let i = 0; i < exps.length; i++) exps[i] /= sum;
-  }
-  return exps;
-}
-
-function extractRawSnapshot(frame: TrackingFrame, timestampMs: number): RawFrameSnapshot {
+export function extractRawSnapshot(
+  frame: TrackingFrame,
+  timestampMs: number,
+): RawFrameSnapshot {
   const pts = new Float32Array(144);
   pts.fill(Number.NaN);
 
@@ -98,10 +89,24 @@ function extractRawSnapshot(frame: TrackingFrame, timestampMs: number): RawFrame
 
 /**
  * Normalizes a buffer of live MediaPipe TrackingFrames into the exact (32, 146)
- * Float32Array tensor expected by the trained TSL-51 ONNX model.
+ * Float32Array tensor expected by the trained TSL-51 ONNX model (1:1 parity with
+ * ml/scripts/02_prepare_dataset.py).
  */
-export function buildTsl51InputTensor(buffer: readonly RawFrameSnapshot[]): Float32Array {
+export function buildTsl51InputTensor(
+  buffer: readonly RawFrameSnapshot[],
+  targetOut?: Float32Array,
+): Float32Array {
   const n = buffer.length;
+  const out =
+    targetOut && targetOut.length === SEQ_LEN * FEAT_DIM
+      ? targetOut
+      : new Float32Array(SEQ_LEN * FEAT_DIM);
+
+  if (n === 0) {
+    out.fill(0);
+    return out;
+  }
+
   const oxList: number[] = [];
   const oyList: number[] = [];
   const ozList: number[] = [];
@@ -109,8 +114,12 @@ export function buildTsl51InputTensor(buffer: readonly RawFrameSnapshot[]): Floa
 
   for (let t = 0; t < n; t++) {
     const pts = buffer[t].pts;
-    const lx = pts[0], ly = pts[1], lz = pts[2];
-    const rx = pts[3], ry = pts[4], rz = pts[5];
+    const lx = pts[0];
+    const ly = pts[1];
+    const lz = pts[2];
+    const rx = pts[3];
+    const ry = pts[4];
+    const rz = pts[5];
     if (Number.isFinite(lx) && Number.isFinite(rx)) {
       oxList.push((lx + rx) / 2);
       oyList.push((ly + ry) / 2);
@@ -145,7 +154,6 @@ export function buildTsl51InputTensor(buffer: readonly RawFrameSnapshot[]): Floa
   }
 
   // Uniform linear resampling to SEQ_LEN = 32 frames
-  const out = new Float32Array(SEQ_LEN * FEAT_DIM);
   for (let i = 0; i < SEQ_LEN; i++) {
     const pos = n > 1 ? (i * (n - 1)) / (SEQ_LEN - 1) : 0;
     const lo = Math.floor(pos);
@@ -165,19 +173,29 @@ export function buildTsl51InputTensor(buffer: readonly RawFrameSnapshot[]): Floa
 }
 
 /**
- * In-browser offline Thai Sign Language (TSL-51) ONNX recognizer.
- * Runs 100% locally in WebAssembly alongside MediaPipe Pose + 2 Hands.
+ * In-browser offline Thai Sign Language (TSL-51) ONNX recognizer with:
+ * - Lazy dynamic import of onnxruntime-web
+ * - Explicit WASM tensor disposal (zero heap leak)
+ * - Temperature calibration, EMA + temporal voting, and idle/null rejection
+ * - Continuous sign segmentation into discrete recognized tokens
  */
 export class Tsl51OnnxRecognizer {
-  private session: ort.InferenceSession | null = null;
+  private ort: typeof OrtNamespace | null = null;
+  private session: OrtNamespace.InferenceSession | null = null;
   private labels: Tsl51LabelInfo[] = [];
   private initPromise: Promise<boolean> | null = null;
   private buffer: RawFrameSnapshot[] = [];
   private readonly windowMs: number;
+  private readonly reusableTensorBuf = new Float32Array(SEQ_LEN * FEAT_DIM);
+  private readonly smoother: TemporalVoteSmoother;
+  private readonly segmenter: ContinuousSignSegmenter;
   private busy = false;
+  private lastError: string | null = null;
 
-  constructor(windowMs = 2000) {
+  constructor(windowMs = 2000, calibration?: Partial<CalibrationConfig>) {
     this.windowMs = windowMs;
+    this.smoother = new TemporalVoteSmoother(calibration);
+    this.segmenter = new ContinuousSignSegmenter();
   }
 
   async init(): Promise<boolean> {
@@ -186,6 +204,7 @@ export class Tsl51OnnxRecognizer {
 
     this.initPromise = (async () => {
       try {
+        const ort = await import('onnxruntime-web');
         ort.env.wasm.wasmPaths =
           'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
         ort.env.wasm.numThreads = 1;
@@ -198,9 +217,12 @@ export class Tsl51OnnxRecognizer {
         ]);
         if (!labelResp.ok) throw new Error('Failed to load /models/label_map.json');
         this.labels = (await labelResp.json()) as Tsl51LabelInfo[];
+        this.ort = ort;
         this.session = session;
+        this.lastError = null;
         return true;
       } catch (err) {
+        this.lastError = err instanceof Error ? err.message : String(err);
         console.warn('TSL-51 ONNX model unavailable:', err);
         this.initPromise = null;
         return false;
@@ -214,57 +236,121 @@ export class Tsl51OnnxRecognizer {
     return this.session !== null && this.labels.length > 0;
   }
 
+  getLastError(): string | null {
+    return this.lastError;
+  }
+
   getLabels(): readonly Tsl51LabelInfo[] {
     return this.labels;
+  }
+
+  getSegmentedTokens(): readonly SegmentedSignToken[] {
+    return this.segmenter.getTokens();
+  }
+
+  removeLastSegmentedToken(): SegmentedSignToken | undefined {
+    return this.segmenter.removeLast();
+  }
+
+  clearSegmentedTokens(): void {
+    this.segmenter.reset();
   }
 
   pushFrame(frame: TrackingFrame, timestampMs: number): void {
     this.buffer.push(extractRawSnapshot(frame, timestampMs));
     const cutoff = timestampMs - this.windowMs;
-    while (this.buffer.length > 0 && this.buffer[0].timestampMs < cutoff) {
-      this.buffer.shift();
+    let dropIdx = 0;
+    while (dropIdx < this.buffer.length && this.buffer[dropIdx].timestampMs < cutoff) {
+      dropIdx++;
+    }
+    if (dropIdx > 0) {
+      this.buffer.splice(0, dropIdx);
+    }
+    // Hard safety cap against unbounded memory if clock pauses
+    if (this.buffer.length > 180) {
+      this.buffer.splice(0, this.buffer.length - 180);
     }
   }
 
   clear(): void {
     this.buffer = [];
+    this.smoother.reset();
   }
 
-  async predictLatest(): Promise<Tsl51Prediction | null> {
-    if (!this.session || this.busy || this.buffer.length < 10) return null;
+  resetAll(): void {
+    this.clear();
+    this.segmenter.reset();
+  }
 
-    // Require at least some hand presence in recent frames
-    const handFrames = this.buffer.filter((b) => b.lhPresent > 0 || b.rhPresent > 0).length;
-    if (handFrames < 4) return null;
+  async predictLatest(nowMs = performance.now()): Promise<Tsl51Prediction | null> {
+    if (!this.session || !this.ort || this.busy || this.buffer.length < 10) {
+      return null;
+    }
+
+    const motion = computeWindowMotionEnergy(this.buffer);
+    if (motion.handPresenceRatio < 0.15) {
+      const nullLabel = this.labels.find((l) => l.is_null) ?? this.labels[0];
+      const idleDecision: CalibratedTsl51Decision = {
+        status: 'idle',
+        top1: nullLabel,
+        confidence: 0,
+        margin: 0,
+        entropy: 1,
+        nullProbability: 1,
+        motionEnergy: motion.motionEnergy,
+        handPresenceRatio: motion.handPresenceRatio,
+        voteCount: 0,
+        top3: [{ label: nullLabel, confidence: 1 }],
+        rejectReason: 'ยังไม่พบมือในกรอบกล้อง',
+      };
+      this.segmenter.push(idleDecision, nowMs);
+      return {
+        top1: nullLabel,
+        confidence: 0,
+        isNull: true,
+        top3: idleDecision.top3,
+        latencyMs: 0,
+        decision: idleDecision,
+        committedToken: null,
+      };
+    }
 
     this.busy = true;
     const t0 = performance.now();
+    let inputTensor: OrtNamespace.Tensor | null = null;
+    let outputs: OrtNamespace.InferenceSession.OnnxValueMapType | null = null;
+
     try {
-      const inputData = buildTsl51InputTensor(this.buffer);
-      const tensor = new ort.Tensor('float32', inputData, [1, SEQ_LEN, FEAT_DIM]);
-      const outputs = await this.session.run({ landmarks: tensor });
-      const logits = outputs.logits.data as Float32Array;
-      const probs = softmax(logits);
-
-      const indices = Array.from({ length: probs.length }, (_, i) => i).sort(
-        (a, b) => probs[b] - probs[a],
-      );
-
-      const top3 = indices.slice(0, 3).map((idx) => ({
-        label: this.labels[idx],
-        confidence: probs[idx],
-      }));
+      const inputData = buildTsl51InputTensor(this.buffer, this.reusableTensorBuf);
+      inputTensor = new this.ort.Tensor('float32', inputData, [1, SEQ_LEN, FEAT_DIM]);
+      outputs = await this.session.run({ landmarks: inputTensor });
+      const logitsTensor = outputs.logits;
+      const logits = logitsTensor.data as Float32Array;
+      const decision = this.smoother.update(logits, this.labels, motion);
+      const committedToken = this.segmenter.push(decision, nowMs);
 
       return {
-        top1: top3[0].label,
-        confidence: top3[0].confidence,
-        isNull: top3[0].label.is_null,
-        top3,
+        top1: decision.top1,
+        confidence: decision.confidence,
+        isNull: decision.status === 'idle' || decision.status === 'null' || decision.top1.is_null,
+        top3: decision.top3,
         latencyMs: performance.now() - t0,
+        decision,
+        committedToken,
       };
     } catch {
       return null;
     } finally {
+      try {
+        inputTensor?.dispose();
+        if (outputs) {
+          for (const val of Object.values(outputs)) {
+            if (val && typeof val.dispose === 'function') val.dispose();
+          }
+        }
+      } catch {
+        // ignore disposal errors
+      }
       this.busy = false;
     }
   }

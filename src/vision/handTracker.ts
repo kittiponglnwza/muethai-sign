@@ -59,6 +59,7 @@ export class HandTracker {
   private initPromise: Promise<void> | null = null;
   private frameCounter = 0;
   private cachedPose: Point3D[] | null = null;
+  private cachedPoseAtMs = 0;
 
   async init(): Promise<void> {
     if (this.landmarker) return;
@@ -125,8 +126,13 @@ export class HandTracker {
       return { hands: [], pose: null };
     }
 
+    // Expire stale pose after 500ms so hands are never anchored to an old torso frame
+    if (this.cachedPose && timestampMs - this.cachedPoseAtMs > 500) {
+      this.cachedPose = null;
+    }
+
     let pose: Point3D[] | null = this.cachedPose;
-    if (this.poseLandmarker && (this.frameCounter % 3 === 0 || !this.cachedPose)) {
+    if (this.poseLandmarker && (this.frameCounter % 2 === 0 || !this.cachedPose)) {
       try {
         const poseRes: PoseLandmarkerResult = this.poseLandmarker.detectForVideo(
           video,
@@ -135,6 +141,7 @@ export class HandTracker {
         if (poseRes.landmarks?.[0]?.length) {
           pose = poseRes.landmarks[0].map((p) => ({ x: p.x, y: p.y, z: p.z }));
           this.cachedPose = pose;
+          this.cachedPoseAtMs = timestampMs;
         } else {
           pose = null;
           this.cachedPose = null;
@@ -165,16 +172,11 @@ export class HandTracker {
       const handInfo = result.handednesses?.[i]?.[0];
       const wrist = rawLandmarks[0];
 
-      let handedness: Handedness;
-      if (poseLeftWrist && poseRightWrist) {
-        // Match hand wrist to anatomical Pose wrist so L/R NEVER swaps!
-        const dLeft = Math.hypot(wrist.x - poseLeftWrist.x, wrist.y - poseLeftWrist.y);
-        const dRight = Math.hypot(wrist.x - poseRightWrist.x, wrist.y - poseRightWrist.y);
-        handedness = dLeft < dRight ? 'Left' : 'Right';
-      } else {
-        // Fallback when torso is out of frame: raw <video> is unmirrored selfie pixels
-        handedness = handInfo?.categoryName === 'Left' ? 'Right' : 'Left';
-      }
+      const handedness = resolveAnatomicalHandedness(
+        wrist,
+        handInfo?.categoryName,
+        pose,
+      );
 
       hands.push({
         landmarks: rawLandmarks.map((p) => ({ x: p.x, y: p.y, z: p.z })),
@@ -208,9 +210,30 @@ export class HandTracker {
     this.landmarker = null;
     this.poseLandmarker = null;
     this.cachedPose = null;
+    this.cachedPoseAtMs = 0;
     this.frameCounter = 0;
     this.initPromise = null;
   }
+}
+
+/**
+ * Resolves anatomical Left/Right handedness by anchoring detected hand wrists
+ * to MediaPipe Pose wrists (15 = Left, 16 = Right), falling back to raw
+ * MediaPipe handedness when torso is out of frame.
+ */
+export function resolveAnatomicalHandedness(
+  wrist: Point3D,
+  rawCategoryName: string | undefined,
+  pose: readonly Point3D[] | null,
+): Handedness {
+  const poseLeftWrist = pose?.[15];
+  const poseRightWrist = pose?.[16];
+  if (poseLeftWrist && poseRightWrist) {
+    const dLeft = Math.hypot(wrist.x - poseLeftWrist.x, wrist.y - poseLeftWrist.y);
+    const dRight = Math.hypot(wrist.x - poseRightWrist.x, wrist.y - poseRightWrist.y);
+    return dLeft < dRight ? 'Left' : 'Right';
+  }
+  return rawCategoryName === 'Left' ? 'Right' : 'Left';
 }
 
 function describeHandZone(

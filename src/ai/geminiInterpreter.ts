@@ -96,14 +96,30 @@ export async function captureVideoKeyframes(
 }
 
 function buildDirectPrompt(
-  mode: 'translate' | 'coach',
+  mode: 'translate' | 'coach' | 'compose',
   targetSign?: string,
   kinematics?: string[],
+  recognizedSigns?: string[],
 ): string {
   const kin = kinematics?.length ? `\nTelemetry:\n${kinematics.join('\n')}\n` : '';
+  const signsBlock = recognizedSigns?.length
+    ? `\nConfirmed offline TSL-51 recognized sign tokens (ordered): [${recognizedSigns.join(' → ')}]\n`
+    : '';
+
+  if (mode === 'compose') {
+    return [
+      'You are a Thai Sign Language (TSL) linguist converting an ordered sequence of recognized TSL glosses into one natural, polite spoken Thai sentence.',
+      signsBlock,
+      'Strict anti-hallucination rules:',
+      '1. Only use meaning present in the provided gloss tokens. Do NOT invent new names, places, or facts.',
+      '2. Return ONLY valid JSON with no markdown fences:',
+      '{"isSigning": true, "thai": "natural fluent Thai sentence", "english": "natural English translation", "signsDetected": ["exact input glosses"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief note explaining how the glosses map to the sentence"}',
+    ].join('\n');
+  }
+
   if (mode === 'coach' && targetSign) {
     return [
-      'You are an encouraging Thai Sign Language (TSL) & ASL tutor reviewing chronological webcam frames.',
+      'You are an encouraging Thai Sign Language (TSL) tutor reviewing chronological webcam frames.',
       kin,
       `The learner is practicing: "${targetSign}".`,
       'Return ONLY valid JSON with no markdown fences:',
@@ -112,15 +128,17 @@ function buildDirectPrompt(
   }
 
   return [
-    'You are a professional live Thai Sign Language (TSL) & ASL interpreter.',
+    'You are a professional live Thai Sign Language (TSL) interpreter.',
     'Translate the full sequence of webcam frames into natural, fluent spoken Thai.',
+    'Strict anti-hallucination rule: never invent words not supported by visible hand/body cues. If idle or resting, set "isSigning": false, "signsDetected": [], and "confidence": "low".',
     kin,
+    signsBlock,
     'Return ONLY valid JSON with no markdown fences:',
     '{"isSigning": boolean, "thai": "natural fluent spoken Thai sentence", "english": "natural English translation", "signsDetected": ["..."], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note of observed motion"}',
   ].join('\n');
 }
 
-function parseJsonSafe(raw: string): GeminiSignResponse {
+export function parseJsonSafe(raw: string): GeminiSignResponse {
   const cleaned = raw
     .trim()
     .replace(/^```(?:json)?\s*/i, '')
@@ -133,29 +151,37 @@ function parseJsonSafe(raw: string): GeminiSignResponse {
       ? cleaned.slice(firstBrace, lastBrace + 1)
       : cleaned;
   const parsed = JSON.parse(slice) as Partial<GeminiSignResponse>;
+  const isSigning = typeof parsed.isSigning === 'boolean' ? parsed.isSigning : true;
   return {
-    isSigning: typeof parsed.isSigning === 'boolean' ? parsed.isSigning : true,
-    thai: parsed.thai || 'ไม่สามารถแปลท่าได้ชัดเจน',
-    english: parsed.english || 'Could not clearly interpret sign',
-    signsDetected: Array.isArray(parsed.signsDetected) ? parsed.signsDetected : [],
+    isSigning,
+    thai: parsed.thai?.trim() || (isSigning ? 'ไม่สามารถแปลท่าได้ชัดเจน' : ''),
+    english: parsed.english?.trim() || (isSigning ? 'Could not clearly interpret sign' : ''),
+    signsDetected: Array.isArray(parsed.signsDetected)
+      ? parsed.signsDetected.filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+      : [],
     confidence:
       parsed.confidence === 'high' || parsed.confidence === 'medium'
         ? parsed.confidence
         : 'low',
-    coachingTipTh: parsed.coachingTipTh,
+    coachingTipTh: typeof parsed.coachingTipTh === 'string' ? parsed.coachingTipTh : undefined,
     passed: typeof parsed.passed === 'boolean' ? parsed.passed : undefined,
-    score: typeof parsed.score === 'number' ? parsed.score : undefined,
+    score:
+      typeof parsed.score === 'number' && Number.isFinite(parsed.score)
+        ? Math.max(0, Math.min(100, Math.round(parsed.score)))
+        : undefined,
   };
 }
 
 /**
- * Sends captured motion keyframes + Pose/Hand kinematic telemetry to `/api/interpret`.
+ * Sends captured motion keyframes + Pose/Hand kinematic telemetry (or segmented
+ * TSL-51 glosses in `compose` mode) to `/api/interpret`.
  */
 export async function interpretSignFrames(params: {
   frames: string[];
   kinematics?: string[];
+  recognizedSigns?: string[];
   recentContext?: string[];
-  mode: 'translate' | 'coach';
+  mode: 'translate' | 'coach' | 'compose';
   targetSign?: string;
   apiKey?: string;
 }): Promise<GeminiSignResponse> {
@@ -168,6 +194,7 @@ export async function interpretSignFrames(params: {
       body: JSON.stringify({
         frames: params.frames,
         kinematics: params.kinematics,
+        recognizedSigns: params.recognizedSigns,
         recentContext: params.recentContext,
         mode: params.mode,
         targetSign: params.targetSign,
@@ -195,7 +222,12 @@ export async function interpretSignFrames(params: {
   }
 
   const client = new GoogleGenAI({ apiKey });
-  const prompt = buildDirectPrompt(params.mode, params.targetSign, params.kinematics);
+  const prompt = buildDirectPrompt(
+    params.mode,
+    params.targetSign,
+    params.kinematics,
+    params.recognizedSigns,
+  );
   const models = [
     'gemini-3.8-flash',
     'gemini-3.6-flash',
