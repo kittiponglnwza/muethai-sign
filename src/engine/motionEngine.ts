@@ -248,7 +248,7 @@ export class MotionSignEngine {
     if (lessonId === 'sorry-chest') {
       return this.evalSorryChest(withHands, latest);
     }
-    if (lessonId === 'nice-to-meet') {
+    if (lessonId === 'nice-to-meet' || lessonId === 'fine-well') {
       return this.evalNiceToMeet(withHands, latest);
     }
     if (lessonId === 'eat-food') {
@@ -259,6 +259,15 @@ export class MotionSignEngine {
     }
     if (lessonId === 'bathroom-t') {
       return this.evalBathroomT(withHands, latest);
+    }
+    if (lessonId === 'where-sign' || lessonId === 'what-sign') {
+      return this.evalQuestionWaveSign(withHands, latest, lessonId);
+    }
+    if (lessonId === 'tsl-learn') {
+      return this.evalTwoHandSigningMotion(withHands, latest);
+    }
+    if (lessonId === 'call-sign') {
+      return this.evalCallSign(withHands, latest);
     }
     if (lessonId === 'dont-understand') {
       return this.evalDontUnderstand(withHands, latest);
@@ -923,6 +932,122 @@ export class MotionSignEngine {
       : lessonId === 'intro-sentence'
         ? 'ทำต่อเนื่อง 3 ขั้น: โบกมือ "สวัสดี" → ชี้อก "ฉัน" → แตะ 2 มือ "ชื่อ" (หรือกดให้ Gemini ตรวจ)'
         : 'ทำต่อเนื่อง: ยก 2 มือ "ช่วยด้วย" → แตะคางลากลง "ขอบคุณ" (หรือกดให้ Gemini ตรวจ)';
+
+    return { shapeScore, motionScore, overallScore, passed, stageTh };
+  }
+
+  /**
+   * ที่ไหน / อะไร (Where / What — TSL question signs): open/index hand swaying gently
+   * at chest/shoulder height with questioning rhythm.
+   */
+  private evalQuestionWaveSign(
+    frames: readonly MotionSnapshot[],
+    latest: MotionSnapshot,
+    kind: 'where-sign' | 'what-sign',
+  ): MotionEvalProgress {
+    const h = latest.hands[0];
+    const p = analyzeHandPose(h.landmarks, h.worldLandmarks);
+    const shapeScore =
+      kind === 'where-sign'
+        ? p.index === 'extended'
+          ? 0.92
+          : 0.5
+        : Math.max(0.55, this.openPalmScore(h, false));
+
+    const xs: number[] = [];
+    for (const f of frames) {
+      const m = f.hands.find((cand) => cand.handedness === h.handedness) ?? f.hands[0];
+      if (m) xs.push(m.landmarks[8].x);
+    }
+    const spanX = xs.length > 1 ? Math.max(...xs) - Math.min(...xs) : 0;
+    const reversals = countWaveReversals(xs, 0.024);
+    const motionScore = clamp01(Math.max(spanX / 0.11, reversals / 2));
+    const overallScore = shapeScore * 0.45 + motionScore * 0.55;
+    const passed = shapeScore >= 0.72 && spanX >= 0.065 && reversals >= 1;
+
+    const stageTh = passed
+      ? kind === 'where-sign'
+        ? 'ผ่านท่า "ที่ไหน" แล้ว!'
+        : 'ผ่านท่า "อะไร" แล้ว!'
+      : kind === 'where-sign'
+        ? 'ชูนิ้วชี้ระดับอกแล้วส่ายซ้าย–ขวาเบา ๆ ตามวิดีโอตัวอย่าง'
+        : 'หงายฝ่ามือออกแล้วส่ายข้อมือซ้าย–ขวาเบา ๆ ตามวิดีโอตัวอย่าง';
+
+    return { shapeScore, motionScore, overallScore, passed, stageTh };
+  }
+
+  /**
+   * ภาษามือ (Sign Language — TSL 2 hands): both hands rotating/alternating cleanly in front of chest.
+   */
+  private evalTwoHandSigningMotion(
+    frames: readonly MotionSnapshot[],
+    latest: MotionSnapshot,
+  ): MotionEvalProgress {
+    if (latest.hands.length < 2) {
+      return {
+        shapeScore: latest.hands.length === 1 ? 0.3 : 0,
+        motionScore: 0,
+        overallScore: latest.hands.length === 1 ? 0.16 : 0,
+        passed: false,
+        stageTh: 'ท่า "ภาษามือ" ใช้ 2 มือ: ยกทั้งมือซ้ายและมือขวาขึ้นระดับอกพร้อมกัน',
+      };
+    }
+
+    const shapeScore =
+      (this.openPalmScore(latest.hands[0], false) +
+        this.openPalmScore(latest.hands[1], false)) /
+      2;
+    const ys0: number[] = [];
+    const ys1: number[] = [];
+    for (const f of frames) {
+      if (f.hands.length >= 2) {
+        ys0.push(f.hands[0].landmarks[9].y);
+        ys1.push(f.hands[1].landmarks[9].y);
+      }
+    }
+    const span0 = ys0.length > 1 ? Math.max(...ys0) - Math.min(...ys0) : 0;
+    const span1 = ys1.length > 1 ? Math.max(...ys1) - Math.min(...ys1) : 0;
+    const totalMove = span0 + span1;
+    const motionScore = clamp01(totalMove / 0.16);
+    const overallScore = shapeScore * 0.45 + motionScore * 0.55;
+    const passed = shapeScore >= 0.62 && totalMove >= 0.12;
+
+    const stageTh = passed
+      ? 'ผ่านท่า "ภาษามือ" แล้ว!'
+      : 'หมุนข้อมือและขยับทั้ง 2 มือสลับเข้า–ออกหน้าลำตัวตามวิดีโอตัวอย่าง';
+
+    return { shapeScore, motionScore, overallScore, passed, stageTh };
+  }
+
+  /**
+   * เรียก / ติดต่อ (Call — TSL): hand raised and sweeping toward signer / shoulder level.
+   */
+  private evalCallSign(
+    frames: readonly MotionSnapshot[],
+    latest: MotionSnapshot,
+  ): MotionEvalProgress {
+    const h = latest.hands[0];
+    const shapeScore = Math.max(0.55, this.openPalmScore(h, false));
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (const f of frames) {
+      const m = f.hands.find((cand) => cand.handedness === h.handedness) ?? f.hands[0];
+      if (m) {
+        xs.push(m.landmarks[9].x);
+        ys.push(m.landmarks[9].y);
+      }
+    }
+    const span =
+      xs.length > 1
+        ? Math.max(...xs) - Math.min(...xs) + (Math.max(...ys) - Math.min(...ys))
+        : 0;
+    const motionScore = clamp01(span / 0.18);
+    const overallScore = shapeScore * 0.45 + motionScore * 0.55;
+    const passed = shapeScore >= 0.62 && span >= 0.13;
+
+    const stageTh = passed
+      ? 'ผ่านท่า "เรียก / ติดต่อ" แล้ว!'
+      : 'ยกมือขึ้นและกวักหรือขยับมือตามจังหวะในวิดีโอตัวอย่าง';
 
     return { shapeScore, motionScore, overallScore, passed, stageTh };
   }
