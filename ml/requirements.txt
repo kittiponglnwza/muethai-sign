@@ -1,0 +1,10 @@
+# Reproducible Python dependencies for SIGNLINK TSL-51 ML pipeline
+# Tested on Python 3.11 + CUDA (PyTorch) / CPU ONNXRuntime
+numpy>=1.26.0,<3.0.0
+pandas>=2.1.0,<3.0.0
+scikit-learn>=1.4.0,<2.0.0
+scipy>=1.11.0,<2.0.0
+huggingface-hub>=0.23.0
+torch>=2.2.0
+onnx>=1.16.0
+onnxruntime>=1.18.0
