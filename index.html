@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>SIGNLINK — เรียนภาษามือและล่าม AI เสียงพูดสด</title>
+    <title>SIGNLINK — เรียนภาษามือไทย (TSL) และล่าม AI เสียงพูดสด</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -13,7 +13,7 @@
   </head>
   <body>
     <div class="app-shell">
-      <!-- Duolingo-style Top Navigation (2 Focused Modes) -->
+      <!-- Top Navigation (2 Focused Modes + Transparent Model Info) -->
       <header class="topbar">
         <div class="brand">
           <div class="brand-badge" aria-hidden="true">
@@ -24,36 +24,42 @@
               <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
             </svg>
           </div>
-          <span class="brand-name">SIGNLINK</span>
+          <div class="brand-copy">
+            <span class="brand-name">SIGNLINK</span>
+            <span class="brand-sub">Thai Sign Language Academy &amp; AI</span>
+          </div>
         </div>
 
         <nav class="mode-tabs" role="tablist" aria-label="เลือกโหมดใช้งาน">
-          <button id="tab-practice" class="tab active" role="tab" aria-selected="true">
+          <button id="tab-practice" class="tab active" role="tab" aria-selected="true" aria-controls="panel-practice">
             เรียนภาษามือ (20 บท)
           </button>
-          <button id="tab-translate" class="tab" role="tab" aria-selected="false">
+          <button id="tab-translate" class="tab" role="tab" aria-selected="false" aria-controls="panel-translate">
             ล่ามภาษามือสด AI
           </button>
         </nav>
 
         <div class="duo-stats" aria-label="ความคืบหน้าและประสิทธิภาพ">
+          <button id="btn-model-info" type="button" class="btn btn-outline btn-sm" aria-haspopup="dialog">
+            โมเดล &amp; 51 คำ
+          </button>
           <span class="stat-pill stat-xp" id="duo-xp-badge">0 XP</span>
           <span class="stat-pill stat-fps" id="badge-fps">0 fps</span>
           <span id="badge-infer" class="sr-only">0.00 ms</span>
         </div>
       </header>
 
-      <!-- Duolingo-style Course Progress Bar -->
+      <!-- Course Progress Bar -->
       <div class="course-bar">
-        <div class="course-track">
+        <div class="course-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="course-progressbar">
           <div id="course-progress-fill" class="course-fill"></div>
         </div>
         <span id="practice-progress-count" class="course-label">0 / 20 ผ่านแล้ว</span>
       </div>
 
       <main class="workspace" id="workspace">
-        <!-- Left column: Large Clean Camera Stage (Upper-body Pose + 2 Hands) -->
-        <section class="stage-column">
+        <!-- Left column: Clean Camera Stage (Upper-body Pose + 2 Hands) -->
+        <section class="stage-column" aria-label="พื้นที่กล้องตรวจจับภาษามือ">
           <div class="card stage-card">
             <div class="stage-header">
               <div class="stage-title-group">
@@ -61,16 +67,16 @@
                 <span id="hud-hand" class="status-chip">กล้องปิดอยู่</span>
               </div>
               <div class="stage-actions">
-                <button id="btn-skeleton" class="btn btn-outline btn-sm" aria-pressed="true">
+                <button id="btn-skeleton" type="button" class="btn btn-outline btn-sm" aria-pressed="true">
                   เส้นโครงร่าง
                 </button>
-                <button id="btn-mirror" class="btn btn-outline btn-sm" aria-pressed="true">
+                <button id="btn-mirror" type="button" class="btn btn-outline btn-sm" aria-pressed="true">
                   กลับด้าน
                 </button>
-                <button id="btn-expand-cam" class="btn btn-outline btn-sm" aria-pressed="false">
+                <button id="btn-expand-cam" type="button" class="btn btn-outline btn-sm" aria-pressed="false">
                   ขยายกล้อง
                 </button>
-                <button id="btn-toggle-cam" class="btn btn-green btn-sm">
+                <button id="btn-toggle-cam" type="button" class="btn btn-green btn-sm">
                   เปิดกล้อง
                 </button>
               </div>
@@ -82,11 +88,22 @@
 
               <div id="camera-placeholder" class="camera-placeholder">
                 <div class="placeholder-glyph" id="placeholder-icon"></div>
-                <h2>เปิดกล้องเพื่อเริ่มเรียน หรือให้ AI เป็นล่ามสด</h2>
+                <h2>เปิดกล้องเพื่อฝึกภาษามือไทย หรือใช้ล่าม AI สด</h2>
                 <p>
-                  จับโครงร่างร่างกาย + มือทั้ง 2 ข้าง 10 นิ้ว ล็อกซ้าย–ขวาไม่สลับด้าน พร้อมแปลภาษามือเป็นเสียงพูดทันที
+                  ประมวลผลโครงร่างร่างกาย + มือ 2 ข้างบนเครื่องของคุณ (วิดีโอไม่ถูกอัปโหลดระหว่างฝึกและโหมดออฟไลน์)
                 </p>
-                <button id="btn-start-cam-hero" class="btn btn-green btn-lg">
+
+                <div id="camera-loading" class="camera-loading hidden" role="status" aria-live="polite">
+                  <span class="spinner" aria-hidden="true"></span>
+                  <span id="camera-loading-text">กำลังโหลดโมเดล MediaPipe และเปิดกล้อง…</span>
+                </div>
+
+                <div id="camera-error-box" class="camera-error-box hidden" role="alert">
+                  <strong id="camera-error-title">ไม่สามารถเข้าถึงกล้องได้</strong>
+                  <p id="camera-error-detail"></p>
+                </div>
+
+                <button id="btn-start-cam-hero" type="button" class="btn btn-green btn-lg">
                   เปิดกล้องเริ่มเลย
                 </button>
               </div>
@@ -97,7 +114,7 @@
               </div>
 
               <div id="camera-coach-bar" class="camera-coach-bar hidden" aria-live="polite">
-                <span id="cam-coach-title" class="cam-coach-title">01 สวัสดีครับ</span>
+                <span id="cam-coach-title" class="cam-coach-title">01 สวัสดี</span>
                 <span id="cam-coach-hint" class="cam-coach-hint">ยกมือขึ้นหน้ากล้อง</span>
                 <span id="cam-coach-score" class="cam-coach-score">0%</span>
               </div>
@@ -105,7 +122,7 @@
 
             <div class="stage-footer">
               <span id="model-status" class="muted-meta">
-                จับโครงร่างลำตัว + 2 มือบนเครื่อง · แปลประโยคอิสระเป็นเสียงพูดด้วย Gemini Vision AI
+                MediaPipe Pose + 2 Hands ออฟไลน์ · TSL-51 ONNX (51 คำ) + Gemini Vision
               </span>
               <div class="hand-legend">
                 <span class="legend-item"><span class="legend-dot dot-left"></span>มือซ้าย (L)</span>
@@ -115,22 +132,25 @@
           </div>
         </section>
 
-        <!-- Right column: 20-Lesson Duolingo Curriculum OR Pure Live AI Interpreter -->
+        <!-- Right column: Learning Academy OR Upgraded AI Translator -->
         <section class="side-column">
-          <!-- TAB 1: LEARN & TEST (20 AUTHENTIC TSL + ASL LESSONS) -->
-          <div id="panel-practice" class="panel">
+          <!-- TAB 1: THAI SIGN LANGUAGE LEARNING ACADEMY -->
+          <div id="panel-practice" class="panel" role="tabpanel" aria-labelledby="tab-practice">
             <div class="card">
               <div class="card-header">
-                <span class="section-title">บทเรียนภาษามือที่ใช้จริง (20 บท)</span>
-                <button id="btn-quiz-toggle" class="btn btn-gold btn-sm" aria-pressed="false">
+                <div>
+                  <h2 class="section-title">บทเรียนภาษามือไทย (20 บท)</h2>
+                  <span class="muted-meta">วิดีโอผู้ทำท่าภาษามือไทยจริง (TSL-51) ปรับความเร็วได้ + ตรวจท่าสด</span>
+                </div>
+                <button id="btn-quiz-toggle" type="button" class="btn btn-gold btn-sm" aria-pressed="false">
                   โหมดสอบ (Quiz)
                 </button>
               </div>
 
               <div class="module-filters" role="tablist" aria-label="หมวดบทเรียน">
                 <button type="button" class="mod-btn active" data-module="all">ทั้งหมด (20)</button>
-                <button type="button" class="mod-btn" data-module="intro">แนะนำตัว (6)</button>
-                <button type="button" class="mod-btn" data-module="response">ตอบรับ (5)</button>
+                <button type="button" class="mod-btn" data-module="intro">ทักทาย &amp; แนะนำตัว (6)</button>
+                <button type="button" class="mod-btn" data-module="response">มารยาท &amp; ตอบรับ (5)</button>
                 <button type="button" class="mod-btn" data-module="daily">ชีวิตประจำวัน (6)</button>
                 <button type="button" class="mod-btn" data-module="sentence">ติดต่อ &amp; ประโยค (3)</button>
               </div>
@@ -138,18 +158,70 @@
               <div id="lesson-strip" class="lesson-strip" role="list"></div>
             </div>
 
-            <div class="card reference-card">
+            <!-- Quiz Summary Card (shown on Quiz completion) -->
+            <div id="quiz-summary-card" class="card quiz-summary-card hidden" aria-live="polite">
+              <div class="quiz-summary-header">
+                <span class="lesson-badge">สรุปผลการสอบ</span>
+                <h3 id="quiz-summary-title" class="lesson-title">ทำครบทุกข้อแล้ว!</h3>
+                <p id="quiz-summary-stats" class="muted-meta"></p>
+              </div>
+              <div class="inline-actions">
+                <button id="btn-quiz-restart" type="button" class="btn btn-green btn-sm">เริ่มสอบรอบใหม่</button>
+                <button id="btn-quiz-exit" type="button" class="btn btn-outline btn-sm">กลับสู่บทเรียน</button>
+              </div>
+            </div>
+
+            <div class="card reference-card" id="reference-card">
               <div class="reference-top">
-                <div class="reference-plate" id="reference-svg-host"></div>
+                <div class="reference-media-col">
+                  <div class="reference-plate" id="reference-svg-host"></div>
+
+                  <!-- Video / Diagram Playback Speed Controls -->
+                  <div class="media-controls" id="media-controls">
+                    <div class="media-btn-row">
+                      <button id="btn-video-play" type="button" class="media-ctrl-btn" aria-label="เล่นหรือหยุดวิดีโอ">
+                        หยุด
+                      </button>
+                      <button id="btn-video-replay" type="button" class="media-ctrl-btn" aria-label="เล่นซ้ำตั้งแต่ต้น">
+                        ดูซ้ำ
+                      </button>
+                      <button id="btn-media-mode" type="button" class="media-ctrl-btn" aria-pressed="false">
+                        แผนผังมือ
+                      </button>
+                    </div>
+                    <div class="speed-strip" role="group" aria-label="ความเร็ววิดีโอ">
+                      <button type="button" class="speed-btn" data-speed="0.5">0.5x</button>
+                      <button type="button" class="speed-btn" data-speed="0.75">0.75x</button>
+                      <button type="button" class="speed-btn active" data-speed="1">1x</button>
+                      <button type="button" class="speed-btn" data-speed="1.25">1.25x</button>
+                      <button type="button" class="speed-btn" data-speed="1.5">1.5x</button>
+                    </div>
+                  </div>
+                  <div id="lesson-video-attribution" class="media-attribution hidden"></div>
+                </div>
 
                 <div class="reference-body">
                   <div class="lesson-meta-row">
                     <span id="lesson-code" class="lesson-badge">บทที่ 01</span>
+                    <span id="lesson-origin-badge" class="origin-badge origin-tsl">ภาษามือไทยแท้ (TSL)</span>
                     <span id="lesson-category" class="muted-meta">ทักทาย · ขยับมือ</span>
                   </div>
-                  <h2 id="lesson-title-th" class="lesson-title">สวัสดีครับ</h2>
-                  <p id="lesson-title-en" class="lesson-subtitle">Hello — Open palm wave</p>
+                  <h2 id="lesson-title-th" class="lesson-title">สวัสดี</h2>
+                  <p id="lesson-title-en" class="lesson-subtitle">Hello — TSL Greeting</p>
                   <p id="lesson-usecase" class="lesson-usecase"></p>
+
+                  <!-- Hand Orientation & Movement Guide -->
+                  <div id="lesson-orientation-box" class="orientation-box">
+                    <div class="orientation-row">
+                      <span class="orientation-label">ทิศฝ่ามือ:</span>
+                      <span id="lesson-orientation-text"></span>
+                    </div>
+                    <div class="orientation-row">
+                      <span class="orientation-label">การเคลื่อนไหว:</span>
+                      <span id="lesson-movement-text"></span>
+                    </div>
+                  </div>
+
                   <ol id="lesson-steps" class="lesson-steps"></ol>
                   <div id="lesson-mistake" class="mistake-tip"></div>
                 </div>
@@ -158,9 +230,12 @@
               <div class="match-panel">
                 <div class="match-header">
                   <span id="practice-hint" class="match-hint">
-                    เปิดกล้องแล้วยกมือทำท่าตามภาพตัวอย่าง
+                    เปิดกล้องแล้วยกมือทำท่าตามวิดีโอตัวอย่าง
                   </span>
-                  <span id="practice-score" class="match-score">0%</span>
+                  <div class="match-score-group">
+                    <span id="practice-onnx-badge" class="onnx-verify-pill hidden">TSL-51: รอท่า</span>
+                    <span id="practice-score" class="match-score">0%</span>
+                  </div>
                 </div>
 
                 <div class="stage-meters">
@@ -181,18 +256,20 @@
                 </div>
 
                 <div id="finger-bars" class="finger-bars hidden" aria-label="สถานะนิ้วทั้ง 5"></div>
-
                 <div id="ai-coach-box" class="ai-coach-box hidden"></div>
 
                 <div class="practice-footer">
-                  <button id="btn-ai-coach" class="btn btn-blue btn-sm">
+                  <button id="btn-ai-coach" type="button" class="btn btn-blue btn-sm">
                     ให้ Gemini ตรวจ (3 วิ)
                   </button>
                   <div class="inline-actions">
-                    <button id="btn-speak-lesson" class="btn btn-outline btn-sm">
+                    <button id="btn-quiz-skip" type="button" class="btn btn-outline btn-sm hidden">
+                      ข้ามข้อนี้
+                    </button>
+                    <button id="btn-speak-lesson" type="button" class="btn btn-outline btn-sm">
                       ฟังเสียง
                     </button>
-                    <button id="btn-next-lesson" class="btn btn-green btn-sm">
+                    <button id="btn-next-lesson" type="button" class="btn btn-green btn-sm">
                       บทถัดไป →
                     </button>
                   </div>
@@ -201,23 +278,71 @@
             </div>
           </div>
 
-          <!-- TAB 2: LIVE AI SIGN LANGUAGE INTERPRETER (NO TYPING — PURE SIGN TO AI VOICE!) -->
-          <div id="panel-translate" class="panel hidden">
+          <!-- TAB 2: UPGRADED AI TRANSLATOR (SEPARATING RAW RECOGNIZED SIGNS vs AI SENTENCE INTERPRETATION) -->
+          <div id="panel-translate" class="panel hidden" role="tabpanel" aria-labelledby="tab-translate">
             <div class="card interpreter-card">
               <div class="interpreter-header">
                 <div>
-                  <h2 class="section-title">ล่ามภาษามือสด AI (Sign → Voice)</h2>
+                  <h2 class="section-title">ล่ามภาษามือไทย AI (Sign → Text &amp; Voice)</h2>
                   <span class="muted-meta">
-                    ทำภาษามือหรือประโยคอะไรก็ได้หน้ากล้อง เช่น "สวัสดี ฉันชื่อท็อป" แล้ว AI จะพูดเสียงไทยออกมาแทนทันที
+                    แยกชัดเจนระหว่าง "คำที่โมเดล TSL-51 จับได้จริง (ออฟไลน์)" กับ "ประโยคไทยที่ AI เรียบเรียง"
                   </span>
                 </div>
                 <span id="voice-name-badge" class="status-chip">เสียงไทย AI</span>
               </div>
 
-              <!-- Dual Interpreter Controls: Continuous Live Auto Mode OR Manual Long-Sentence Capture -->
+              <!-- SECTION A: RAW RECOGNIZED SIGNS (OFFLINE TSL-51 ONNX + TEMPORAL VOTING + CONTINUOUS SEGMENTATION) -->
+              <div class="onnx-live-strip" id="onnx-live-strip" aria-live="polite">
+                <div class="onnx-strip-top">
+                  <div class="inline-actions">
+                    <span class="onnx-tag">1. คำที่โมเดลจับได้ (TSL-51 ออฟไลน์)</span>
+                    <span id="onnx-decision-pill" class="decision-pill state-idle">พักมือ (Idle)</span>
+                  </div>
+                  <span id="onnx-model-status" class="muted-meta">กำลังโหลดโมเดล…</span>
+                </div>
+
+                <div class="onnx-strip-body">
+                  <div class="onnx-pred-main">
+                    <span id="onnx-top-pred" class="onnx-top-pred muted">รอท่าภาษามือ…</span>
+                    <span id="onnx-reject-note" class="muted-meta"></span>
+                  </div>
+                  <div id="onnx-top3-chips" class="onnx-top3-chips"></div>
+                </div>
+
+                <!-- Calibrated Confidence & Motion Energy Telemetry -->
+                <div class="onnx-telemetry-row">
+                  <span id="onnx-calib-meta" class="mono-meta">T=1.35 · Margin: — · Entropy: —</span>
+                  <span id="onnx-motion-meta" class="mono-meta">Motion: 0.000</span>
+                </div>
+
+                <!-- Continuous Sign Segmentation Queue -->
+                <div class="segmented-queue-box" id="segmented-queue-box">
+                  <div class="segmented-queue-head">
+                    <span class="queue-label">คิวคำที่จับได้ต่อเนื่อง (Segmented Signs)</span>
+                    <div class="inline-actions">
+                      <button id="btn-pop-queue" type="button" class="mini-btn" disabled>ลบคำล่าสุด</button>
+                      <button id="btn-clear-queue" type="button" class="mini-btn" disabled>ล้างคิว</button>
+                    </div>
+                  </div>
+                  <div id="segmented-tokens-row" class="segmented-tokens-row">
+                    <span class="muted-meta">ทำท่าจากชุดคำ TSL-51 ต่อเนื่อง (เช่น สวัสดี → ฉัน → สบายดี) ระบบจะต่อคำให้อัตโนมัติ</span>
+                  </div>
+                  <div class="segmented-queue-actions">
+                    <button id="btn-compose-queue" type="button" class="btn btn-blue btn-sm" disabled>
+                      เรียบเรียงเป็นประโยคไทย (AI)
+                    </button>
+                    <button id="btn-speak-queue" type="button" class="btn btn-outline btn-sm" disabled>
+                      พูดตามคำที่จับได้ (ออฟไลน์)
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SECTION B: AI SENTENCE INTERPRETATION CONTROLS -->
               <div class="interpreter-controls">
                 <button
                   id="btn-auto-interpreter"
+                  type="button"
                   class="btn btn-green btn-interp-primary"
                   aria-pressed="false"
                 >
@@ -225,6 +350,7 @@
                 </button>
                 <button
                   id="btn-record-sentence"
+                  type="button"
                   class="btn btn-blue btn-interp-secondary"
                   aria-pressed="false"
                 >
@@ -251,23 +377,34 @@
                 </button>
               </div>
 
-              <!-- Broadcast Teleprompter Output Stage -->
+              <!-- Broadcast Teleprompter Output Stage (Generated Interpretation clearly distinguished) -->
               <div class="teleprompter-box" id="teleprompter-box" aria-live="polite">
                 <div class="teleprompter-top">
-                  <span id="interp-state-pill" class="interp-pill">พร้อมเป็นล่าม</span>
-                  <div id="speaking-wave" class="speaking-wave hidden" aria-hidden="true">
-                    <span></span><span></span><span></span><span></span>
+                  <div class="inline-actions">
+                    <span id="interp-state-pill" class="interp-pill">พร้อมเป็นล่าม</span>
+                    <span id="interp-source-badge" class="source-badge hidden"></span>
                   </div>
-                  <button id="btn-replay-latest" type="button" class="btn btn-outline btn-sm hidden">
-                    พูดซ้ำ
-                  </button>
+                  <div class="inline-actions">
+                    <div id="speaking-wave" class="speaking-wave hidden" aria-hidden="true">
+                      <span></span><span></span><span></span><span></span>
+                    </div>
+                    <button id="btn-replay-latest" type="button" class="btn btn-outline btn-sm hidden">
+                      พูดซ้ำ
+                    </button>
+                  </div>
                 </div>
 
-                <div id="live-spoken-thai" class="live-spoken-thai placeholder">
-                  กด "เปิดล่ามสดอัตโนมัติ" แล้วยกมือทำท่า หรือกด "เริ่มอัดประโยคยาวเอง" เพื่อทำประโยคเต็ม
+                <div class="output-block">
+                  <span class="output-kicker">2. ประโยคภาษาไทยที่เรียบเรียง (Generated Interpretation)</span>
+                  <div id="live-spoken-thai" class="live-spoken-thai placeholder">
+                    กด "เปิดล่ามสดอัตโนมัติ" แล้วยกมือทำท่า หรือใช้คิวคำ TSL-51 ออฟไลน์ด้านบนแล้วกด "เรียบเรียงเป็นประโยคไทย"
+                  </div>
                 </div>
 
-                <div id="live-gloss-row" class="live-gloss-row hidden"></div>
+                <div id="live-gloss-wrap" class="live-gloss-wrap hidden">
+                  <span class="output-kicker">คำภาษามือที่ตรวจพบ (Observed Glosses)</span>
+                  <div id="live-gloss-row" class="live-gloss-row"></div>
+                </div>
                 <div id="live-spoken-en" class="live-spoken-en hidden"></div>
                 <div id="live-coach-note" class="live-coach-note hidden"></div>
 
@@ -277,27 +414,15 @@
                     <div id="vad-progress-bar" class="meter-fill"></div>
                   </div>
                 </div>
-
-                <!-- Live In-Browser TSL-51 ONNX Model Strip (51 Trained Thai Signs · 0ms Offline) -->
-                <div class="onnx-live-strip" id="onnx-live-strip">
-                  <div class="onnx-strip-top">
-                    <span class="onnx-tag">โมเดล TSL-51 (ONNX ออฟไลน์)</span>
-                    <span id="onnx-model-status" class="muted-meta">กำลังโหลดโมเดล…</span>
-                  </div>
-                  <div class="onnx-strip-body">
-                    <span id="onnx-top-pred" class="onnx-top-pred muted">รอท่าภาษามือ…</span>
-                    <div id="onnx-top3-chips" class="onnx-top3-chips"></div>
-                  </div>
-                </div>
               </div>
 
-              <!-- Spoken History Timeline (NO typing box) -->
+              <!-- Spoken History Timeline -->
               <div class="history-section">
                 <div class="card-header">
                   <span class="section-title">ประวัติคำแปลเสียงพูด</span>
                   <div class="inline-actions">
-                    <button id="btn-copy" class="btn btn-outline btn-sm">คัดลอก</button>
-                    <button id="btn-clear-text" class="btn btn-outline btn-sm">ล้างประวัติ</button>
+                    <button id="btn-copy" type="button" class="btn btn-outline btn-sm">คัดลอก</button>
+                    <button id="btn-clear-text" type="button" class="btn btn-outline btn-sm">ล้างประวัติ</button>
                   </div>
                 </div>
 
@@ -305,7 +430,7 @@
                   <div class="chat-empty">
                     <p class="chat-empty-title">ยังไม่มีประวัติการแปล</p>
                     <p class="chat-empty-sub">
-                      ทุกประโยคที่ล่าม AI แปลและพูดออกเสียงจะถูกบันทึกไว้ที่นี่ กดฟังซ้ำได้ตลอดเวลา
+                      ทุกคำและประโยคที่แปลจะแสดงป้ายแหล่งที่มาชัดเจน (TSL-51 ออฟไลน์ หรือ AI เรียบเรียง) และกดฟังซ้ำได้ตลอดเวลา
                     </p>
                   </div>
                 </div>
@@ -314,6 +439,52 @@
           </div>
         </section>
       </main>
+    </div>
+
+    <!-- Model Transparency & 51-Word TSL Vocabulary Modal -->
+    <div id="model-info-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="model-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="model-modal-title" class="section-title">ความโปร่งใสโมเดล TSL-51 &amp; คำศัพท์ที่รองรับ</h2>
+            <span class="muted-meta">ข้อมูลผลทดสอบจริงแบบไม่รั่วไหลข้ามผู้ทำท่า (Zero-Leakage Unseen-Signer Evaluation)</span>
+          </div>
+          <button id="btn-close-model-modal" type="button" class="btn btn-outline btn-sm" aria-label="ปิดหน้าต่าง">
+            ปิด
+          </button>
+        </div>
+
+        <div class="modal-metrics-grid">
+          <div class="metric-tile">
+            <span class="metric-label">Unseen-Signer Top-1</span>
+            <strong class="metric-val">66.0%</strong>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Unseen-Signer Top-3</span>
+            <strong class="metric-val">85.9%</strong>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Macro F1 (52 classes)</span>
+            <strong class="metric-val">62.2%</strong>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">ONNX CPU Latency</span>
+            <strong class="metric-val">12.2 ms</strong>
+          </div>
+        </div>
+
+        <div class="modal-notice">
+          <strong>ขอบเขตและข้อจำกัดอย่างตรงไปตรงมา:</strong>
+          โมเดลออฟไลน์ <code>tsl51_model.onnx</code> (Temporal Transformer) รองรับเฉพาะ <strong>51 คำภาษามือไทยเดี่ยว + ท่าพักมือ (null_act)</strong> ที่ฝึกจากผู้เชี่ยวชาญ 2 ท่านและทดสอบกับผู้ทำท่าที่ไม่เคยเห็นมาก่อน 547 คลิป (ชุดข้อมูล <strong>TSL-51 จุฬาลงกรณ์มหาวิทยาลัย</strong> · สัญญาอนุญาต <strong>CC BY-NC-SA 4.0 เพื่อการศึกษาและวิจัยที่ไม่แสวงหากำไรเท่านั้น</strong>) ระบบเพิ่มการปรับเทียบความมั่นใจ (Temperature Scaling T=1.35) + การโหวตข้ามเฟรม + ตรวจจับการหยุดนิ่ง เพื่อลด False Positive เมื่อพักมือ
+        </div>
+
+        <div class="vocab-search-wrap">
+          <input id="vocab-search-input" type="search" class="vocab-search-input" placeholder="ค้นหาคำศัพท์ TSL-51 (เช่น สวัสดี, ขอบคุณ, กิน, ที่ไหน)…" aria-label="ค้นหาคำศัพท์ TSL-51" />
+          <span id="vocab-count-label" class="muted-meta">51 คำ</span>
+        </div>
+
+        <div id="vocab-grid" class="vocab-grid"></div>
+      </div>
     </div>
 
     <div id="toast" class="toast hidden" role="status"></div>

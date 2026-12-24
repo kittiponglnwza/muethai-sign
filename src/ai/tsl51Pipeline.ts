@@ -1,0 +1,477 @@
+export interface Tsl51LabelInfo {
+  id: number;
+  sign_id: string;
+  thai: string;
+  english: string;
+  is_null: boolean;
+}
+
+export interface FrameSnapshotLike {
+  timestampMs: number;
+  pts: Float32Array; // 48 * 3 = 144 floats (NaN for missing landmarks)
+  lhPresent: number;
+  rhPresent: number;
+}
+
+export interface MotionEnergyStats {
+  motionEnergy: number;
+  handPresenceRatio: number;
+  isIdle: boolean;
+}
+
+export interface CalibrationConfig {
+  /** Softmax temperature (> 1 softens overconfident neural logits). */
+  temperature: number;
+  /** Minimum calibrated top-1 probability to accept a recognized sign. */
+  minConfidence: number;
+  /** Minimum probability gap (top1 - top2) to avoid ambiguous guesses. */
+  minMargin: number;
+  /** Maximum normalized Shannon entropy [0..1] allowed for acceptance. */
+  maxEntropy: number;
+  /** Threshold on null_act probability to classify as null/rest. */
+  nullThreshold: number;
+  /** Minimum motion energy (shoulder-normalized) below which non-strong frames are treated as idle. */
+  idleMotionThreshold: number;
+  /** Minimum fraction of frames in window with at least one hand visible. */
+  minHandPresenceRatio: number;
+  /** EMA smoothing factor for probability distribution across sliding windows. */
+  emaAlpha: number;
+  /** Number of recent windows used for temporal majority voting. */
+  voteWindowSize: number;
+  /** Minimum consistent votes needed to emit 'recognized'. */
+  minConsistentVotes: number;
+}
+
+export const DEFAULT_CALIBRATION_CONFIG: CalibrationConfig = {
+  temperature: 1.35,
+  minConfidence: 0.48,
+  minMargin: 0.12,
+  maxEntropy: 0.68,
+  nullThreshold: 0.3,
+  idleMotionThreshold: 0.015,
+  minHandPresenceRatio: 0.25,
+  emaAlpha: 0.48,
+  voteWindowSize: 4,
+  minConsistentVotes: 2,
+};
+
+export type Tsl51DecisionStatus = 'idle' | 'null' | 'uncertain' | 'recognized';
+
+export interface CalibratedTsl51Decision {
+  status: Tsl51DecisionStatus;
+  top1: Tsl51LabelInfo;
+  confidence: number;
+  margin: number;
+  entropy: number;
+  nullProbability: number;
+  motionEnergy: number;
+  handPresenceRatio: number;
+  voteCount: number;
+  top3: Array<{ label: Tsl51LabelInfo; confidence: number }>;
+  rejectReason?: string;
+}
+
+export interface SegmentedSignToken {
+  signId: string;
+  thai: string;
+  english: string;
+  confidence: number;
+  timestampMs: number;
+}
+
+export interface SegmenterConfig {
+  /** Minimum cooldown (ms) before the same sign can be appended again without an idle break. */
+  repeatCooldownMs: number;
+  /** Consecutive idle/null frames needed to treat as a clean word boundary. */
+  boundaryFrames: number;
+  /** Maximum tokens kept in the active continuous queue. */
+  maxTokens: number;
+}
+
+export const DEFAULT_SEGMENTER_CONFIG: SegmenterConfig = {
+  repeatCooldownMs: 2200,
+  boundaryFrames: 2,
+  maxTokens: 16,
+};
+
+/**
+ * Temperature-scaled softmax for calibrating neural logits.
+ */
+export function calibratedSoftmax(
+  logits: ArrayLike<number>,
+  temperature = 1.0,
+): Float32Array {
+  const n = logits.length;
+  const out = new Float32Array(n);
+  if (n === 0) return out;
+
+  const invT = 1 / Math.max(0.05, temperature);
+  let maxVal = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const v = logits[i] * invT;
+    if (v > maxVal) maxVal = v;
+  }
+
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const e = Math.exp(logits[i] * invT - maxVal);
+    out[i] = e;
+    sum += e;
+  }
+
+  if (sum > 0) {
+    for (let i = 0; i < n; i++) out[i] /= sum;
+  }
+  return out;
+}
+
+/**
+ * Normalized Shannon entropy in [0, 1].
+ * 0 = completely certain (one-hot), 1 = uniform uncertainty across all classes.
+ */
+export function normalizedEntropy(probs: ArrayLike<number>): number {
+  const n = probs.length;
+  if (n <= 1) return 0;
+  let h = 0;
+  for (let i = 0; i < n; i++) {
+    const p = probs[i];
+    if (p > 1e-12) {
+      h -= p * Math.log(p);
+    }
+  }
+  return Math.max(0, Math.min(1, h / Math.log(n)));
+}
+
+/**
+ * Measures shoulder-normalized hand motion energy across a rolling buffer of frames
+ * to detect idle / resting postures and compensate for low neural null_act recall.
+ */
+export function computeWindowMotionEnergy(
+  buffer: readonly FrameSnapshotLike[],
+  idleThreshold = DEFAULT_CALIBRATION_CONFIG.idleMotionThreshold,
+  minPresenceRatio = DEFAULT_CALIBRATION_CONFIG.minHandPresenceRatio,
+): MotionEnergyStats {
+  const n = buffer.length;
+  if (n === 0) {
+    return { motionEnergy: 0, handPresenceRatio: 0, isIdle: true };
+  }
+
+  let handFrames = 0;
+  let shoulderWidthSum = 0;
+  let shoulderSamples = 0;
+
+  for (let t = 0; t < n; t++) {
+    const snap = buffer[t];
+    if (snap.lhPresent > 0 || snap.rhPresent > 0) handFrames++;
+    const lx = snap.pts[0];
+    const ly = snap.pts[1];
+    const rx = snap.pts[3];
+    const ry = snap.pts[4];
+    if (Number.isFinite(lx) && Number.isFinite(rx)) {
+      shoulderWidthSum += Math.hypot(lx - rx, ly - ry);
+      shoulderSamples++;
+    }
+  }
+
+  const handPresenceRatio = handFrames / n;
+  const scale = Math.max(
+    shoulderSamples > 0 ? shoulderWidthSum / shoulderSamples : 0.25,
+    0.12,
+  );
+
+  // Measure frame-to-frame displacement of left wrist (idx 6), left middle MCP (idx 15),
+  // right wrist (idx 27), and right middle MCP (idx 36).
+  const trackedPointOffsets = [6 * 3, 15 * 3, 27 * 3, 36 * 3];
+  let totalDisp = 0;
+  let dispCount = 0;
+
+  for (let t = 1; t < n; t++) {
+    const prev = buffer[t - 1].pts;
+    const curr = buffer[t].pts;
+    for (const off of trackedPointOffsets) {
+      const px = prev[off];
+      const py = prev[off + 1];
+      const cx = curr[off];
+      const cy = curr[off + 1];
+      if (
+        Number.isFinite(px) &&
+        Number.isFinite(py) &&
+        Number.isFinite(cx) &&
+        Number.isFinite(cy)
+      ) {
+        totalDisp += Math.hypot(cx - px, cy - py) / scale;
+        dispCount++;
+      }
+    }
+  }
+
+  const motionEnergy = dispCount > 0 ? totalDisp / dispCount : 0;
+  const isIdle =
+    handPresenceRatio < minPresenceRatio || motionEnergy < idleThreshold;
+
+  return { motionEnergy, handPresenceRatio, isIdle };
+}
+
+/**
+ * Combines temperature-calibrated probabilities, EMA smoothing, temporal voting,
+ * uncertainty rejection (confidence + margin + entropy), and kinematic idle gating.
+ */
+export class TemporalVoteSmoother {
+  private readonly config: CalibrationConfig;
+  private emaProbs: Float32Array | null = null;
+  private voteHistory: string[] = [];
+
+  constructor(config: Partial<CalibrationConfig> = {}) {
+    this.config = { ...DEFAULT_CALIBRATION_CONFIG, ...config };
+  }
+
+  reset(): void {
+    this.emaProbs = null;
+    this.voteHistory = [];
+  }
+
+  update(
+    logits: ArrayLike<number>,
+    labels: readonly Tsl51LabelInfo[],
+    motion: MotionEnergyStats,
+  ): CalibratedTsl51Decision {
+    const probs = calibratedSoftmax(logits, this.config.temperature);
+    const numClasses = probs.length;
+
+    if (!this.emaProbs || this.emaProbs.length !== numClasses) {
+      this.emaProbs = new Float32Array(probs);
+    } else {
+      const a = this.config.emaAlpha;
+      const oneMinusA = 1 - a;
+      for (let i = 0; i < numClasses; i++) {
+        this.emaProbs[i] = a * probs[i] + oneMinusA * this.emaProbs[i];
+      }
+    }
+
+    const smoothed = this.emaProbs;
+    const indices = Array.from({ length: numClasses }, (_, i) => i).sort(
+      (a, b) => smoothed[b] - smoothed[a],
+    );
+
+    const top1Idx = indices[0] ?? 0;
+    const top2Idx = indices[1] ?? top1Idx;
+    const top1Label = labels[top1Idx];
+    const top1Conf = smoothed[top1Idx] ?? 0;
+    const top2Conf = indices.length > 1 ? smoothed[top2Idx] : 0;
+    const margin = Math.max(0, top1Conf - top2Conf);
+    const entropy = normalizedEntropy(smoothed);
+
+    const nullEntry = labels.find((l) => l.is_null);
+    const nullProb = nullEntry ? smoothed[nullEntry.id] ?? 0 : 0;
+
+    const top3 = indices.slice(0, 3).map((idx) => ({
+      label: labels[idx],
+      confidence: smoothed[idx],
+    }));
+
+    // Track sliding-window votes (use '__null__' for idle/null/weak frames)
+    const rawVote =
+      !top1Label.is_null &&
+      top1Conf >= this.config.minConfidence &&
+      margin >= this.config.minMargin
+        ? top1Label.sign_id
+        : '__null__';
+
+    this.voteHistory.push(rawVote);
+    if (this.voteHistory.length > this.config.voteWindowSize) {
+      this.voteHistory.shift();
+    }
+
+    const voteCount =
+      rawVote === '__null__'
+        ? 0
+        : this.voteHistory.filter((v) => v === top1Label.sign_id).length;
+
+    // 1. Kinematic idle gating (allow override only if model is overwhelmingly confident >= 0.84)
+    if (
+      motion.handPresenceRatio < this.config.minHandPresenceRatio ||
+      (motion.isIdle && top1Conf < 0.84)
+    ) {
+      return {
+        status: 'idle',
+        top1: nullEntry ?? top1Label,
+        confidence: top1Conf,
+        margin,
+        entropy,
+        nullProbability: nullProb,
+        motionEnergy: motion.motionEnergy,
+        handPresenceRatio: motion.handPresenceRatio,
+        voteCount,
+        top3,
+        rejectReason:
+          motion.handPresenceRatio < this.config.minHandPresenceRatio
+            ? 'ยังไม่พบมือเพียงพอในกรอบ'
+            : 'มือกำลังพักนิ่ง (Idle)',
+      };
+    }
+
+    // 2. Null-sign rejection (compensates for low raw null_act recall)
+    if (top1Label.is_null || nullProb >= this.config.nullThreshold) {
+      return {
+        status: 'null',
+        top1: nullEntry ?? top1Label,
+        confidence: nullProb,
+        margin,
+        entropy,
+        nullProbability: nullProb,
+        motionEnergy: motion.motionEnergy,
+        handPresenceRatio: motion.handPresenceRatio,
+        voteCount: 0,
+        top3,
+        rejectReason: 'ตรวจพบท่าพักมือ / ช่วงเปลี่ยนท่า (Null)',
+      };
+    }
+
+    // 3. Confidence, margin, entropy, and temporal voting checks
+    if (top1Conf < this.config.minConfidence) {
+      return {
+        status: 'uncertain',
+        top1: top1Label,
+        confidence: top1Conf,
+        margin,
+        entropy,
+        nullProbability: nullProb,
+        motionEnergy: motion.motionEnergy,
+        handPresenceRatio: motion.handPresenceRatio,
+        voteCount,
+        top3,
+        rejectReason: 'ความมั่นใจต่ำกว่าเกณฑ์',
+      };
+    }
+
+    if (margin < this.config.minMargin || entropy > this.config.maxEntropy) {
+      return {
+        status: 'uncertain',
+        top1: top1Label,
+        confidence: top1Conf,
+        margin,
+        entropy,
+        nullProbability: nullProb,
+        motionEnergy: motion.motionEnergy,
+        handPresenceRatio: motion.handPresenceRatio,
+        voteCount,
+        top3,
+        rejectReason: 'หลายคำใกล้เคียงกัน กำลังรอยืนยัน',
+      };
+    }
+
+    if (voteCount < this.config.minConsistentVotes) {
+      return {
+        status: 'uncertain',
+        top1: top1Label,
+        confidence: top1Conf,
+        margin,
+        entropy,
+        nullProbability: nullProb,
+        motionEnergy: motion.motionEnergy,
+        handPresenceRatio: motion.handPresenceRatio,
+        voteCount,
+        top3,
+        rejectReason: `กำลังรอยืนยันต่อเนื่อง (${voteCount}/${this.config.minConsistentVotes})`,
+      };
+    }
+
+    return {
+      status: 'recognized',
+      top1: top1Label,
+      confidence: top1Conf,
+      margin,
+      entropy,
+      nullProbability: nullProb,
+      motionEnergy: motion.motionEnergy,
+      handPresenceRatio: motion.handPresenceRatio,
+      voteCount,
+      top3,
+    };
+  }
+}
+
+/**
+ * Segments a continuous stream of calibrated TSL-51 decisions into an ordered
+ * queue of discrete recognized sign tokens with rest-boundary and cooldown handling.
+ */
+export class ContinuousSignSegmenter {
+  private readonly config: SegmenterConfig;
+  private tokens: SegmentedSignToken[] = [];
+  private lastSignId: string | null = null;
+  private lastCommitMs = 0;
+  private restStreak = 0;
+  private readyForRepeat = true;
+
+  constructor(config: Partial<SegmenterConfig> = {}) {
+    this.config = { ...DEFAULT_SEGMENTER_CONFIG, ...config };
+  }
+
+  reset(): void {
+    this.tokens = [];
+    this.lastSignId = null;
+    this.lastCommitMs = 0;
+    this.restStreak = 0;
+    this.readyForRepeat = true;
+  }
+
+  getTokens(): readonly SegmentedSignToken[] {
+    return this.tokens;
+  }
+
+  removeLast(): SegmentedSignToken | undefined {
+    const removed = this.tokens.pop();
+    const prev = this.tokens[this.tokens.length - 1];
+    this.lastSignId = prev ? prev.signId : null;
+    this.readyForRepeat = true;
+    return removed;
+  }
+
+  toGlossString(): string {
+    return this.tokens.map((t) => t.thai).join(' ');
+  }
+
+  push(
+    decision: CalibratedTsl51Decision,
+    nowMs: number,
+  ): SegmentedSignToken | null {
+    if (decision.status === 'idle' || decision.status === 'null') {
+      this.restStreak++;
+      if (this.restStreak >= this.config.boundaryFrames) {
+        this.readyForRepeat = true;
+      }
+      return null;
+    }
+
+    if (decision.status !== 'recognized' || decision.top1.is_null) {
+      return null;
+    }
+
+    this.restStreak = 0;
+    const signId = decision.top1.sign_id;
+    const isSameAsLast = signId === this.lastSignId;
+    const cooldownPassed = nowMs - this.lastCommitMs >= this.config.repeatCooldownMs;
+
+    if (isSameAsLast && !this.readyForRepeat && !cooldownPassed) {
+      return null;
+    }
+
+    const token: SegmentedSignToken = {
+      signId,
+      thai: decision.top1.thai,
+      english: decision.top1.english,
+      confidence: decision.confidence,
+      timestampMs: nowMs,
+    };
+
+    this.tokens.push(token);
+    if (this.tokens.length > this.config.maxTokens) {
+      this.tokens.shift();
+    }
+
+    this.lastSignId = signId;
+    this.lastCommitMs = nowMs;
+    this.readyForRepeat = false;
+    return token;
+  }
+}

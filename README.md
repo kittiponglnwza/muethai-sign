@@ -1,13 +1,35 @@
-# SIGNLINK
+# SIGNLINK — Thai Sign Language (TSL) Academy & Live AI Interpreter
 
-Real-time, client-side dual-hand sign language tutor and translator built with **TypeScript**, **Vite**, and **MediaPipe Hand Landmarker** — architected with an isolated KNN engine (`src/engine/`) ready to swap to **Rust / WebAssembly** later.
+SIGNLINK is a client-first Thai Sign Language learning and recognition web platform built with **TypeScript**, **Vite**, **MediaPipe Pose + Hand Landmarker**, an in-browser **TSL-51 Temporal Transformer ONNX** model, and optional **Gemini Vision** sentence interpretation.
 
-## What Works Out of the Box
+## Key Capabilities
 
-- **Dual-hand tracking (up to 2 hands / 10 fingers)**: Renders both Left (`L`) and Right (`R`) hand skeletons simultaneously on-device with no video leaving the browser.
-- **Guided Practice Mode (starts immediately)**: 8 interactive starter lessons starting with **01 สวัสดีครับ (Hello)**, plus Good, OK, I Love You, V, B, L, and Y — with vector hand reference plates, real-time 5-finger status indicators, and Thai coaching hints.
-- **Built-in Standard ASL Dataset (213 samples, 12 static letters)**: Pre-loaded MediaPipe landmark dataset for `A, B, C, D, F, I, L, O, U, V, W, Y` (~92.5% Leave-One-Out KNN accuracy) derived from the Apache-2.0 ASL keypoint dataset (`mecartin/saigai`, with corrected D/E labeling and horizontal palm canonicalization).
-- **Custom Thai / English Capture & Evaluation**: Record additional custom signs (single frame or 25-frame burst), export/import JSON, and run Leave-One-Person-Out or Leave-One-Out cross-validation with per-class F1 and a Confusion Matrix.
+### 1. Thai Sign Language Learning Academy (Tab 1)
+- **Authentic TSL Instructional Videos (16/20 lessons):** Real Thai Sign Language signers from the non-scraped **TSL-51** dataset (`public/videos/tsl51/*.mp4`, transcoded to lightweight H.264 `yuv420p` clips, `0.67 MB` total). Universal/international gestures (`OK`, `Stop/Wait`, `Help`, `ILY`) are explicitly labeled as **ท่าสากล (Universal / International)** and never misrepresented as native TSL.
+- **Playback Speed & Diagram Controls:** `0.5x`, `0.75x`, `1x`, `1.25x`, `1.5x` playback speed controls (persisted in `localStorage`), Play/Pause, Replay, and one-click toggle between real video and animated hand-orientation/movement diagrams with automatic `onerror` fallback.
+- **Hand Orientation & Movement Guidance:** Dedicated palm orientation (`ทิศฝ่ามือ`), movement path (`การเคลื่อนไหว`), step-by-step instructions, and common-mistake tips per lesson.
+- **Interactive Webcam Practice & Quiz:** Real-time upper-body Pose + dual-hand tracking (`MotionSignEngine`) paired with offline **TSL-51 ONNX** verification for TSL-51-backed lessons, plus a Quiz mode with skip support, completion summary, and persistent XP/progress.
+
+### 2. Upgraded AI Translator Pipeline (Tab 2)
+- **Anatomical L/R Wrist Lock:** MediaPipe `PoseLandmarker` + `HandLandmarker` anchors hands to physical Pose wrists (`15`/`16`) with automatic stale-pose expiration (`500 ms`).
+- **Calibrated Offline TSL-51 ONNX Recognition (`src/ai/tsl51Onnx.ts`, `src/ai/tsl51Pipeline.ts`):**
+  - Exact 1:1 `(32, 146)` shoulder-anchored landmark normalization parity with `ml/scripts/02_prepare_dataset.py`.
+  - Lazy dynamic loading of `onnxruntime-web` and explicit WASM tensor `.dispose()` to prevent browser memory leaks.
+  - **Temperature scaling (`T = 1.35`)**, **margin + Shannon entropy rejection**, **EMA probability smoothing + temporal majority voting**, and **kinematic wrist motion-energy idle gating** (compensating for the baseline model's `21.7%` raw `null_act` recall).
+- **Continuous Sign Segmentation (`ContinuousSignSegmenter`):** Segments continuous signing into an ordered queue of discrete recognized sign tokens (`สวัสดี → ฉัน → สบายดี`) with rest-boundary and repeat-cooldown logic.
+- **Strict Separation of Recognized Signs vs. Generated Interpretation:** Clearly labels raw offline TSL-51 outputs separately from Gemini Vision / AI-composed natural Thai sentences, with anti-hallucination prompts and offline speech fallback.
+
+### 3. Reproducible ML Pipeline & Honest Benchmarks (`ml/`)
+Evaluated on **zero-leakage, non-scraped TSL-51 splits** (`expert_01` + `expert_02` train/val, completely unseen 3rd signer `user_sign` 547-clip test; `expert_scraped.zip` excluded):
+
+| Architecture | Val Acc (Seen Signers) | Unseen-Signer Top-1 | Unseen-Signer Top-3 | Unseen-Signer Macro-F1 |
+|---|---:|---:|---:|---:|
+| `bilstm_attention` | 100.00% | 61.24% | 79.71% | 57.39% |
+| `cnn_bilstm` | 100.00% | 62.71% | 79.71% | 58.51% |
+| `temporal_transformer` **(Deployed)** | 100.00% | **66.00%** | **85.92%** | **62.21%** |
+
+- Exported ONNX: `public/models/tsl51_model.onnx` (`3.59 MB`, `12.18 ms` CPU single-clip latency).
+- Full details, limitations, and calibration script: see [`ml/README.md`](ml/README.md) and [`ml/artifacts/evaluation_report.md`](ml/artifacts/evaluation_report.md).
 
 ## Quick Start
 
@@ -16,13 +38,27 @@ npm install
 npm run dev
 ```
 
+Optional: Set `GEMINI_API_KEY` in Vercel Environment Variables (or `.env` for local API route) to enable Gemini Vision live sentence interpretation and AI practice coaching. Offline TSL-51 recognition and Academy practice work locally without an API key.
+
 ## Scripts
 
-- `npm run dev` — Start Vite development server
-- `npm run test` — Run unit tests (`src/engine/__tests__/`)
-- `npm run build` — Type-check and build production bundle to `dist/`
+- `npm run dev` — Start Vite dev server
+- `npm run test` — Run all Vitest unit tests (`src/engine/__tests__/`, `src/ai/__tests__/`, `src/ui/__tests__/`)
+- `npm run build` — Run TypeScript type check (`tsc --noEmit`) and production Vite build to `dist/`
+- `python scripts/fetch_tsl51_lesson_videos.py` — Reproduce H.264 Academy video assets from TSL-51
 
-## Attribution
+## Architecture Overview
 
-- Standard ASL landmark samples derived from `mecartin/saigai` under the Apache License 2.0.
-- UI design follows the `unslop` craft principles by Damir Sokolovsky (`@heydamir`, CC BY 4.0).
+- `src/vision/handTracker.ts` — MediaPipe Pose + 2-Hand Landmarker, anatomical L/R lock, kinematic summaries, canvas overlay
+- `src/ai/tsl51Pipeline.ts` — Temperature calibration, Shannon entropy, motion-energy idle gating, `TemporalVoteSmoother`, `ContinuousSignSegmenter`
+- `src/ai/tsl51Onnx.ts` — Browser ONNX Runtime inference session, tensor normalization, WASM tensor disposal
+- `src/ai/geminiInterpreter.ts` & `api/interpret.ts` — Gemini Vision / `compose` API bridge with strict anti-hallucination JSON parsing
+- `src/engine/` — Real-time rule/trajectory `MotionSignEngine`, static `tutorial.ts`, `KnnClassifier`, `TemporalSmoother`
+- `src/ui/referenceArt.ts` — 20-lesson curriculum metadata, authentic video + animated SVG diagram renderer
+- `ml/` — Reproducible TSL-51 download, leakage-free preparation, GPU training, ONNX export, and calibration audit scripts
+
+## Honest Limitations & Next Steps
+
+1. **Isolated 51-Word Offline Scope:** `tsl51_model.onnx` covers 51 isolated TSL words + `null_act`, trained on 2 signers. Expanding training to multi-signer corpora (e.g., TSL-ONE with 29 signers once academic access is granted) is needed to narrow the seen-vs-unseen signer gap.
+2. **Non-Commercial Licensing:** Both `public/models/tsl51_model.onnx` and `public/videos/tsl51/*.mp4` are derived from `Namonpas/thai-sign-language-tsl51` under **CC BY-NC-SA 4.0** (Chulalongkorn University) and are strictly for non-commercial research and educational use.
+3. **Browser-Verified Continuous TSL:** True continuous TSL translation with non-manual markers (eyebrow/mouth grammar) remains an active research problem; SIGNLINK uses Gemini Vision for open-vocabulary sentences while transparently labeling model vs. AI-generated output.

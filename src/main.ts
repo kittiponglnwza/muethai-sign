@@ -5,7 +5,11 @@ import {
   GeminiSignResponse,
   interpretSignFrames,
 } from './ai/geminiInterpreter';
-import { Tsl51OnnxRecognizer, Tsl51Prediction } from './ai/tsl51Onnx';
+import {
+  Tsl51LabelInfo,
+  Tsl51OnnxRecognizer,
+  Tsl51Prediction,
+} from './ai/tsl51Onnx';
 import {
   FingerFeedback,
   FingerState,
@@ -38,6 +42,7 @@ const $ = <T extends HTMLElement>(id: string): T => {
 };
 
 const STORAGE_COMPLETED_LESSONS = 'signlink_completed_lessons_v3';
+const STORAGE_VIDEO_SPEED = 'signlink_video_speed_v1';
 const STATIC_HOLD_MS = 700;
 const PASS_LATCH_MS = 1800;
 const XP_PER_LESSON = 20;
@@ -51,14 +56,14 @@ const AUTO_MIN_FRAMES = 3;
 const MANUAL_SAMPLE_INTERVAL_MS = 650;
 const MANUAL_MAX_FRAMES = 12;
 
+type OutputSourceKind = 'gemini-vision' | 'ai-composed' | 'onnx-offline';
+
 // Core engines
 const tracker = new HandTracker();
 const motionEngine = new MotionSignEngine(2000);
 const tsl51Onnx = new Tsl51OnnxRecognizer(2000);
 let lastOnnxInferAt = 0;
 let latestOnnxPred: Tsl51Prediction | null = null;
-let onnxStreakSignId = '';
-let onnxStreakCount = 0;
 let lastOnnxSpokenId = '';
 let lastOnnxSpokenAt = 0;
 
@@ -74,11 +79,16 @@ let mediaStream: MediaStream | null = null;
 let lastVideoTime = -1;
 let latestFrame: TrackingFrame = { hands: [], pose: null };
 
+// Academy video/diagram state
+let playbackSpeed = loadVideoSpeed();
+let preferDiagram = false;
+
 // Practice & Quiz state
 let activeLessonIdx = 0;
 let quizMode = false;
 let quizQueue: number[] = [];
 const quizPassedIds = new Set<string>();
+const quizSkippedIds = new Set<string>();
 const quizTotal = INTERACTIVE_LESSONS.length;
 let quizAdvanceTimer: number | null = null;
 const completedLessons = loadCompletedLessons();
@@ -87,12 +97,14 @@ let passLatchedUntilMs = 0;
 let passLatchedLessonId: string | null = null;
 let geminiRequestSeq = 0;
 
-// Live Broadcast Interpreter state (Sign-VAD Auto + Manual Long Sentence)
+// Live Broadcast Interpreter state
 interface SpokenTranscriptItem {
   thai: string;
   english: string;
   glosses: string[];
   confidence: string;
+  source: OutputSourceKind;
+  sourceLabel: string;
   time: string;
 }
 const spokenHistory: SpokenTranscriptItem[] = [];
@@ -113,6 +125,9 @@ let manualKinematics: string[] = [];
 let manualStartAt = 0;
 let manualLastSampleAt = 0;
 
+// Vocabulary modal cache
+let cachedVocabLabels: Tsl51LabelInfo[] = [];
+
 // FPS tracking
 let fpsFrames = 0;
 let fpsWindowStart = performance.now();
@@ -125,6 +140,11 @@ const canvasEl = $<HTMLCanvasElement>('overlay');
 const ctx = canvasEl.getContext('2d')!;
 const placeholderEl = $<HTMLDivElement>('camera-placeholder');
 const placeholderIconEl = $<HTMLDivElement>('placeholder-icon');
+const cameraLoadingEl = $<HTMLDivElement>('camera-loading');
+const cameraLoadingTextEl = $<HTMLSpanElement>('camera-loading-text');
+const cameraErrorBoxEl = $<HTMLDivElement>('camera-error-box');
+const cameraErrorTitleEl = $<HTMLElement>('camera-error-title');
+const cameraErrorDetailEl = $<HTMLParagraphElement>('camera-error-detail');
 const liveHudEl = $<HTMLDivElement>('live-hud');
 const cameraCoachBarEl = $<HTMLDivElement>('camera-coach-bar');
 const camCoachTitleEl = $<HTMLSpanElement>('cam-coach-title');
@@ -136,9 +156,11 @@ const hudRecordingEl = $<HTMLSpanElement>('hud-recording');
 const modelStatusEl = $<HTMLSpanElement>('model-status');
 
 const duoXpBadgeEl = $<HTMLSpanElement>('duo-xp-badge');
+const courseProgressBarEl = $<HTMLDivElement>('course-progressbar');
 const courseProgressFillEl = $<HTMLDivElement>('course-progress-fill');
 const badgeFpsEl = $<HTMLSpanElement>('badge-fps');
 const badgeInferEl = $<HTMLSpanElement>('badge-infer');
+const btnModelInfo = $<HTMLButtonElement>('btn-model-info');
 
 const tabPractice = $<HTMLButtonElement>('tab-practice');
 const tabTranslate = $<HTMLButtonElement>('tab-translate');
@@ -155,18 +177,34 @@ const btnExpandCam = $<HTMLButtonElement>('btn-expand-cam');
 const lessonStripEl = $<HTMLDivElement>('lesson-strip');
 const practiceProgressCountEl = $<HTMLSpanElement>('practice-progress-count');
 const btnQuizToggle = $<HTMLButtonElement>('btn-quiz-toggle');
+const quizSummaryCardEl = $<HTMLDivElement>('quiz-summary-card');
+const quizSummaryTitleEl = $<HTMLHeadingElement>('quiz-summary-title');
+const quizSummaryStatsEl = $<HTMLParagraphElement>('quiz-summary-stats');
+const btnQuizRestart = $<HTMLButtonElement>('btn-quiz-restart');
+const btnQuizExit = $<HTMLButtonElement>('btn-quiz-exit');
 const referenceSvgHostEl = $<HTMLDivElement>('reference-svg-host');
+const mediaControlsEl = $<HTMLDivElement>('media-controls');
+const btnVideoPlay = $<HTMLButtonElement>('btn-video-play');
+const btnVideoReplay = $<HTMLButtonElement>('btn-video-replay');
+const btnMediaMode = $<HTMLButtonElement>('btn-media-mode');
+const speedBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.speed-btn'));
+const lessonVideoAttrEl = $<HTMLDivElement>('lesson-video-attribution');
 const lessonCodeEl = $<HTMLSpanElement>('lesson-code');
+const lessonOriginBadgeEl = $<HTMLSpanElement>('lesson-origin-badge');
 const lessonCategoryEl = $<HTMLSpanElement>('lesson-category');
 const lessonTitleThEl = $<HTMLHeadingElement>('lesson-title-th');
 const lessonTitleEnEl = $<HTMLParagraphElement>('lesson-title-en');
 const lessonUsecaseEl = $<HTMLParagraphElement>('lesson-usecase');
+const lessonOrientationBoxEl = $<HTMLDivElement>('lesson-orientation-box');
+const lessonOrientationTextEl = $<HTMLSpanElement>('lesson-orientation-text');
+const lessonMovementTextEl = $<HTMLSpanElement>('lesson-movement-text');
 const lessonStepsEl = $<HTMLOListElement>('lesson-steps');
 const lessonMistakeEl = $<HTMLDivElement>('lesson-mistake');
 const moduleFilterBtns = Array.from(
   document.querySelectorAll<HTMLButtonElement>('.mod-btn'),
 );
 const practiceHintEl = $<HTMLSpanElement>('practice-hint');
+const practiceOnnxBadgeEl = $<HTMLSpanElement>('practice-onnx-badge');
 const practiceScoreEl = $<HTMLSpanElement>('practice-score');
 const meterShapeEl = $<HTMLDivElement>('meter-shape');
 const valShapeEl = $<HTMLSpanElement>('val-shape');
@@ -176,6 +214,7 @@ const valMotionEl = $<HTMLSpanElement>('val-motion');
 const fingerBarsEl = $<HTMLDivElement>('finger-bars');
 const aiCoachBoxEl = $<HTMLDivElement>('ai-coach-box');
 const btnAiCoach = $<HTMLButtonElement>('btn-ai-coach');
+const btnQuizSkip = $<HTMLButtonElement>('btn-quiz-skip');
 const btnSpeakLesson = $<HTMLButtonElement>('btn-speak-lesson');
 const btnNextLesson = $<HTMLButtonElement>('btn-next-lesson');
 
@@ -189,18 +228,37 @@ const toggleSlowVoice = $<HTMLInputElement>('toggle-slow-voice');
 const btnStopVoice = $<HTMLButtonElement>('btn-stop-voice');
 const teleprompterBoxEl = $<HTMLDivElement>('teleprompter-box');
 const interpStatePillEl = $<HTMLSpanElement>('interp-state-pill');
+const interpSourceBadgeEl = $<HTMLSpanElement>('interp-source-badge');
 const speakingWaveEl = $<HTMLDivElement>('speaking-wave');
 const btnReplayLatest = $<HTMLButtonElement>('btn-replay-latest');
 const liveSpokenThaiEl = $<HTMLDivElement>('live-spoken-thai');
+const liveGlossWrapEl = $<HTMLDivElement>('live-gloss-wrap');
 const liveGlossRowEl = $<HTMLDivElement>('live-gloss-row');
 const liveSpokenEnEl = $<HTMLDivElement>('live-spoken-en');
 const liveCoachNoteEl = $<HTMLDivElement>('live-coach-note');
 const vadStatusLabelEl = $<HTMLSpanElement>('vad-status-label');
 const vadProgressBarEl = $<HTMLDivElement>('vad-progress-bar');
+
+const onnxDecisionPillEl = $<HTMLSpanElement>('onnx-decision-pill');
 const onnxModelStatusEl = $<HTMLSpanElement>('onnx-model-status');
 const onnxTopPredEl = $<HTMLSpanElement>('onnx-top-pred');
+const onnxRejectNoteEl = $<HTMLSpanElement>('onnx-reject-note');
 const onnxTop3ChipsEl = $<HTMLDivElement>('onnx-top3-chips');
+const onnxCalibMetaEl = $<HTMLSpanElement>('onnx-calib-meta');
+const onnxMotionMetaEl = $<HTMLSpanElement>('onnx-motion-meta');
+const segmentedTokensRowEl = $<HTMLDivElement>('segmented-tokens-row');
+const btnPopQueue = $<HTMLButtonElement>('btn-pop-queue');
+const btnClearQueue = $<HTMLButtonElement>('btn-clear-queue');
+const btnComposeQueue = $<HTMLButtonElement>('btn-compose-queue');
+const btnSpeakQueue = $<HTMLButtonElement>('btn-speak-queue');
 const transcriptFeedEl = $<HTMLDivElement>('transcript-feed');
+
+// Modal DOM
+const modelInfoModalEl = $<HTMLDivElement>('model-info-modal');
+const btnCloseModelModal = $<HTMLButtonElement>('btn-close-model-modal');
+const vocabSearchInputEl = $<HTMLInputElement>('vocab-search-input');
+const vocabCountLabelEl = $<HTMLSpanElement>('vocab-count-label');
+const vocabGridEl = $<HTMLDivElement>('vocab-grid');
 
 const toastEl = $<HTMLDivElement>('toast');
 let toastTimer: number | null = null;
@@ -213,6 +271,24 @@ function syncVoiceBadge(): void {
 syncVoiceBadge();
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   window.speechSynthesis.addEventListener?.('voiceschanged', syncVoiceBadge);
+}
+
+function loadVideoSpeed(): number {
+  try {
+    const val = Number(localStorage.getItem(STORAGE_VIDEO_SPEED));
+    if ([0.5, 0.75, 1, 1.25, 1.5].includes(val)) return val;
+  } catch {
+    // ignore
+  }
+  return 1;
+}
+
+function saveVideoSpeed(speed: number): void {
+  try {
+    localStorage.setItem(STORAGE_VIDEO_SPEED, String(speed));
+  } catch {
+    // ignore
+  }
 }
 
 function loadCompletedLessons(): Set<string> {
@@ -268,6 +344,50 @@ function stateLabelTh(state: FingerState): string {
   return 'งอเก็บ';
 }
 
+function sourceDisplayLabel(source: OutputSourceKind): string {
+  if (source === 'onnx-offline') return 'TSL-51 ออฟไลน์ (คำที่โมเดลจับได้)';
+  if (source === 'ai-composed') return 'AI เรียบเรียงจากคิวคำ TSL-51';
+  return 'AI แปลประโยค (Gemini Vision)';
+}
+
+function describeCameraError(err: unknown): { title: string; detail: string } {
+  const name = err instanceof Error ? err.name : '';
+  const msg = err instanceof Error ? err.message : String(err);
+
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+    return {
+      title: 'ยังไม่ได้อนุญาตการใช้กล้อง',
+      detail:
+        'กดไอคอนรูปกุญแจหรือกล้องที่แถบที่อยู่เบราว์เซอร์ เลือก "อนุญาต (Allow)" แล้วกดปุ่มเปิดกล้องอีกครั้งครับ',
+    };
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return {
+      title: 'ไม่พบอุปกรณ์กล้องบนเครื่องนี้',
+      detail:
+        'กรุณาตรวจสอบว่าเสียบเว็บแคมหรือเปิดกล้องหน้าของเครื่องแล้ว จากนั้นลองกดเปิดกล้องใหม่ครับ',
+    };
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return {
+      title: 'กล้องถูกใช้งานโดยโปรแกรมอื่นอยู่',
+      detail:
+        'กรุณาปิดแอปอื่นที่ใช้กล้องอยู่ (เช่น Zoom, Meet, OBS หรือแท็บอื่น) แล้วกดเปิดกล้องอีกครั้งครับ',
+    };
+  }
+  if (name === 'SecurityError' || !navigator.mediaDevices) {
+    return {
+      title: 'ต้องเปิดผ่าน HTTPS หรือ localhost',
+      detail:
+        'เบราว์เซอร์อนุญาตให้เปิดกล้องเฉพาะบนเว็บที่เข้ารหัส HTTPS หรือบนเครื่อง localhost เท่านั้นครับ',
+    };
+  }
+  return {
+    title: 'ไม่สามารถเปิดกล้องได้',
+    detail: msg || 'กรุณาลองรีเฟรชหน้าเว็บและตรวจสอบสิทธิ์กล้องอีกครั้ง',
+  };
+}
+
 function activeLesson(): AnimatedLessonMeta {
   return INTERACTIVE_LESSONS[activeLessonIdx];
 }
@@ -278,9 +398,10 @@ function updateDuoProgressHeader(): void {
   const pct = totalCount > 0 ? Math.round((passedCount / totalCount) * 100) : 0;
 
   courseProgressFillEl.style.width = `${pct}%`;
+  courseProgressBarEl.setAttribute('aria-valuenow', String(pct));
   duoXpBadgeEl.textContent = `${completedLessons.size * XP_PER_LESSON} XP`;
   practiceProgressCountEl.textContent = quizMode
-    ? `โหมดสอบ: ${passedCount} / ${totalCount} ข้อ`
+    ? `โหมดสอบ: ผ่าน ${quizPassedIds.size} / ${totalCount} (ข้าม ${quizSkippedIds.size})`
     : `${passedCount} / ${totalCount} ผ่านแล้ว`;
 }
 
@@ -343,6 +464,7 @@ function cancelPendingGeminiRequests(): void {
 function resetPracticeTransientState(): void {
   cancelPendingGeminiRequests();
   motionEngine.clear();
+  tsl51Onnx.clear();
   staticHoldStartMs = null;
   passLatchedUntilMs = 0;
   passLatchedLessonId = null;
@@ -384,6 +506,15 @@ function resetPracticeMetersUI(): void {
     ? lesson.motionCueTh
     : 'กดเปิดกล้องเพื่อเริ่มฝึกและตรวจท่าแบบเรียลไทม์';
   practiceHintEl.classList.remove('passed');
+
+  if (lesson.tsl51SignId && tsl51Onnx.isReady() && cameraActive) {
+    practiceOnnxBadgeEl.classList.remove('hidden', 'matched');
+    practiceOnnxBadgeEl.textContent = 'TSL-51: รอท่า';
+  } else {
+    practiceOnnxBadgeEl.classList.add('hidden');
+    practiceOnnxBadgeEl.classList.remove('matched');
+  }
+
   renderFingerBars(null);
   updateOnCameraCoachBar(
     `${lesson.code} ${lesson.titleTh}`,
@@ -413,6 +544,60 @@ function renderFingerBars(feedback: FingerFeedback[] | null): void {
     .join('');
 }
 
+function syncSpeedButtonsUI(): void {
+  for (const btn of speedBtns) {
+    const s = Number(btn.dataset.speed);
+    btn.classList.toggle('active', Math.abs(s - playbackSpeed) < 0.01);
+  }
+  const demoVideo = document.getElementById('lesson-demo-video') as HTMLVideoElement | null;
+  if (demoVideo) {
+    demoVideo.playbackRate = playbackSpeed;
+  }
+  const svgEl = referenceSvgHostEl.querySelector<SVGElement>('.ref-hand-svg');
+  if (svgEl) {
+    svgEl.style.setProperty('--demo-dur', `${(1.8 / Math.max(0.25, playbackSpeed)).toFixed(2)}s`);
+  }
+}
+
+function bindLessonVideoElement(): void {
+  const lesson = activeLesson();
+  const demoVideo = document.getElementById('lesson-demo-video') as HTMLVideoElement | null;
+  const fallbackEl = document.getElementById('lesson-video-fallback');
+
+  const hasVideo = Boolean(lesson.videoUrl);
+  btnMediaMode.disabled = !hasVideo;
+  btnMediaMode.setAttribute('aria-pressed', String(preferDiagram));
+  btnMediaMode.textContent = preferDiagram ? 'วิดีโอจริง' : 'แผนผังมือ';
+
+  if (demoVideo) {
+    demoVideo.playbackRate = playbackSpeed;
+    btnVideoPlay.disabled = false;
+    btnVideoReplay.disabled = false;
+    btnVideoPlay.textContent = 'หยุด';
+
+    demoVideo.addEventListener('loadedmetadata', () => {
+      demoVideo.playbackRate = playbackSpeed;
+    });
+    demoVideo.addEventListener('play', () => {
+      btnVideoPlay.textContent = 'หยุด';
+    });
+    demoVideo.addEventListener('pause', () => {
+      btnVideoPlay.textContent = 'เล่น';
+    });
+    demoVideo.addEventListener('error', () => {
+      demoVideo.classList.add('hidden');
+      fallbackEl?.classList.remove('hidden');
+      btnVideoPlay.disabled = true;
+      btnVideoReplay.disabled = true;
+    });
+  } else {
+    btnVideoPlay.disabled = true;
+    btnVideoReplay.disabled = true;
+    btnVideoPlay.textContent = 'แผนผัง';
+  }
+  syncSpeedButtonsUI();
+}
+
 function renderLessonStrip(): void {
   updateDuoProgressHeader();
   lessonStripEl.innerHTML = '';
@@ -438,7 +623,7 @@ function renderLessonStrip(): void {
 
     btn.innerHTML = `
       <span class="lesson-pill-top">
-        <span class="lesson-pill-code">บทที่ ${lesson.code}</span>
+        <span class="lesson-pill-code">บทที่ ${lesson.code}${lesson.videoUrl ? ' · วิดีโอ' : ''}</span>
         ${isCompleted ? `<span class="lesson-pill-check">${ICONS.check}</span>` : ''}
       </span>
       <span class="lesson-pill-name">${escapeHtml(lesson.titleTh)}</span>
@@ -448,6 +633,7 @@ function renderLessonStrip(): void {
       activeLessonIdx = idx;
       if (quizMode) {
         quizQueue = quizQueue.filter((qIdx) => qIdx !== idx);
+        quizSummaryCardEl.classList.add('hidden');
       }
       resetPracticeTransientState();
       renderActiveLesson();
@@ -462,6 +648,10 @@ function renderActiveLesson(): void {
   renderLessonStrip();
 
   lessonCodeEl.textContent = `บทที่ ${lesson.code}`;
+  lessonOriginBadgeEl.textContent = lesson.originLabelTh;
+  lessonOriginBadgeEl.className = `origin-badge ${
+    lesson.origin === 'tsl' ? 'origin-tsl' : 'origin-universal'
+  }`;
   lessonCategoryEl.textContent = quizMode ? 'โหมดสอบความจำ' : lesson.category;
   lessonTitleThEl.textContent = lesson.titleTh;
   lessonTitleEnEl.textContent = lesson.titleEn;
@@ -469,14 +659,36 @@ function renderActiveLesson(): void {
   meter2LabelEl.textContent =
     lesson.mode === 'dynamic' ? '2. การขยับ (Motion)' : '2. ค้างท่านิ่ง (0.7 วิ)';
 
+  btnQuizSkip.classList.toggle('hidden', !quizMode);
+
   if (quizMode) {
-    referenceSvgHostEl.innerHTML = `<div class="muted-meta" style="text-align:center;padding:16px;line-height:1.6;"><strong>โหมดสอบความจำ</strong><br/>ลองทำท่า "${escapeHtml(lesson.titleTh)}" โดยไม่ดูภาพเฉลย</div>`;
+    referenceSvgHostEl.innerHTML = `<div class="muted-meta" style="text-align:center;padding:16px;line-height:1.6;"><strong>โหมดสอบความจำ</strong><br/>ลองทำท่า "${escapeHtml(lesson.titleTh)}" โดยไม่ดูวิดีโอหรือภาพเฉลย</div>`;
+    mediaControlsEl.classList.add('hidden');
+    lessonVideoAttrEl.classList.add('hidden');
+    lessonOrientationBoxEl.classList.add('hidden');
     lessonUsecaseEl.textContent = `ใช้ตอน: ${lesson.useCaseTh}`;
     lessonStepsEl.innerHTML = '';
     lessonMistakeEl.classList.add('hidden');
   } else {
     const staticFallback = TUTORIAL_LESSONS.find((t) => t.id === lesson.id);
-    referenceSvgHostEl.innerHTML = renderLessonReferenceMedia(lesson, staticFallback);
+    referenceSvgHostEl.innerHTML = renderLessonReferenceMedia(lesson, staticFallback, {
+      preferDiagram,
+      playbackSpeed,
+    });
+    mediaControlsEl.classList.remove('hidden');
+    bindLessonVideoElement();
+
+    if (lesson.videoAttribution && !preferDiagram) {
+      lessonVideoAttrEl.textContent = lesson.videoAttribution;
+      lessonVideoAttrEl.classList.remove('hidden');
+    } else {
+      lessonVideoAttrEl.classList.add('hidden');
+    }
+
+    lessonOrientationBoxEl.classList.remove('hidden');
+    lessonOrientationTextEl.textContent = lesson.handOrientationTh;
+    lessonMovementTextEl.textContent = lesson.movementPathTh;
+
     lessonUsecaseEl.textContent = `ใช้จริงตอน: ${lesson.useCaseTh}`;
     lessonStepsEl.innerHTML = lesson.stepsTh
       .map((step) => `<li>${escapeHtml(step)}</li>`)
@@ -498,19 +710,28 @@ function buildShuffledQuizQueue(excludeIdx: number): number[] {
   return indices;
 }
 
-function advanceLesson(): void {
+function showQuizSummary(): void {
+  const passed = quizPassedIds.size;
+  const skipped = quizSkippedIds.size;
+  const pct = Math.round((passed / quizTotal) * 100);
+  quizSummaryTitleEl.textContent =
+    pct >= 80 ? `ยอดเยี่ยมมาก! ทำได้ ${passed}/${quizTotal} ข้อ (${pct}%)` : `สรุปผลการสอบ: ${passed}/${quizTotal} ข้อ (${pct}%)`;
+  quizSummaryStatsEl.textContent = `ผ่าน ${passed} ท่า · ข้าม ${skipped} ท่า · กดเริ่มรอบใหม่เพื่อฝึกซ้ำได้เลย`;
+  quizSummaryCardEl.classList.remove('hidden');
+}
+
+function advanceLesson(skipped = false): void {
+  const prevLesson = activeLesson();
   resetPracticeTransientState();
   if (quizMode) {
-    if (quizPassedIds.size >= quizTotal) {
-      quizPassedIds.clear();
-      quizQueue = buildShuffledQuizQueue(activeLessonIdx);
-      showToast('สอบครบทุกท่าแล้ว! เริ่มรอบใหม่');
-    } else if (quizQueue.length === 0) {
-      const remaining = INTERACTIVE_LESSONS.map((_, i) => i).filter(
-        (i) => !quizPassedIds.has(INTERACTIVE_LESSONS[i].id) && i !== activeLessonIdx,
-      );
-      quizQueue =
-        remaining.length > 0 ? remaining : buildShuffledQuizQueue(activeLessonIdx);
+    if (skipped && !quizPassedIds.has(prevLesson.id)) {
+      quizSkippedIds.add(prevLesson.id);
+    }
+    const answeredCount = quizPassedIds.size + quizSkippedIds.size;
+    if (answeredCount >= quizTotal || quizQueue.length === 0) {
+      updateDuoProgressHeader();
+      showQuizSummary();
+      return;
     }
     activeLessonIdx = quizQueue.shift() ?? 0;
   } else {
@@ -519,12 +740,35 @@ function advanceLesson(): void {
   renderActiveLesson();
 }
 
+function renderSegmentedQueue(): void {
+  const tokens = tsl51Onnx.getSegmentedTokens();
+  const hasTokens = tokens.length > 0;
+
+  btnPopQueue.disabled = !hasTokens;
+  btnClearQueue.disabled = !hasTokens;
+  btnComposeQueue.disabled = !hasTokens || interpreterBusy;
+  btnSpeakQueue.disabled = !hasTokens;
+
+  if (!hasTokens) {
+    segmentedTokensRowEl.innerHTML =
+      '<span class="muted-meta">ทำท่าจากชุดคำ TSL-51 ต่อเนื่อง (เช่น สวัสดี → ฉัน → สบายดี) ระบบจะต่อคำให้อัตโนมัติ</span>';
+    return;
+  }
+
+  segmentedTokensRowEl.innerHTML = tokens
+    .map((t, idx) => {
+      const arrow = idx > 0 ? '<span class="seg-arrow">→</span>' : '';
+      return `${arrow}<span class="seg-token-chip">${escapeHtml(t.thai)} <span class="seg-token-conf">${Math.round(t.confidence * 100)}%</span></span>`;
+    })
+    .join('');
+}
+
 function renderTranscriptFeed(): void {
   if (spokenHistory.length === 0) {
     transcriptFeedEl.innerHTML = `
       <div class="chat-empty">
         <p class="chat-empty-title">ยังไม่มีประวัติการแปล</p>
-        <p class="chat-empty-sub">ทุกประโยคที่ล่าม AI แปลและพูดออกเสียงจะถูกบันทึกไว้ที่นี่ กดฟังซ้ำได้ตลอดเวลา</p>
+        <p class="chat-empty-sub">ทุกคำและประโยคที่แปลจะแสดงป้ายแหล่งที่มาชัดเจน (TSL-51 ออฟไลน์ หรือ AI เรียบเรียง) และกดฟังซ้ำได้ตลอดเวลา</p>
       </div>
     `;
     return;
@@ -533,26 +777,24 @@ function renderTranscriptFeed(): void {
   transcriptFeedEl.innerHTML = spokenHistory
     .slice()
     .reverse()
-    .map(
-      (item, revIdx) => {
-        const origIdx = spokenHistory.length - 1 - revIdx;
-        const glossLine =
-          item.glosses.length > 0 ? ` · [${item.glosses.join(' → ')}]` : '';
-        return `
-          <div class="transcript-item">
-            <div class="bubble-meta">
-              <span>ล่าม AI · ความมั่นใจ: ${escapeHtml(item.confidence)}</span>
-              <span>${item.time}</span>
-            </div>
-            <div class="bubble-main">${escapeHtml(item.thai)}</div>
-            <div class="bubble-sub">${escapeHtml(item.english)}${escapeHtml(glossLine)}</div>
-            <button type="button" class="bubble-speak-btn" data-replay-idx="${origIdx}">
-              ${ICONS.volume} พูดซ้ำ
-            </button>
+    .map((item, revIdx) => {
+      const origIdx = spokenHistory.length - 1 - revIdx;
+      const glossLine =
+        item.glosses.length > 0 ? ` · คำที่จับได้: [${item.glosses.join(' → ')}]` : '';
+      return `
+        <div class="transcript-item">
+          <div class="bubble-meta">
+            <span>${escapeHtml(item.sourceLabel)} · ความมั่นใจ: ${escapeHtml(item.confidence)}</span>
+            <span>${item.time}</span>
           </div>
-        `;
-      },
-    )
+          <div class="bubble-main">${escapeHtml(item.thai)}</div>
+          <div class="bubble-sub">${escapeHtml(item.english)}${escapeHtml(glossLine)}</div>
+          <button type="button" class="bubble-speak-btn" data-replay-idx="${origIdx}">
+            ${ICONS.volume} พูดซ้ำ
+          </button>
+        </div>
+      `;
+    })
     .join('');
 
   transcriptFeedEl.querySelectorAll<HTMLButtonElement>('.bubble-speak-btn').forEach((btn) => {
@@ -564,18 +806,27 @@ function renderTranscriptFeed(): void {
   });
 }
 
-function displayInterpretedOutput(result: GeminiSignResponse): void {
+function displayInterpretedOutput(
+  result: GeminiSignResponse,
+  source: OutputSourceKind = 'gemini-vision',
+): void {
+  const sourceLabel = sourceDisplayLabel(source);
+  interpSourceBadgeEl.textContent = sourceLabel;
+  interpSourceBadgeEl.className = `source-badge ${
+    source === 'onnx-offline' ? 'source-offline' : ''
+  }`;
+
   liveSpokenThaiEl.textContent = result.thai;
   liveSpokenThaiEl.classList.remove('placeholder');
   btnReplayLatest.classList.remove('hidden');
 
   if (result.signsDetected.length > 0) {
-    liveGlossRowEl.classList.remove('hidden');
+    liveGlossWrapEl.classList.remove('hidden');
     liveGlossRowEl.innerHTML = result.signsDetected
       .map((g) => `<span class="gloss-chip">${escapeHtml(g)}</span>`)
       .join('');
   } else {
-    liveGlossRowEl.classList.add('hidden');
+    liveGlossWrapEl.classList.add('hidden');
     liveGlossRowEl.innerHTML = '';
   }
 
@@ -588,7 +839,7 @@ function displayInterpretedOutput(result: GeminiSignResponse): void {
 
   if (result.coachingTipTh) {
     liveCoachNoteEl.classList.remove('hidden');
-    liveCoachNoteEl.textContent = `สิ่งที่ล่ามเห็น: ${result.coachingTipTh}`;
+    liveCoachNoteEl.textContent = `หมายเหตุการตรวจจับ: ${result.coachingTipTh}`;
   } else {
     liveCoachNoteEl.classList.add('hidden');
   }
@@ -598,6 +849,8 @@ function displayInterpretedOutput(result: GeminiSignResponse): void {
     english: result.english,
     glosses: result.signsDetected,
     confidence: result.confidence,
+    source,
+    sourceLabel,
     time: nowTimeStr(),
   });
   renderTranscriptFeed();
@@ -621,6 +874,7 @@ async function submitInterpreterSequence(
 
   const reqSeq = ++geminiRequestSeq;
   interpreterBusy = true;
+  renderSegmentedQueue();
   hudRecordingEl.classList.remove('hidden');
   hudRecordingEl.textContent = 'AI ล่ามกำลังเรียบเรียงประโยค…';
   setTeleprompterState('analyzing', 'AI ล่ามกำลังวิเคราะห์ภาษามือ…');
@@ -629,23 +883,28 @@ async function submitInterpreterSequence(
 
   try {
     const fusedKinematics = kinematics.slice();
-    if (latestOnnxPred && !latestOnnxPred.isNull && latestOnnxPred.confidence >= 0.4) {
+    if (
+      latestOnnxPred &&
+      latestOnnxPred.decision.status === 'recognized' &&
+      !latestOnnxPred.isNull
+    ) {
       const hintStr = latestOnnxPred.top3
         .map((c) => `${c.label.thai}(${Math.round(c.confidence * 100)}%)`)
         .join(', ');
-      fusedKinematics.push(`TSL-51 Neural Model Top-3 Hint: ${hintStr}`);
+      fusedKinematics.push(`Calibrated TSL-51 Neural Model Top-3 Hint: ${hintStr}`);
     }
 
+    const segmentedSigns = tsl51Onnx.getSegmentedTokens().map((t) => t.thai);
     const result = await interpretSignFrames({
       frames,
       kinematics: fusedKinematics,
+      recognizedSigns: segmentedSigns.length > 0 ? segmentedSigns : undefined,
       recentContext: spokenHistory.slice(-3).map((h) => h.thai),
       mode: 'translate',
     });
 
     if (reqSeq !== geminiRequestSeq || mode !== 'translate') return;
 
-    // In Auto Live Mode, ignore accidental idle frames so AI doesn't hallucinate speech
     if (fromAuto && (result.isSigning === false || result.confidence === 'low')) {
       setTeleprompterState('idle', 'ล่ามสดเปิดอยู่ · ยกมือทำท่าได้เลย');
       vadStatusLabelEl.textContent = 'ยังจับท่าไม่ชัด — ยกมือทำท่าให้ชัดขึ้นแล้วหยุดสั้น ๆ';
@@ -653,7 +912,7 @@ async function submitInterpreterSequence(
       return;
     }
 
-    displayInterpretedOutput(result);
+    displayInterpretedOutput(result, 'gemini-vision');
     vadStatusLabelEl.textContent = autoInterpreterEnabled
       ? 'แปลเสร็จแล้ว! ยกมือทำประโยคต่อไปได้เลย'
       : 'แปลเสร็จแล้ว! กดปุ่มเพื่ออัดประโยคใหม่';
@@ -669,6 +928,58 @@ async function submitInterpreterSequence(
     if (reqSeq === geminiRequestSeq) {
       interpreterBusy = false;
       hudRecordingEl.classList.add('hidden');
+      renderSegmentedQueue();
+    }
+  }
+}
+
+async function composeSentenceFromQueue(): Promise<void> {
+  const tokens = tsl51Onnx.getSegmentedTokens();
+  if (tokens.length === 0 || interpreterBusy) return;
+
+  const glosses = tokens.map((t) => t.thai);
+  const reqSeq = ++geminiRequestSeq;
+  interpreterBusy = true;
+  renderSegmentedQueue();
+  setTeleprompterState('analyzing', 'AI กำลังเรียบเรียงประโยคจากคำที่จับได้…');
+
+  try {
+    const result = await interpretSignFrames({
+      frames: [],
+      recognizedSigns: glosses,
+      recentContext: spokenHistory.slice(-3).map((h) => h.thai),
+      mode: 'compose',
+    });
+
+    if (reqSeq !== geminiRequestSeq || mode !== 'translate') return;
+
+    displayInterpretedOutput(
+      {
+        ...result,
+        signsDetected: result.signsDetected.length > 0 ? result.signsDetected : glosses,
+      },
+      'ai-composed',
+    );
+  } catch (err) {
+    if (reqSeq !== geminiRequestSeq) return;
+    // Graceful offline fallback: speak/display raw recognized signs clearly labeled
+    const msg = err instanceof Error ? err.message : 'เชื่อมต่อ Gemini ไม่สำเร็จ';
+    showToast(`${msg} — แสดงคำที่จับได้แบบออฟไลน์แทน`);
+    displayInterpretedOutput(
+      {
+        isSigning: true,
+        thai: glosses.join(' '),
+        english: tokens.map((t) => t.english).join(' '),
+        signsDetected: glosses,
+        confidence: 'medium',
+        coachingTipTh: 'แสดงลำดับคำ TSL-51 แบบออฟไลน์โดยตรง (ไม่ได้เรียบเรียงผ่าน Gemini)',
+      },
+      'onnx-offline',
+    );
+  } finally {
+    if (reqSeq === geminiRequestSeq) {
+      interpreterBusy = false;
+      renderSegmentedQueue();
     }
   }
 }
@@ -693,6 +1004,7 @@ function setMode(nextMode: 'practice' | 'translate'): void {
   resetPracticeTransientState();
   resetPracticeMetersUI();
   tsl51Onnx.clear();
+  renderSegmentedQueue();
 }
 
 function syncCameraAspectRatio(): void {
@@ -707,10 +1019,17 @@ async function startCamera(): Promise<void> {
 
   btnToggleCam.disabled = true;
   btnStartCamHero.disabled = true;
+  cameraErrorBoxEl.classList.add('hidden');
+  cameraLoadingEl.classList.remove('hidden');
+  cameraLoadingTextEl.textContent = 'กำลังโหลดโมเดล MediaPipe Pose + 2 Hands…';
   modelStatusEl.textContent = 'กำลังโหลดโมเดลจับร่างกาย + 2 มือ…';
 
   try {
     await tracker.init();
+    cameraLoadingTextEl.textContent = 'กำลังขอสิทธิ์และเชื่อมต่อกล้องเว็บแคม…';
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new DOMException('MediaDevices unavailable', 'SecurityError');
+    }
     mediaStream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: 'user',
@@ -728,6 +1047,7 @@ async function startCamera(): Promise<void> {
     syncCameraAspectRatio();
 
     cameraActive = true;
+    cameraLoadingEl.classList.add('hidden');
     placeholderEl.classList.add('hidden');
     liveHudEl.classList.remove('hidden');
     hudHandEl.classList.add('live');
@@ -743,17 +1063,21 @@ async function startCamera(): Promise<void> {
     renderActiveLesson();
     loop();
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'ไม่สามารถเปิดกล้องได้';
-    modelStatusEl.textContent = `เปิดกล้องไม่สำเร็จ: ${message}`;
-    showToast(`เปิดกล้องไม่สำเร็จ: ${message}`);
-    stopCamera();
+    const friendly = describeCameraError(err);
+    cameraLoadingEl.classList.add('hidden');
+    cameraErrorTitleEl.textContent = friendly.title;
+    cameraErrorDetailEl.textContent = friendly.detail;
+    cameraErrorBoxEl.classList.remove('hidden');
+    modelStatusEl.textContent = `${friendly.title}`;
+    showToast(friendly.title);
+    stopCamera(false);
   } finally {
     btnToggleCam.disabled = false;
     btnStartCamHero.disabled = false;
   }
 }
 
-function stopCamera(): void {
+function stopCamera(clearError = true): void {
   cameraActive = false;
   autoInterpreterEnabled = false;
   btnAutoInterpreter.setAttribute('aria-pressed', 'false');
@@ -774,6 +1098,10 @@ function stopCamera(): void {
   cameraStageEl.style.removeProperty('--cam-ar');
   ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
   placeholderEl.classList.remove('hidden');
+  cameraLoadingEl.classList.add('hidden');
+  if (clearError) {
+    cameraErrorBoxEl.classList.add('hidden');
+  }
   liveHudEl.classList.add('hidden');
   hudHandEl.textContent = 'กล้องปิดอยู่';
   hudHandEl.classList.remove('live');
@@ -808,61 +1136,83 @@ function updateTrackingHud(frame: TrackingFrame): void {
   hudHandsCountEl.textContent = `จับ ${sideTh} อยู่`;
 }
 
+function updateOnnxDecisionUI(pred: Tsl51Prediction): void {
+  const d = pred.decision;
+  onnxModelStatusEl.textContent = `51 คำ TSL · ${pred.latencyMs.toFixed(1)} ms`;
+  onnxCalibMetaEl.textContent = `T=1.35 · Margin: ${(d.margin * 100).toFixed(0)}% · Entropy: ${d.entropy.toFixed(2)}`;
+  onnxMotionMetaEl.textContent = `Motion: ${d.motionEnergy.toFixed(3)}`;
+
+  const statusLabels: Record<typeof d.status, string> = {
+    idle: 'พักมือ (Idle)',
+    null: 'ไม่มีท่า (Null)',
+    uncertain: 'รอยืนยัน (Uncertain)',
+    recognized: 'จับคำได้ (Recognized)',
+  };
+  onnxDecisionPillEl.textContent = statusLabels[d.status];
+  onnxDecisionPillEl.className = `decision-pill state-${d.status}`;
+
+  if (d.status === 'recognized') {
+    const pct = Math.round(d.confidence * 100);
+    onnxTopPredEl.textContent = `${d.top1.thai} (${pct}%)`;
+    onnxTopPredEl.classList.remove('muted');
+    onnxRejectNoteEl.textContent = `${d.top1.english} · โหวตต่อเนื่อง ${d.voteCount} หน้าต่าง`;
+  } else {
+    onnxTopPredEl.textContent =
+      d.status === 'uncertain'
+        ? `คล้าย "${d.top1.thai}" (${Math.round(d.confidence * 100)}%)`
+        : d.status === 'null'
+          ? 'พักมือ / ช่วงเปลี่ยนท่า (Null)'
+          : 'พักมือ (Idle)';
+    onnxTopPredEl.classList.add('muted');
+    onnxRejectNoteEl.textContent = d.rejectReason ?? '';
+  }
+
+  onnxTop3ChipsEl.innerHTML = d.top3
+    .map(
+      (c) =>
+        `<span class="onnx-chip">${escapeHtml(c.label.thai)} ${Math.round(c.confidence * 100)}%</span>`,
+    )
+    .join('');
+
+  if (pred.committedToken) {
+    renderSegmentedQueue();
+  }
+}
+
 function updateLiveInterpreterFrame(frame: TrackingFrame, now: number): void {
-  // Always run our trained in-browser TSL-51 ONNX model quietly every 350ms for live offline recognition + Gemini fusion
+  // Run calibrated TSL-51 ONNX model every 320ms
   tsl51Onnx.pushFrame(frame, now);
-  if (tsl51Onnx.isReady() && now - lastOnnxInferAt >= 350) {
+  if (tsl51Onnx.isReady() && now - lastOnnxInferAt >= 320) {
     lastOnnxInferAt = now;
-    void tsl51Onnx.predictLatest().then((pred) => {
+    void tsl51Onnx.predictLatest(now).then((pred) => {
       if (!pred || mode !== 'translate') return;
       latestOnnxPred = pred;
-      onnxModelStatusEl.textContent = `51 คำ TSL · ${pred.latencyMs.toFixed(1)} ms`;
+      updateOnnxDecisionUI(pred);
 
-      if (pred.isNull || pred.confidence < 0.42) {
-        onnxTopPredEl.textContent = pred.isNull ? 'พักมือ (Null)' : 'กำลังจับท่า…';
-        onnxTopPredEl.classList.add('muted');
-        onnxStreakCount = 0;
-        onnxStreakSignId = '';
-      } else {
-        const pct = Math.round(pred.confidence * 100);
-        onnxTopPredEl.textContent = `${pred.top1.thai} (${pct}%)`;
-        onnxTopPredEl.classList.remove('muted');
-
-        if (pred.top1.sign_id === onnxStreakSignId) {
-          onnxStreakCount++;
-        } else {
-          onnxStreakSignId = pred.top1.sign_id;
-          onnxStreakCount = 1;
-        }
-
-        // Optional 100% offline speech mode when user enables "พูดคำ TSL-51 ออฟไลน์"
-        const tNow = performance.now();
-        if (
-          toggleOnnxSpeak.checked &&
-          !interpreterBusy &&
-          pred.confidence >= 0.72 &&
-          onnxStreakCount >= 2 &&
-          (pred.top1.sign_id !== lastOnnxSpokenId || tNow - lastOnnxSpokenAt > 2800)
-        ) {
-          lastOnnxSpokenId = pred.top1.sign_id;
-          lastOnnxSpokenAt = tNow;
-          displayInterpretedOutput({
+      // Optional 100% offline single-word speech when calibrated recognition succeeds
+      const tNow = performance.now();
+      if (
+        toggleOnnxSpeak.checked &&
+        !interpreterBusy &&
+        pred.decision.status === 'recognized' &&
+        !pred.isNull &&
+        pred.confidence >= 0.62 &&
+        (pred.top1.sign_id !== lastOnnxSpokenId || tNow - lastOnnxSpokenAt > 2600)
+      ) {
+        lastOnnxSpokenId = pred.top1.sign_id;
+        lastOnnxSpokenAt = tNow;
+        displayInterpretedOutput(
+          {
             isSigning: true,
             thai: pred.top1.thai,
             english: pred.top1.english,
             signsDetected: [pred.top1.thai],
-            confidence: pred.confidence >= 0.85 ? 'high' : 'medium',
-            coachingTipTh: `ตรวจจับออฟไลน์ด้วยโมเดล TSL-51 ONNX (${pct}% · ${pred.latencyMs.toFixed(1)} ms)`,
-          });
-        }
+            confidence: pred.confidence >= 0.8 ? 'high' : 'medium',
+            coachingTipTh: `ตรวจจับออฟไลน์ด้วย TSL-51 ONNX (${Math.round(pred.confidence * 100)}% · Margin ${Math.round(pred.decision.margin * 100)}% · ${pred.latencyMs.toFixed(1)} ms)`,
+          },
+          'onnx-offline',
+        );
       }
-
-      onnxTop3ChipsEl.innerHTML = pred.top3
-        .map(
-          (c) =>
-            `<span class="onnx-chip">${escapeHtml(c.label.thai)} ${Math.round(c.confidence * 100)}%</span>`,
-        )
-        .join('');
     });
   }
 
@@ -928,7 +1278,6 @@ function updateLiveInterpreterFrame(frame: TrackingFrame, now: number): void {
     return;
   }
 
-  // Currently capturing a live signing utterance
   const elapsedSec = (now - autoStartAt) / 1000;
   if (hasHands && (handMoved || autoFrames.length < 2)) {
     autoLastActiveHandAt = now;
@@ -1000,7 +1349,7 @@ function loop(): void {
     updateTrackingHud(frame);
 
     if (mode === 'practice') {
-      updatePracticeFrame(now);
+      updatePracticeFrame(frame, now);
     } else {
       updateLiveInterpreterFrame(frame, now);
     }
@@ -1029,11 +1378,12 @@ function triggerLessonPass(lesson: AnimatedLessonMeta, now: number): void {
   saveCompletedLessons();
 
   if (quizMode) {
+    quizSkippedIds.delete(lesson.id);
     quizPassedIds.add(lesson.id);
-    const doneRound = quizPassedIds.size >= quizTotal;
+    const doneRound = quizPassedIds.size + quizSkippedIds.size >= quizTotal;
     showToast(
       doneRound
-        ? `ยอดเยี่ยม! สอบครบ ${quizTotal}/${quizTotal} บทแล้ว`
+        ? `ยอดเยี่ยม! สอบครบ ${quizTotal} ข้อแล้ว`
         : `ถูกต้อง! ${lesson.titleTh} (${quizPassedIds.size}/${quizTotal})`,
     );
     speakText(lesson.titleTh, 'th-TH');
@@ -1042,9 +1392,9 @@ function triggerLessonPass(lesson: AnimatedLessonMeta, now: number): void {
     quizAdvanceTimer = window.setTimeout(() => {
       quizAdvanceTimer = null;
       if (quizMode && mode === 'practice') {
-        advanceLesson();
+        advanceLesson(false);
       }
-    }, 1500);
+    }, 1450);
   } else {
     showToast(
       isNew
@@ -1056,7 +1406,7 @@ function triggerLessonPass(lesson: AnimatedLessonMeta, now: number): void {
   }
 }
 
-function updatePracticeFrame(now: number): void {
+function updatePracticeFrame(frame: TrackingFrame, now: number): void {
   const lesson = activeLesson();
 
   if (passLatchedLessonId === lesson.id && now < passLatchedUntilMs) {
@@ -1075,6 +1425,35 @@ function updatePracticeFrame(now: number): void {
     practiceHintEl.classList.add('passed');
     updateOnCameraCoachBar(`${lesson.code} ${lesson.titleTh}`, passedMsg, 100, true);
     return;
+  }
+
+  // Optional live TSL-51 ONNX verification for TSL-51 backed lessons
+  if (lesson.tsl51SignId && tsl51Onnx.isReady()) {
+    tsl51Onnx.pushFrame(frame, now);
+    if (now - lastOnnxInferAt >= 360) {
+      lastOnnxInferAt = now;
+      const targetId = lesson.tsl51SignId;
+      const expectedLessonId = lesson.id;
+      void tsl51Onnx.predictLatest(now).then((pred) => {
+        if (!pred || mode !== 'practice' || activeLesson().id !== expectedLessonId) return;
+        practiceOnnxBadgeEl.classList.remove('hidden');
+        const matched =
+          pred.decision.status === 'recognized' &&
+          pred.top1.sign_id === targetId &&
+          pred.confidence >= 0.5;
+        if (matched) {
+          practiceOnnxBadgeEl.classList.add('matched');
+          practiceOnnxBadgeEl.textContent = `TSL-51 ยืนยัน: ${pred.top1.thai} (${Math.round(pred.confidence * 100)}%)`;
+          triggerLessonPass(lesson, performance.now());
+        } else if (pred.decision.status === 'recognized') {
+          practiceOnnxBadgeEl.classList.remove('matched');
+          practiceOnnxBadgeEl.textContent = `TSL-51 เห็น: ${pred.top1.thai}`;
+        } else {
+          practiceOnnxBadgeEl.classList.remove('matched');
+          practiceOnnxBadgeEl.textContent = 'TSL-51: กำลังตรวจท่า';
+        }
+      });
+    }
   }
 
   const t0 = performance.now();
@@ -1229,9 +1608,74 @@ async function runGeminiPracticeCoach(): Promise<void> {
   }
 }
 
+// Vocabulary & Model Transparency Modal
+async function ensureVocabLabels(): Promise<Tsl51LabelInfo[]> {
+  if (cachedVocabLabels.length > 0) return cachedVocabLabels;
+  const fromModel = tsl51Onnx.getLabels();
+  if (fromModel.length > 0) {
+    cachedVocabLabels = fromModel.filter((l) => !l.is_null);
+    return cachedVocabLabels;
+  }
+  try {
+    const resp = await fetch('/models/label_map.json');
+    if (resp.ok) {
+      const data = (await resp.json()) as Tsl51LabelInfo[];
+      cachedVocabLabels = data.filter((l) => !l.is_null);
+    }
+  } catch {
+    cachedVocabLabels = [];
+  }
+  return cachedVocabLabels;
+}
+
+function renderVocabGrid(query = ''): void {
+  const q = query.trim().toLowerCase();
+  const filtered = cachedVocabLabels.filter(
+    (item) =>
+      !q ||
+      item.thai.toLowerCase().includes(q) ||
+      item.english.toLowerCase().includes(q) ||
+      item.sign_id.toLowerCase().includes(q),
+  );
+  vocabCountLabelEl.textContent = `${filtered.length} / ${cachedVocabLabels.length} คำ`;
+  vocabGridEl.innerHTML = filtered
+    .map(
+      (item) => `
+      <div class="vocab-card">
+        <span class="vocab-th">${escapeHtml(item.thai)}</span>
+        <span class="vocab-en">${escapeHtml(item.english)}</span>
+      </div>`,
+    )
+    .join('');
+}
+
+async function openModelInfoModal(): Promise<void> {
+  modelInfoModalEl.classList.remove('hidden');
+  await ensureVocabLabels();
+  renderVocabGrid(vocabSearchInputEl.value);
+  vocabSearchInputEl.focus();
+}
+
+function closeModelInfoModal(): void {
+  modelInfoModalEl.classList.add('hidden');
+}
+
 // Navigation (2 modes)
 tabPractice.addEventListener('click', () => setMode('practice'));
 tabTranslate.addEventListener('click', () => setMode('translate'));
+
+// Modal listeners
+btnModelInfo.addEventListener('click', () => void openModelInfoModal());
+btnCloseModelModal.addEventListener('click', closeModelInfoModal);
+modelInfoModalEl.addEventListener('click', (e) => {
+  if (e.target === modelInfoModalEl) closeModelInfoModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !modelInfoModalEl.classList.contains('hidden')) {
+    closeModelInfoModal();
+  }
+});
+vocabSearchInputEl.addEventListener('input', () => renderVocabGrid(vocabSearchInputEl.value));
 
 // Camera controls
 btnToggleCam.addEventListener('click', () => {
@@ -1259,6 +1703,40 @@ btnExpandCam.addEventListener('click', () => {
   btnExpandCam.textContent = cameraExpanded ? 'ย่อกล้อง' : 'ขยายกล้อง';
 });
 
+// Academy video & diagram playback controls
+btnVideoPlay.addEventListener('click', () => {
+  const demoVideo = document.getElementById('lesson-demo-video') as HTMLVideoElement | null;
+  if (!demoVideo) return;
+  if (demoVideo.paused) {
+    void demoVideo.play();
+  } else {
+    demoVideo.pause();
+  }
+});
+
+btnVideoReplay.addEventListener('click', () => {
+  const demoVideo = document.getElementById('lesson-demo-video') as HTMLVideoElement | null;
+  if (!demoVideo) return;
+  demoVideo.currentTime = 0;
+  demoVideo.playbackRate = playbackSpeed;
+  void demoVideo.play();
+});
+
+btnMediaMode.addEventListener('click', () => {
+  preferDiagram = !preferDiagram;
+  renderActiveLesson();
+});
+
+for (const btn of speedBtns) {
+  btn.addEventListener('click', () => {
+    const next = Number(btn.dataset.speed);
+    if (!Number.isFinite(next) || next <= 0) return;
+    playbackSpeed = next;
+    saveVideoSpeed(next);
+    syncSpeedButtonsUI();
+  });
+}
+
 // Module filters (Tab 1)
 for (const btn of moduleFilterBtns) {
   btn.addEventListener('click', () => {
@@ -1285,23 +1763,72 @@ for (const btn of moduleFilterBtns) {
   });
 }
 
-// Practice actions (Tab 1)
+// Practice & Quiz actions (Tab 1)
+function startQuizRound(): void {
+  quizPassedIds.clear();
+  quizSkippedIds.clear();
+  quizSummaryCardEl.classList.add('hidden');
+  quizQueue = buildShuffledQuizQueue(activeLessonIdx);
+  activeLessonIdx = quizQueue.shift() ?? 0;
+  resetPracticeTransientState();
+  renderActiveLesson();
+}
+
 btnQuizToggle.addEventListener('click', () => {
   quizMode = !quizMode;
   btnQuizToggle.setAttribute('aria-pressed', String(quizMode));
   btnQuizToggle.textContent = quizMode ? 'ออกจากโหมดสอบ' : 'โหมดสอบ (Quiz)';
-  resetPracticeTransientState();
+  quizSummaryCardEl.classList.add('hidden');
   if (quizMode) {
-    quizPassedIds.clear();
-    quizQueue = buildShuffledQuizQueue(activeLessonIdx);
-    activeLessonIdx = quizQueue.shift() ?? 0;
+    startQuizRound();
+  } else {
+    resetPracticeTransientState();
+    renderActiveLesson();
   }
-  renderActiveLesson();
 });
 
-btnNextLesson.addEventListener('click', () => advanceLesson());
+btnQuizRestart.addEventListener('click', () => startQuizRound());
+btnQuizExit.addEventListener('click', () => {
+  quizMode = false;
+  btnQuizToggle.setAttribute('aria-pressed', 'false');
+  btnQuizToggle.textContent = 'โหมดสอบ (Quiz)';
+  quizSummaryCardEl.classList.add('hidden');
+  resetPracticeTransientState();
+  renderActiveLesson();
+});
+btnQuizSkip.addEventListener('click', () => advanceLesson(true));
+
+btnNextLesson.addEventListener('click', () => advanceLesson(false));
 btnSpeakLesson.addEventListener('click', () => speakText(activeLesson().titleTh, 'th-TH'));
 btnAiCoach.addEventListener('click', () => void runGeminiPracticeCoach());
+
+// Segmented Queue actions (Tab 2)
+btnPopQueue.addEventListener('click', () => {
+  tsl51Onnx.removeLastSegmentedToken();
+  renderSegmentedQueue();
+});
+btnClearQueue.addEventListener('click', () => {
+  tsl51Onnx.clearSegmentedTokens();
+  renderSegmentedQueue();
+});
+btnComposeQueue.addEventListener('click', () => void composeSentenceFromQueue());
+btnSpeakQueue.addEventListener('click', () => {
+  const tokens = tsl51Onnx.getSegmentedTokens();
+  if (tokens.length === 0) return;
+  const thai = tokens.map((t) => t.thai).join(' ');
+  const english = tokens.map((t) => t.english).join(' ');
+  displayInterpretedOutput(
+    {
+      isSigning: true,
+      thai,
+      english,
+      signsDetected: tokens.map((t) => t.thai),
+      confidence: 'medium',
+      coachingTipTh: 'อ่านออกเสียงลำดับคำจากโมเดล TSL-51 แบบออฟไลน์ 100%',
+    },
+    'onnx-offline',
+  );
+});
 
 // Live AI Interpreter actions (Tab 2)
 btnAutoInterpreter.addEventListener('click', async () => {
@@ -1316,7 +1843,8 @@ btnAutoInterpreter.addEventListener('click', async () => {
     btnAutoInterpreter.setAttribute('aria-pressed', 'true');
     btnAutoInterpreter.textContent = 'หยุดล่ามสดอัตโนมัติ';
     setTeleprompterState('idle', 'ล่ามสดเปิดอยู่ · ยกมือทำท่าได้เลย');
-    vadStatusLabelEl.textContent = 'ยกมือทำท่าประโยคอะไรก็ได้ เช่น "สวัสดี ฉันชื่อท็อป" แล้ววางมือลงเพื่อแปลเป็นเสียงพูด';
+    vadStatusLabelEl.textContent =
+      'ยกมือทำท่าประโยคอะไรก็ได้ เช่น "สวัสดี ฉันสบายดี" แล้ววางมือลงเพื่อแปลเป็นเสียงพูด';
     showToast('เปิดล่ามภาษามือสดแล้ว! ยกมือทำท่าได้เลย');
   } else {
     autoInterpreterEnabled = false;
@@ -1380,9 +1908,10 @@ btnReplayLatest.addEventListener('click', () => {
 $('btn-clear-text').addEventListener('click', () => {
   spokenHistory.length = 0;
   liveSpokenThaiEl.textContent =
-    'กด "เปิดล่ามสดอัตโนมัติ" แล้วยกมือทำท่า หรือกด "เริ่มอัดประโยคยาวเอง" เพื่อทำประโยคเต็ม';
+    'กด "เปิดล่ามสดอัตโนมัติ" แล้วยกมือทำท่า หรือใช้คิวคำ TSL-51 ออฟไลน์ด้านบนแล้วกด "เรียบเรียงเป็นประโยคไทย"';
   liveSpokenThaiEl.classList.add('placeholder');
-  liveGlossRowEl.classList.add('hidden');
+  interpSourceBadgeEl.classList.add('hidden');
+  liveGlossWrapEl.classList.add('hidden');
   liveSpokenEnEl.classList.add('hidden');
   liveCoachNoteEl.classList.add('hidden');
   btnReplayLatest.classList.add('hidden');
@@ -1392,7 +1921,7 @@ $('btn-clear-text').addEventListener('click', () => {
 $('btn-copy').addEventListener('click', async () => {
   if (spokenHistory.length === 0) return;
   const text = spokenHistory
-    .map((m) => `[${m.time}] ${m.thai}`)
+    .map((m) => `[${m.time}] (${m.sourceLabel}) ${m.thai}`)
     .join('\n');
   try {
     await navigator.clipboard.writeText(text);
@@ -1404,9 +1933,13 @@ $('btn-copy').addEventListener('click', async () => {
 
 // Initial render & background ONNX model preload
 renderTranscriptFeed();
+renderSegmentedQueue();
 renderActiveLesson();
 void tsl51Onnx.init().then((ok) => {
   onnxModelStatusEl.textContent = ok
     ? 'พร้อมใช้ (51 คำ TSL · ออฟไลน์ 100%)'
-    : 'โหมด Gemini Vision พร้อมใช้';
+    : 'โหลดโมเดลออฟไลน์ไม่สำเร็จ · ใช้โหมด Gemini Vision ได้';
+  if (ok) {
+    cachedVocabLabels = tsl51Onnx.getLabels().filter((l) => !l.is_null);
+  }
 });
