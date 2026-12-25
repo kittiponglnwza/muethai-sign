@@ -9,7 +9,6 @@ interface InterpretRequestBody {
   faceHint?: string;
   mode?: 'translate' | 'coach' | 'compose';
   targetSign?: string;
-  apiKey?: string;
   language?: 'th' | 'en';
 }
 
@@ -213,12 +212,11 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
   const envVars = (
     globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }
   ).process?.env;
-  const serverEnvKey = envVars?.GEMINI_API_KEY;
-  const apiKey = (body.apiKey || serverEnvKey || '').trim();
+  const apiKey = (envVars?.GEMINI_API_KEY || '').trim();
 
   if (!apiKey) {
-    res.status(401).json({
-      error: 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY ใน Vercel Environment Variables',
+    res.status(503).json({
+      error: 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY บนเซิร์ฟเวอร์ — โหมดออฟไลน์ยังคงทำงานได้ปกติ',
     });
     return;
   }
@@ -304,5 +302,6 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
     }
   }
 
-  res.status(502).json({ error: formatFriendlyError(lastErr) });
+  const isRateLimit = /429|quota|RESOURCE_EXHAUSTED|rate/i.test(lastErr);
+  res.status(isRateLimit ? 429 : 502).json({ error: formatFriendlyError(lastErr) });
 }

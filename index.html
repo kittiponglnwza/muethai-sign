@@ -314,28 +314,31 @@
             </div>
           </div>
 
-          <!-- TAB 2: REDESIGNED BROADCAST-GRADE AI TRANSLATOR (SPACIOUS LONG-SENTENCE STAGE + FACE NMM + CONTINUOUS QUEUE) -->
+          <!-- TAB 2: OFFLINE-FIRST TWO-PASS THAI SIGN LANGUAGE INTERPRETER -->
           <div id="panel-translate" class="panel hidden" role="tabpanel" aria-labelledby="tab-translate">
             <div class="card interpreter-card">
               <div class="interpreter-header">
                 <div>
-                  <h2 class="section-title">ล่ามภาษามือไทย AI (Sign + Face → Text &amp; Voice)</h2>
+                  <h2 class="section-title">ล่ามภาษามือไทยออฟไลน์ (Offline-First TSL → Text &amp; Voice)</h2>
                   <span class="muted-meta">
-                    รองรับประโยคยาวต่อเนื่อง จับมือ 2 ข้าง + สีหน้า (คิ้ว/ปาก/ศีรษะ) และเรียบเรียงเป็นภาษาไทยธรรมชาติ
+                    รู้จำท่าทางและเรียบเรียงภาษาไทยบนเครื่อง 100% · รองรับการเปิด Cloud AI (Gemini) เสริมได้ตามต้องการ
                   </span>
                 </div>
                 <div class="inline-actions">
+                  <span id="cloud-mode-pill" class="status-chip mode-offline">โหมดออฟไลน์</span>
                   <span id="face-nmm-pill" class="status-chip face-chip">สีหน้า: รอเปิดกล้อง</span>
-                  <span id="voice-name-badge" class="status-chip">เสียงไทย AI</span>
+                  <span id="voice-name-badge" class="status-chip">เสียงไทย</span>
                 </div>
               </div>
 
-              <!-- HERO 1: SPACIOUS BROADCAST SENTENCE TELEPROMPTER (TOP PRIORITY FOR LONG SENTENCES) -->
+              <!-- HERO 1: PRIMARY SENTENCE TELEPROMPTER (PASS 1 DRAFT -> PASS 2 OFFLINE FINAL -> OPTIONAL CLOUD) -->
               <div class="teleprompter-box" id="teleprompter-box" aria-live="polite">
                 <div class="teleprompter-top">
                   <div class="inline-actions">
-                    <span id="interp-state-pill" class="interp-pill">พร้อมเป็นล่าม</span>
+                    <span id="interp-state-pill" class="interp-pill">พร้อมเป็นล่าม (ออฟไลน์)</span>
                     <span id="interp-source-badge" class="source-badge hidden"></span>
+                    <span id="confidence-tier-pill" class="confidence-pill hidden"></span>
+                    <span id="cloud-status-pill" class="cloud-status-pill hidden"></span>
                   </div>
                   <div class="inline-actions">
                     <div id="speaking-wave" class="speaking-wave hidden" aria-hidden="true">
@@ -351,31 +354,31 @@
                 </div>
 
                 <div class="output-block">
-                  <span class="output-kicker">ประโยคภาษาไทยที่แปลได้ (รองรับประโยคยาวต่อเนื่อง)</span>
+                  <span class="output-kicker">ประโยคภาษาไทย (แปลสดบนเครื่อง → สรุปออฟไลน์อัตโนมัติ)</span>
                   <div id="live-spoken-thai" class="live-spoken-thai placeholder">
-                    เปิดกล้องหรือกด "เทสด้วยวิดีโอ" เพื่อเริ่มแปลภาษามือเป็นประโยคภาษาไทยแบบธรรมชาติ
+                    เปิดกล้องหรือกด "เทสด้วยวิดีโอ" เพื่อเริ่มแปลภาษามือแบบออฟไลน์ทันที โดยไม่ต้องใช้ API Key
                   </div>
                   <div class="draft-countdown-track" aria-hidden="true">
                     <div id="draft-countdown-bar" class="draft-countdown-bar"></div>
                   </div>
                   <div id="draft-meta-row" class="draft-meta-row hidden">
-                    <span id="draft-hint" class="draft-hint">หยุดมือสักครู่ AI จะเรียบเรียงให้อัตโนมัติ</span>
+                    <span id="draft-hint" class="draft-hint">หยุดมือสักครู่ ระบบจะสรุปประโยคออฟไลน์ให้อัตโนมัติ</span>
                     <span id="draft-face-cue" class="draft-face-cue hidden"></span>
                     <button id="btn-commit-now" type="button" class="btn btn-outline btn-xs">
-                      เรียบเรียงเลย
+                      สรุปประโยคเลย
                     </button>
                   </div>
                 </div>
 
                 <div id="live-gloss-wrap" class="live-gloss-wrap hidden">
-                  <span class="output-kicker">คำภาษามือที่ตรวจพบ (Observed Glosses)</span>
+                  <span class="output-kicker">ลำดับคำภาษามือต้นฉบับที่ตรวจพบ (Original Recognized Sequence)</span>
                   <div id="live-gloss-row" class="live-gloss-row"></div>
                 </div>
                 <div id="live-spoken-en" class="live-spoken-en hidden"></div>
                 <div id="live-coach-note" class="live-coach-note hidden"></div>
 
                 <div class="vad-meter-wrap">
-                  <span id="vad-status-label" class="muted-meta">สถานะมือและใบหน้า: รอเริ่มแปล</span>
+                  <span id="vad-status-label" class="muted-meta">สถานะมือและใบหน้า: รอเริ่มแปล (ทำงานออฟไลน์)</span>
                   <div class="meter-track compact-track">
                     <div id="vad-progress-bar" class="meter-fill"></div>
                   </div>
@@ -390,26 +393,26 @@
                   class="btn btn-green btn-interp-primary"
                   aria-pressed="false"
                 >
-                  เปิดล่ามสดอัตโนมัติ (ยกมือทำท่าได้เลย)
+                  เปิดล่ามสดอัตโนมัติ (ออฟไลน์)
                 </button>
                 <button
                   id="btn-record-sentence"
                   type="button"
-                  class="btn btn-blue btn-interp-secondary"
+                  class="btn btn-outline btn-interp-secondary"
                   aria-pressed="false"
                 >
-                  อัดประโยคยาวเอง (สูงสุด 10 วิ)
+                  อัดคลิปส่ง Cloud Vision (ต้องเปิดสิทธิ์)
                 </button>
               </div>
 
               <div class="voice-options-bar">
                 <label class="inline-toggle">
                   <input id="toggle-autospeak" type="checkbox" checked />
-                  <span>พูดเสียง AI อัตโนมัติ</span>
+                  <span>พูดเสียงอัตโนมัติ</span>
                 </label>
                 <label class="inline-toggle">
                   <input id="toggle-onnx-speak" type="checkbox" />
-                  <span>พูดคำ TSL ออฟไลน์ทีละคำ</span>
+                  <span>พูดคำ TSL ทีละคำ</span>
                 </label>
                 <label class="inline-toggle">
                   <input id="toggle-slow-voice" type="checkbox" />
@@ -417,11 +420,26 @@
                 </label>
               </div>
 
-              <!-- HERO 2: LIVE FACE NMM + OFFLINE TSL-100 + LONG CONTINUOUS SENTENCE QUEUE -->
+              <!-- OPTIONAL CLOUD ENHANCEMENT & PRIVACY CONSENT BAR (OFF BY DEFAULT) -->
+              <div class="cloud-options-bar" id="cloud-options-bar">
+                <label class="inline-toggle">
+                  <input id="toggle-cloud-enhance" type="checkbox" />
+                  <span>เสริมด้วย Cloud AI (Gemini · ไม่บังคับ)</span>
+                </label>
+                <label class="inline-toggle" id="cloud-frames-consent-label">
+                  <input id="toggle-cloud-frames" type="checkbox" disabled />
+                  <span>อนุญาตส่งภาพกล้องให้ Cloud Vision</span>
+                </label>
+                <span class="cloud-privacy-note" id="cloud-privacy-note">
+                  ปิดเป็นค่าเริ่มต้น — ไม่ส่งภาพกล้องหรือข้อมูลออกนอกเครื่องหากไม่อนุญาต
+                </span>
+              </div>
+
+              <!-- HERO 2: LOCAL SIGN RECOGNIZER + NMM + EDITABLE SIGN SEQUENCE QUEUE -->
               <div class="onnx-live-strip" id="onnx-live-strip" aria-live="polite">
                 <div class="onnx-strip-top">
                   <div class="inline-actions">
-                    <span class="onnx-tag">ตรวจจับสด (มือ + สีหน้า)</span>
+                    <span class="onnx-tag">โมเดลบนเครื่อง (Local ONNX)</span>
                     <span id="onnx-decision-pill" class="decision-pill state-idle">พักมือ (Idle)</span>
                   </div>
                   <span id="onnx-model-status" class="muted-meta">กำลังโหลดโมเดล…</span>
@@ -430,7 +448,7 @@
                 <!-- Live Facial Expression NMM Bar -->
                 <div class="face-nmm-strip" id="face-nmm-strip">
                   <div class="face-nmm-main">
-                    <span class="face-nmm-label">สีหน้า &amp; ไวยากรณ์ (Face NMM):</span>
+                    <span class="face-nmm-label">สีหน้า &amp; บริบท (NMM):</span>
                     <strong id="face-nmm-status" class="face-nmm-status">รอตรวจจับใบหน้า…</strong>
                   </div>
                   <div id="face-nmm-metrics" class="face-nmm-metrics">
@@ -453,28 +471,29 @@
                   <span id="onnx-motion-meta" class="mono-meta">Motion: 0.000</span>
                 </div>
 
-                <!-- Continuous Sign Segmentation Queue (supports up to 64 tokens for long sentences) -->
+                <!-- Editable Continuous Sign Sequence Queue -->
                 <div class="segmented-queue-box" id="segmented-queue-box">
                   <div class="segmented-queue-head">
-                    <span class="queue-label">คิวคำต่อเนื่อง (สูงสุด 64 คำ)</span>
+                    <span class="queue-label">คิวคำที่จับได้ (คลิกที่คำเพื่อแก้ไข/ลบ)</span>
                     <div class="inline-actions">
+                      <button id="btn-repeat-sign" type="button" class="mini-btn" title="อนุญาตให้ทำท่าเดิมซ้ำได้ทันที">ทำคำเดิมซ้ำ</button>
                       <button id="btn-pop-queue" type="button" class="mini-btn" disabled>ลบคำล่าสุด</button>
                       <button id="btn-clear-queue" type="button" class="mini-btn" disabled>ล้างคิว</button>
                     </div>
                   </div>
                   <div id="segmented-tokens-row" class="segmented-tokens-row">
-                    <span class="muted-meta">ทำท่าต่อเนื่อง (เช่น ฉัน → ข้าว → กิน) ระบบจะต่อคำและเรียบเรียงเป็นประโยคธรรมชาติให้อัตโนมัติ</span>
+                    <span class="muted-meta">ทำท่าจากชุดคำ TSL-166 ต่อเนื่อง (เช่น ฉัน → ข้าว → กิน) ระบบจะแปลสดบนเครื่องให้อัตโนมัติ</span>
                   </div>
                   <div id="segmented-natural-preview" class="segmented-natural-preview hidden">
                     <span class="natural-preview-tag">ประโยคแปลธรรมชาติสด</span>
                     <div id="segmented-natural-text" class="natural-preview-text"></div>
                   </div>
                   <div class="segmented-queue-actions">
-                    <button id="btn-compose-queue" type="button" class="btn btn-blue btn-sm" disabled>
-                      ให้ Gemini เรียบเรียงประโยคไทย
+                    <button id="btn-speak-queue" type="button" class="btn btn-green btn-sm" disabled>
+                      สรุปประโยคออฟไลน์ &amp; พูด
                     </button>
-                    <button id="btn-speak-queue" type="button" class="btn btn-outline btn-sm" disabled>
-                      แปลแบบออฟไลน์ &amp; พูด
+                    <button id="btn-compose-queue" type="button" class="btn btn-outline btn-sm" disabled>
+                      ปรับปรุงเพิ่มด้วย Cloud AI (Gemini)
                     </button>
                   </div>
                 </div>
@@ -483,7 +502,7 @@
               <!-- HERO 3: SPACIOUS LONG-FORM TRANSCRIPT TIMELINE -->
               <div class="history-section">
                 <div class="card-header">
-                  <span class="section-title">ประวัติคำแปลประโยคยาว</span>
+                  <span class="section-title">ประวัติคำแปลประโยค</span>
                   <div class="inline-actions">
                     <button id="btn-copy" type="button" class="btn btn-outline btn-sm">คัดลอกทั้งหมด</button>
                     <button id="btn-clear-text" type="button" class="btn btn-outline btn-sm">ล้างประวัติ</button>
@@ -494,7 +513,7 @@
                   <div class="chat-empty">
                     <p class="chat-empty-title">ยังไม่มีประวัติการแปล</p>
                     <p class="chat-empty-sub">
-                      ทุกประโยคยาวที่แปลจะถูกเก็บเรียงต่อเนื่องที่นี่ พร้อมป้ายแหล่งที่มาและปุ่มฟังเสียงซ้ำได้ตลอดเวลา
+                      ทุกประโยคจะระบุแหล่งที่มาชัดเจน (Offline Final หรือ Cloud Enhanced) พร้อมลำดับคำต้นฉบับและปุ่มพูดซ้ำ
                     </p>
                   </div>
                 </div>
@@ -505,12 +524,12 @@
       </main>
     </div>
 
-    <!-- Model Transparency & 51-Word TSL Vocabulary Modal -->
+    <!-- Model Transparency & 166-Sign TSL Vocabulary Modal -->
     <div id="model-info-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="model-modal-title">
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <h2 id="model-modal-title" class="section-title">ความโปร่งใสโมเดล TSL-166 &amp; คำศัพท์ที่รองรับ</h2>
+            <h2 id="model-modal-title" class="section-title">ความโปร่งใสโมเดล TSL-166 &amp; สถาปัตยกรรมออฟไลน์</h2>
             <span class="muted-meta">ข้อมูลผลทดสอบจริงแบบไม่รั่วไหลข้ามผู้ทำท่า (Zero-Leakage Held-Out Evaluation)</span>
           </div>
           <button id="btn-close-model-modal" type="button" class="btn btn-outline btn-sm" aria-label="ปิดหน้าต่าง">
@@ -521,7 +540,7 @@
         <div class="modal-metrics-grid">
           <div class="metric-tile">
             <span class="metric-label">คลังคำ/ประโยคออฟไลน์</span>
-            <strong class="metric-val">166 คำ</strong>
+            <strong class="metric-val">166 คำ + Null</strong>
           </div>
           <div class="metric-tile">
             <span class="metric-label">Held-Out Top-1 (733)</span>
@@ -539,11 +558,11 @@
 
         <div class="modal-notice">
           <strong>ขอบเขตและข้อจำกัดอย่างตรงไปตรงมา:</strong>
-          โมเดลออฟไลน์ v5 <code>tsl51_model.onnx</code> (Fast Hands-Only Multi-Stream SE-ResNet-TCN, <code>4.85 MB</code>, <code>T=24</code>) รองรับ <strong>166 คำ/ประโยค/พยัญชนะ ก–ฮ/บุคคลการเมือง + ท่าพักมือ (null_act)</strong> รวม 3 แหล่งข้อมูล: <strong>TSL-51 จุฬาฯ</strong> (51 คำ · CC BY-NC-SA 4.0) + <strong>wassidak</strong> (28 ประโยคสนทนาไทย) + <strong>AruchaK MIT</strong> (87 คำ: พยัญชนะไทย ก–ฮ 41 ตัว + คำทั่วไป/อาชีพ 37 คำ + บุคคลการเมือง 9 คำ) และใช้ Gemini ช่วยเรียบเรียงประโยค/แปลภาพสดสำหรับประโยคอิสระนอกชุดคำศัพท์ครับ
+          โมเดล <code>tsl51_model.onnx</code> (SE-ResNet-TCN, <code>4.85 MB</code>, อินพุต <code>[1, 24, 128]</code>, เอาต์พุต <code>167</code> คลาส) เป็นโมเดลจำแนก <strong>คำ/วลีเดี่ยวแบบหน้าต่างเลื่อน (Isolated-Clip Sliding Window)</strong> ไม่ใช่ Continuous CSLR แบบ End-to-End ครอบคลุม <strong>166 คำ/วลี + <code>null_act</code></strong> จาก <strong>TSL-51 จุฬาฯ</strong> (51 คำ · CC BY-NC-SA 4.0), <strong>wassidak</strong> (28 ประโยคสนทนา), และ <strong>AruchaK MIT</strong> (87 คำ: พยัญชนะ ก–ฮ 41 ตัว + คำทั่วไป/อาชีพ 37 คำ + บุคคล 9 คำ) การเรียบเรียงประโยคหลักทำงานด้วย <strong>Offline Thai Language Engine</strong> บนเครื่อง 100% ส่วน Gemini Cloud เป็นตัวเลือกเสริมเท่านั้น
         </div>
 
         <div class="vocab-search-wrap">
-          <input id="vocab-search-input" type="search" class="vocab-search-input" placeholder="ค้นหาคำ/ประโยค TSL-166 (เช่น สวัสดี, ตำรวจ, ตัวอักษร ก, เศรษฐา, ฝนตก)…" aria-label="ค้นหาคำศัพท์ TSL-166" />
+          <input id="vocab-search-input" type="search" class="vocab-search-input" placeholder="ค้นหาคำ/ประโยค TSL-166 (เช่น สวัสดี, ตำรวจ, ตัวอักษร ก, ฝนตก)…" aria-label="ค้นหาคำศัพท์ TSL-166" />
           <span id="vocab-count-label" class="muted-meta">166 คำ</span>
         </div>
 

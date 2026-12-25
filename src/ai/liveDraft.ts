@@ -72,8 +72,11 @@ export function pickInterpreterRoute(input: {
   motionSamples: number;
   minFrames: number;
   minMotionSamples?: number;
+  /** When false (offline-first default without vision consent), never routes to cloud vision. */
+  allowCloudVision?: boolean;
 }): InterpreterRoute {
   if (input.tokenCount > 0) return 'compose';
+  if (input.allowCloudVision === false) return 'none';
   const minMotion = input.minMotionSamples ?? 4;
   if (input.frameCount >= input.minFrames && input.motionSamples >= minMotion) return 'vision';
   return 'none';
@@ -89,7 +92,7 @@ export function isQuestionCue(cue: FacialGrammarCue | null | undefined): boolean
 /**
  * Folds the facial grammar cue into the instant offline draft so the draft already
  * reads like a question when the signer raised/furrowed their brows.
- * Kept deliberately conservative — Gemini does the real polishing on commit.
+ * Kept deliberately conservative — OfflineThaiLanguageEngine applies full evidence gating.
  */
 export function applyFaceCueToDraft(
   thai: string,
@@ -110,13 +113,13 @@ export function applyFaceCueToDraft(
 export function faceCueLabelTh(cue: FacialGrammarCue | null | undefined): string | null {
   switch (cue) {
     case 'question-yn':
-      return 'เลิกคิ้ว · คำถามใช่/ไม่ใช่';
+      return 'เลิกคิ้ว · บริบทคำถามใช่/ไม่ใช่';
     case 'question-wh':
-      return 'ขมวดคิ้ว · คำถามปลายเปิด';
+      return 'ขมวดคิ้ว · บริบทคำถามปลายเปิด';
     case 'negation':
-      return 'ส่ายหน้า · ปฏิเสธ';
+      return 'ส่ายหน้า · บริบทปฏิเสธ';
     case 'affirmation':
-      return 'พยักหน้า · ยืนยัน';
+      return 'พยักหน้า · บริบทยืนยัน';
     case 'positive':
       return 'ยิ้ม · น้ำเสียงบวก';
     case 'negative':
@@ -130,17 +133,17 @@ export function faceCueLabelTh(cue: FacialGrammarCue | null | undefined): string
 export function faceCuePromptHint(cue: FacialGrammarCue | null | undefined): string | null {
   switch (cue) {
     case 'question-yn':
-      return 'Facial NMM: raised eyebrows (yes/no question) → phrase the sentence as a natural Thai yes/no question (e.g. ending with ไหม / หรือเปล่า).';
+      return 'Facial NMM context: raised eyebrows observed (possible yes/no question — apply only if consistent with the signed clause).';
     case 'question-wh':
-      return 'Facial NMM: furrowed brows (WH-question) → phrase it as a natural Thai WH-question (อะไร/ที่ไหน/ใคร/ทำไม …) if a WH sign is present.';
+      return 'Facial NMM context: furrowed brows observed (possible WH-question or emphasis — apply only if a WH sign is present).';
     case 'negation':
-      return 'Facial NMM: head shake (negation) → negate the main predicate naturally (ไม่ / ไม่ได้) if not already negated.';
+      return 'Facial NMM context: head shake observed (possible negation — consider carefully without inventing unsupported words).';
     case 'affirmation':
-      return 'Facial NMM: head nod (affirmation) → affirmative tone; may add ครับ/ค่ะ-neutral confirmation.';
+      return 'Facial NMM context: head nod observed (affirmative tone).';
     case 'positive':
-      return 'Facial NMM: smile → warm, positive tone.';
+      return 'Facial NMM context: smile observed (warm, positive tone).';
     case 'negative':
-      return 'Facial NMM: frown → concerned or negative tone.';
+      return 'Facial NMM context: frown observed (concerned or negative tone).';
     default:
       return null;
   }
@@ -166,6 +169,80 @@ export function dominantFaceCue(
     }
   }
   return best;
+}
+
+/**
+ * Tracks facial & upper-body NMM frames over a signing segment so the Offline Thai
+ * Language Engine receives sustained frame counts, ratio, and intensity evidence.
+ */
+export class NmmSegmentAccumulator {
+  private totalFrames = 0;
+  private readonly counts = new Map<FacialGrammarCue, number>();
+  private readonly intensitySums = new Map<FacialGrammarCue, number>();
+  private readonly postureCounts = new Map<'lean-forward' | 'shoulder-tilt', number>();
+
+  reset(): void {
+    this.totalFrames = 0;
+    this.counts.clear();
+    this.intensitySums.clear();
+    this.postureCounts.clear();
+  }
+
+  push(
+    exp: {
+      grammarCue: FacialGrammarCue;
+      browRaise: number;
+      browFurrow: number;
+      smile: number;
+      frown: number;
+    } | null | undefined,
+    posture: 'neutral' | 'lean-forward' | 'shoulder-tilt' = 'neutral',
+  ): void {
+    this.totalFrames++;
+    if (posture !== 'neutral') {
+      this.postureCounts.set(posture, (this.postureCounts.get(posture) ?? 0) + 1);
+    }
+    if (!exp) return;
+    const cue = exp.grammarCue;
+    if (cue === 'neutral' || cue === 'mouthing') return;
+
+    this.counts.set(cue, (this.counts.get(cue) ?? 0) + 1);
+    let intensity = 0.6;
+    if (cue === 'question-yn') intensity = exp.browRaise;
+    else if (cue === 'question-wh') intensity = exp.browFurrow;
+    else if (cue === 'positive') intensity = exp.smile;
+    else if (cue === 'negative') intensity = exp.frown;
+    else if (cue === 'negation' || cue === 'affirmation') intensity = 0.75;
+
+    this.intensitySums.set(cue, (this.intensitySums.get(cue) ?? 0) + intensity);
+  }
+
+  getEvidence(minCount = 3): {
+    cue: FacialGrammarCue | null;
+    cueFrames: number;
+    totalFrames: number;
+    avgIntensity: number;
+    postureCue: 'neutral' | 'lean-forward' | 'shoulder-tilt';
+  } {
+    const cue = dominantFaceCue(this.counts, minCount);
+    const cueFrames = cue ? (this.counts.get(cue) ?? 0) : 0;
+    const avgIntensity =
+      cue && cueFrames > 0 ? (this.intensitySums.get(cue) ?? 0) / cueFrames : 0;
+
+    let postureCue: 'neutral' | 'lean-forward' | 'shoulder-tilt' = 'neutral';
+    const lean = this.postureCounts.get('lean-forward') ?? 0;
+    const tilt = this.postureCounts.get('shoulder-tilt') ?? 0;
+    if (lean >= 4 && lean >= tilt) postureCue = 'lean-forward';
+    else if (tilt >= 4) postureCue = 'shoulder-tilt';
+
+    return {
+      cue,
+      cueFrames,
+      totalFrames: this.totalFrames,
+      avgIntensity,
+      postureCue,
+    };
+  }
 }
 
 /** Rejects after `ms` so a slow Gemini call can fall back to the offline draft. */

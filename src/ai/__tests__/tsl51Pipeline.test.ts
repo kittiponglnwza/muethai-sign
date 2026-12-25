@@ -244,6 +244,56 @@ describe('TemporalVoteSmoother & ContinuousSignSegmenter', () => {
     expect(segmenter.consumeLeading(10).map((t) => t.thai)).toEqual(['สบายดี']);
     expect(segmenter.getTokens()).toEqual([]);
   });
+
+  it('classifies diffuse out-of-vocabulary active motion as unknown instead of guessing', () => {
+    const smoother = new TemporalVoteSmoother({ minConsistentVotes: 2 });
+    // Flat logits across all 4 non-null classes with low null logit -> active unknown sign
+    const diffuseLogits = new Float32Array([-3.0, 0.6, 0.55, 0.52, 0.5]);
+    const decision = smoother.update(diffuseLogits, SAMPLE_LABELS, activeMotion);
+    expect(decision.status).toBe('unknown');
+    expect(decision.confidenceTier).toBe('unknown');
+
+    const segmenter = new ContinuousSignSegmenter();
+    expect(segmenter.push(decision, 1000)).toBeNull();
+    expect(segmenter.getTokens()).toHaveLength(0);
+  });
+
+  it('distinguishes high vs medium confidence tiers and supports manual edit/delete/repeat', () => {
+    const smoother = new TemporalVoteSmoother({ minConsistentVotes: 2 });
+    const segmenter = new ContinuousSignSegmenter();
+
+    // Strong decisive sign -> high confidence tier
+    const strongHello = new Float32Array([-3.0, 4.2, 0.1, 0.0, -3.0]);
+    smoother.update(strongHello, SAMPLE_LABELS, activeMotion);
+    const dHigh = smoother.update(strongHello, SAMPLE_LABELS, activeMotion);
+    expect(dHigh.status).toBe('recognized');
+    expect(dHigh.confidenceTier).toBe('high');
+    const tok1 = segmenter.push(dHigh, 1000);
+    expect(tok1?.confidenceTier).toBe('high');
+
+    // Explicit allowRepeat lets user repeat the same sign immediately
+    segmenter.allowRepeat();
+    const tok1Repeat = segmenter.push(dHigh, 1200);
+    expect(tok1Repeat?.thai).toBe('สวัสดี');
+
+    // Manual correction via replaceAt & removeAt
+    const replaced = segmenter.replaceAt(1, 'ขอบคุณ');
+    expect(replaced?.thai).toBe('ขอบคุณ');
+    expect(replaced?.isEdited).toBe(true);
+    expect(segmenter.getTokens().map((t) => t.thai)).toEqual(['สวัสดี', 'ขอบคุณ']);
+
+    const removed = segmenter.removeAt(0);
+    expect(removed?.thai).toBe('สวัสดี');
+    expect(segmenter.getTokens().map((t) => t.thai)).toEqual(['ขอบคุณ']);
+
+    // Moderate confidence sign (above 0.54, below 0.78 high threshold) -> medium tier
+    const smootherMed = new TemporalVoteSmoother({ minConsistentVotes: 2 });
+    const medLogits = new Float32Array([-3.0, 1.8, 0.9, 0.0, -3.0]);
+    smootherMed.update(medLogits, SAMPLE_LABELS, activeMotion);
+    const dMed = smootherMed.update(medLogits, SAMPLE_LABELS, activeMotion);
+    expect(dMed.status).toBe('recognized');
+    expect(dMed.confidenceTier).toBe('medium');
+  });
 });
 
 describe('Anatomical handedness resolution', () => {

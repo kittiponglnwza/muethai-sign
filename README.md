@@ -1,65 +1,167 @@
-# SIGNLINK — Thai Sign Language (TSL) Academy & Live AI Interpreter
+# MueThai Sign (SIGNLINK) — Offline-First Thai Sign Language Interpreter
 
-SIGNLINK is a client-first Thai Sign Language learning and recognition web platform built with **TypeScript**, **Vite**, **MediaPipe Pose + Hand Landmarker**, an in-browser **TSL-100 Fast Hands-Only SE-ResNet-TCN ONNX** model (**100 Thai signs & conversation phrases + `null_act`**), and optional **Gemini Vision** open-vocabulary sentence interpretation.
+MueThai Sign (**SIGNLINK**) is an **Offline-First, Cloud-Optional** Thai Sign Language (TSL) learning studio and real-time interpreter built with **TypeScript**, **Vite**, **MediaPipe Hand / Pose / Face Landmarker**, an in-browser **ONNX Runtime (WASM)** neural recognizer, and a modular **Offline Thai Language Engine**.
 
-## Key Capabilities
+The core interpretation pipeline works **without Gemini API, without an API key, and without paid cloud AI services**. Gemini Cloud is strictly an optional, user-controlled enhancement.
 
-### 1. Thai Sign Language Learning Academy (Tab 1)
-- **Authentic TSL Instructional Videos (16/20 lessons):** Real Thai Sign Language signers from the non-scraped **TSL-51** dataset (`public/videos/tsl51/*.mp4`, transcoded to lightweight H.264 `yuv420p` clips, `0.67 MB` total). Universal/international gestures (`OK`, `Stop/Wait`, `Help`, `ILY`) are explicitly labeled as **ท่าสากล (Universal / International)** and never misrepresented as native TSL.
-- **Playback Speed & Diagram Controls:** `0.5x`, `0.75x`, `1x`, `1.25x`, `1.5x` playback speed controls (persisted in `localStorage`), Play/Pause, Replay, and one-click toggle between real video and animated hand-orientation/movement diagrams with automatic `onerror` fallback.
-- **Hand Orientation & Movement Guidance:** Dedicated palm orientation (`ทิศฝ่ามือ`), movement path (`การเคลื่อนไหว`), step-by-step instructions, and common-mistake tips per lesson.
-- **Interactive Webcam Practice & Quiz:** Real-time upper-body Pose + dual-hand tracking (`MotionSignEngine`) paired with offline **TSL-51 ONNX** verification for TSL-51-backed lessons, plus a Quiz mode with skip support, completion summary, and persistent XP/progress.
+---
 
-### 2. Upgraded AI Translator Pipeline (Tab 2)
-- **Anatomical L/R Wrist Lock:** MediaPipe `PoseLandmarker` + `HandLandmarker` anchors hands to physical Pose wrists (`15`/`16`) with automatic stale-pose expiration (`500 ms`).
-- **Calibrated Offline TSL-51 ONNX Recognition (`src/ai/tsl51Onnx.ts`, `src/ai/tsl51Pipeline.ts`):**
-  - Exact 1:1 `(24, 128)` hands-only, shoulder-anchored, aspect-ratio isotropic (`y *= H/W`), wrist-relative-Z, active-trimmed normalization parity with `ml/scripts/02_prepare_dataset.py` — immune to close-up laptop webcams where elbows/wrists fall below frame.
-  - Real-time `640×480 @ 30fps` webcam capture, `1.5s` rolling window, `160 ms` inference cadence, `1.7 ms` CPU latency (`3.2 MB` ONNX), lazy `onnxruntime-web` loading, and explicit WASM tensor `.dispose()`.
-  - **Temperature calibration (`ECE = 0.024–0.082`)**, **fast-track decisive recognition**, **EMA + temporal voting**, **kinematic idle gating**, and **rest-boundary duplicate prevention**.
-- **Continuous Sign Segmentation (`ContinuousSignSegmenter`):** Segments continuous signing into an ordered queue of discrete recognized sign tokens (`สวัสดี → ฉัน → สบายดี`) with rest-boundary and repeat-cooldown logic.
-- **Strict Separation of Recognized Signs vs. Generated Interpretation:** Clearly labels raw offline TSL-51 outputs separately from Gemini Vision / AI-composed natural Thai sentences, with anti-hallucination prompts and offline speech fallback.
+## 1. Offline-First Architecture & Data Flow
 
-### 3. Reproducible ML Pipeline & Benchmarks (`ml/`)
-Evaluated across **101 classes (`100` Thai signs & phrases + `null_act`)** combining **TSL-51** (51 core multi-signer words + TTRS/NADT/RoyalSoc dictionaries), **wassidak** (28 Thai conversation phrases), and **AruchaK** (21 MIT-licensed everyday Thai verbs/nouns):
+### Core Local Interpretation Pipeline (Default — Zero Cloud AI Dependency)
 
-| Architecture | Classes | TSL-51 Held-Out (391) | Expanded 49 Held-Out (210) | Combined Acc (601) | Top-3 | Macro-F1 |
-|---|---:|---:|---:|---:|---:|---:|
-| `temporal_transformer` (v1) | 52 | 66.00% (unseen) | — | — | 85.92% | 62.21% |
-| `multistream_tcn_bigru` (v2) | 52 | 81.54% (unseen) | — | — | 90.31% | 79.21% |
-| `v3_fast_tcn_bigru` (v3) | 52 | 96.16% (89.2% zero-shot) | — | — | 98.47% | 96.86% |
-| `v4_tsl100_se_resnet_tcn` **(v4 Deployed)** | **101** | **96.16%** | **97.14%** | **96.51%** | **98.50%** | **96.72%** |
+```text
+Camera / Video Input
+  ↓
+MediaPipe Landmarker (2 Hands + Upper-Body Pose + Face Blendshapes)
+  ↓
+Tsl51OnnxRecognizer (implements SignRecognizerEngine)
+  • Isotropic shoulder-anchored (1, 24, 128) normalization
+  • Local ONNX Runtime WASM inference (public/models/tsl51_model.onnx)
+  • Temperature calibration + EMA + temporal voting + 4-tier confidence
+  ↓
+ContinuousSignSegmenter (Sign Sequence Decoder)
+  • Rest-boundary duplicate suppression + manual edit/delete/repeat
+  ↓
+OfflineThaiLanguageEngine (Modular Rule/Strategy Architecture)
+  • Gloss normalization + 166-sign lexicon role tagging
+  • Fingerspelling letter grouping + multi-clause splitting
+  • TSL SOV/OSV/Topic-Comment → Natural Thai SVO reordering
+  • Conservative NMM (facial + posture) contextual integration
+  ↓
+Two-Pass Streaming Teleprompter (Live Draft → Offline Final)
+  ↓
+On-Device Thai Text-to-Speech (Web Speech API)
+```
 
-- Exported ONNX: `public/models/tsl51_model.onnx` (`4.75 MB`, `1.29–1.45 ms` CPU single-clip latency, `ECE = 0.0215`, `2.86e-06` PyTorch parity).
-- Full details, limitations, and calibration script: see [`ml/README.md`](ml/README.md) and [`ml/artifacts/evaluation_report.md`](ml/artifacts/evaluation_report.md).
+### Optional Cloud Enhancement (Disabled by Default)
 
-## Quick Start
+```text
+Offline Final (already displayed, saved, and spoken once)
+  ↓
+User enabled Cloud AI? && Complex / Ambiguous utterance (or explicit click)?
+  ↓ (non-blocking background request to server-side /api/interpret)
+Gemini Compose (text glosses + NMM context only — NO camera frames)
+  ↓ (if improved & not stale)
+Updates existing teleprompter & history entry in place (no duplicate TTS/history)
+```
+
+- **Privacy & API Key Safety:** `GEMINI_API_KEY` stays strictly server-side in [`api/interpret.ts`](api/interpret.ts). The browser bundle contains zero `@google/genai` SDK code and never stores or transmits secret keys. Camera frames are never sent to the cloud unless the user explicitly enables both **Cloud AI** and **Camera Frame Consent**.
+
+---
+
+## 2. Local Sign Recognition Model (`public/models/tsl51_model.onnx`)
+
+| Property | Actual Verified Value |
+|---|---|
+| Model File | `public/models/tsl51_model.onnx` (`4.85 MB` / `5,083,224 bytes`) |
+| Architecture | `v4_tsl100_se_resnet_tcn` (Dual-Stream SE-ResNet-TCN, `1,244,824` params) |
+| Input Tensor | `landmarks`: `float32[1, 24, 128]` (24 frames × 2×21 isotropic hand landmarks + L/R presence flags) |
+| Output Tensor | `logits`: `float32[1, 167]` |
+| Label Map | `public/models/label_map.json` (**167 classes** = **166 signs/phrases** + **1 `null_act`**) |
+| Recognition Paradigm | **Isolated-Clip Sliding Window** (`isolated-sliding-window`) |
+| ONNX Runtime WASM | Bundled locally from `onnxruntime-web/wasm` (no CDN required) |
+
+### Supported Vocabulary Breakdown (166 Signs + `null_act`)
+1. **TSL-51 Core Words (51 classes, CC BY-NC-SA 4.0 — Chulalongkorn Univ.):** Everyday pronouns, verbs, foods, places, emotions, and question words (includes 2 gesture variants for `ฉัน`).
+2. **wassidak Conversational Phrases (28 classes):** Complete pre-composed Thai phrases (e.g., `ฉันหิวข้าว`, `คุณสบายดีไหม`, `ไปกินข้าวด้วยกันไหม`, `ขอโทษที่มาสาย`).
+3. **AruchaK Everyday Vocabulary (87 classes, MIT License):**
+   - **41 Thai fingerspelled consonants** (`ตัวอักษร ก` … `ตัวอักษร ฮ`)
+   - **37 everyday verbs, nouns, states, and occupations** (`แบก`, `หนาว`, `ฝนตก`, `นักเขียนโปรแกรม`, `พ่อครัว`, `เจ้าหน้าที่ตำรวจ`, etc.)
+   - **9 proper names**
+
+### Isolated vs. Continuous Sign Recognition (Honest Limitations)
+- **Isolated-Clip Classifier, Not End-to-End CSLR:** `tsl51_model.onnx` was trained on segmented 24-frame clips of individual words or fixed phrases — it is **not** a sequence-to-sequence / CTC continuous sign language recognition (CSLR) model.
+- **How Continuous Signing Is Handled:** Live streams are approximated using a 1.5 s sliding window, kinematic motion-energy idle gating, EMA smoothing, temporal consistency voting (`TemporalVoteSmoother`), and rest-boundary segmentation (`ContinuousSignSegmenter`).
+- **4-Tier Confidence & Unknown Handling:** Every prediction is classified into `high`, `medium`, `low`, or `unknown`. Diffuse active hand motion that does not match any supported class is marked **`unknown`** rather than guessed, and low-confidence predictions are never promoted into confident sentences.
+- **Multi-Signer & Null-Class Limitations:** Per [`ml/artifacts/evaluation_report.md`](ml/artifacts/evaluation_report.md), combined held-out accuracy across 733 clips is **96.04%** (Top-3 **98.36%**, Macro-F1 **96.53%**), while raw `null_act` recall is `40.0%` (compensated at runtime by kinematic idle gating and `nullThreshold = 0.32`). Several AruchaK classes have small held-out support (`n = 2`) and limited signer diversity.
+- **Non-Manual Markers (NMM):** Facial blendshapes (`browRaise`, `browFurrow`, `smile`, `frown`, `jawOpen`), head gestures (`nod`, `shake`, `tilt`), and coarse upper-body posture (`lean-forward`, `shoulder-tilt`) are treated as **corroborating contextual evidence** — raised eyebrows alone will never convert greetings, single nouns, or fleeting twitches into questions.
+
+---
+
+## 3. Offline Capabilities vs. Remaining External Dependencies
+
+| Capability / Asset | Works Fully Offline? | Details |
+|---|---|---|
+| Local TSL-166 ONNX Model (`tsl51_model.onnx` + `label_map.json`) | **Yes (100% local)** | Served from `public/models/` |
+| ONNX Runtime WebAssembly (`ort-wasm-simd-threaded.wasm`) | **Yes (100% local)** | Bundled directly by Vite from `onnxruntime-web/wasm` |
+| Offline Thai Language Engine & Two-Pass Streaming | **Yes (100% local)** | `src/ai/offlineThaiEngine.ts` + `src/ai/streamingInterpreter.ts` |
+| Adaptive Pause Detection & Manual Token Correction | **Yes (100% local)** | `src/ai/liveDraft.ts` + `ContinuousSignSegmenter` |
+| Academy Practice Lessons & TSL-51 Reference Videos | **Yes (100% local)** | `public/videos/tsl51/*.mp4` + `src/engine/` |
+| Thai Text-to-Speech | **Yes (on-device)** | Browser `speechSynthesis` (uses installed OS Thai voices offline) |
+| MediaPipe WASM & `.task` Models (`hand`, `pose`, `face`) | **CDN fallback unless self-hosted** | `HandTracker` checks `/models/mediapipe/*` first, then falls back to `cdn.jsdelivr.net` / `storage.googleapis.com` if not present locally (see Installation below to self-host for air-gapped offline use) |
+| Web Fonts (`Cormorant Garamond`, `IBM Plex Sans Thai`) | **Graceful offline fallback** | Loaded from Google Fonts when online; falls back to local system Thai sans-serif offline |
+| Optional Gemini Cloud Enhancement & Vision | **Requires Internet + Server Key** | Disabled by default; requires server-side `GEMINI_API_KEY` in `/api/interpret` |
+
+---
+
+## 4. Installation & Local Model Requirements
 
 ```bash
 npm install
 npm run dev
 ```
 
-Optional: Set `GEMINI_API_KEY` in Vercel Environment Variables (or `.env` for local API route) to enable Gemini Vision live sentence interpretation and AI practice coaching. Offline TSL-51 recognition and Academy practice work locally without an API key.
+No `GEMINI_API_KEY` or `.env` file is required to run MueThai Sign in Offline-First mode.
 
-## Scripts
+### Optional: Full Air-Gapped MediaPipe Self-Hosting
+To run without any initial MediaPipe CDN download, copy the local MediaPipe WASM files and download the 3 `.task` models into `public/models/mediapipe/`:
 
-- `npm run dev` — Start Vite dev server
-- `npm run test` — Run all Vitest unit tests (`src/engine/__tests__/`, `src/ai/__tests__/`, `src/ui/__tests__/`)
-- `npm run build` — Run TypeScript type check (`tsc --noEmit`) and production Vite build to `dist/`
-- `python scripts/fetch_tsl51_lesson_videos.py` — Reproduce H.264 Academy video assets from TSL-51
+```bash
+mkdir -p public/models/mediapipe/wasm
+cp node_modules/@mediapipe/tasks-vision/wasm/* public/models/mediapipe/wasm/
+# Place hand_landmarker.task, pose_landmarker_lite.task, and face_landmarker.task
+# into public/models/mediapipe/ — HandTracker detects them automatically!
+```
 
-## Architecture Overview
+### Optional: Enabling Server-Side Gemini Cloud Enhancement
+Set `GEMINI_API_KEY` in your Vercel Environment Variables (or server environment for `/api/interpret`). Users can then opt in using the **เสริมด้วย Cloud AI (Gemini)** toggle inside the Translator tab.
 
-- `src/vision/handTracker.ts` — MediaPipe Pose + 2-Hand Landmarker, anatomical L/R lock, kinematic summaries, canvas overlay
-- `src/ai/tsl51Pipeline.ts` — Temperature calibration, Shannon entropy, motion-energy idle gating, `TemporalVoteSmoother`, `ContinuousSignSegmenter`
-- `src/ai/tsl51Onnx.ts` — Browser ONNX Runtime inference session, tensor normalization, WASM tensor disposal
-- `src/ai/geminiInterpreter.ts` & `api/interpret.ts` — Gemini Vision / `compose` API bridge with strict anti-hallucination JSON parsing
-- `src/engine/` — Real-time rule/trajectory `MotionSignEngine`, static `tutorial.ts`, `KnnClassifier`, `TemporalSmoother`
-- `src/ui/referenceArt.ts` — 20-lesson curriculum metadata, authentic video + animated SVG diagram renderer
-- `ml/` — Reproducible TSL-51 download, leakage-free preparation, GPU training, ONNX export, and calibration audit scripts
+---
 
-## Honest Limitations & Next Steps
+## 5. Module Overview
 
-1. **Isolated 51-Word Offline Scope:** `tsl51_model.onnx` covers 51 isolated TSL words + `null_act`, trained on 2 signers. Expanding training to multi-signer corpora (e.g., TSL-ONE with 29 signers once academic access is granted) is needed to narrow the seen-vs-unseen signer gap.
-2. **Non-Commercial Licensing:** Both `public/models/tsl51_model.onnx` and `public/videos/tsl51/*.mp4` are derived from `Namonpas/thai-sign-language-tsl51` under **CC BY-NC-SA 4.0** (Chulalongkorn University) and are strictly for non-commercial research and educational use.
-3. **Browser-Verified Continuous TSL:** True continuous TSL translation with non-manual markers (eyebrow/mouth grammar) remains an active research problem; SIGNLINK uses Gemini Vision for open-vocabulary sentences while transparently labeling model vs. AI-generated output.
+- `src/ai/signRecognizer.ts` — Model-agnostic `SignRecognizerEngine` interface & 4-tier `ConfidenceTier`
+- `src/ai/tsl51Onnx.ts` — Local-WASM ONNX implementation of `SignRecognizerEngine`
+- `src/ai/tsl51Pipeline.ts` — Calibration, entropy, motion gating, `TemporalVoteSmoother`, `ContinuousSignSegmenter`
+- `src/ai/offlineThaiEngine.ts` — Modular `OfflineThaiLanguageEngine` with pluggable `OfflineTranslationStrategy`, 166-sign lexicon, fingerspelling grouping, and conservative NMM evaluation
+- `src/ai/tslSentenceComposer.ts` — Backward-compatible facade over `OfflineThaiLanguageEngine`
+- `src/ai/liveDraft.ts` — Adaptive pause detection (`decideAdaptivePause`), consent-aware routing (`pickInterpreterRoute`), and `NmmSegmentAccumulator`
+- `src/ai/streamingInterpreter.ts` — `TwoPassStreamingCoordinator` (Live Draft → Offline Final → optional non-blocking Cloud Enhancement)
+- `src/ai/cloudProvider.ts` — Optional `CloudEnhancementProvider` interface, `GeminiCloudProvider`, and persisted privacy consent settings
+- `src/ai/geminiInterpreter.ts` & `api/interpret.ts` — Server-proxied optional Gemini client & Vercel serverless handler (server-side API key only)
+- `src/vision/handTracker.ts` & `src/vision/faceExpression.ts` — MediaPipe Hand/Pose/Face tracking, local-first asset loader, facial NMM & upper-body posture analysis
+- `src/speech/voiceBridge.ts` — On-device Thai Web Speech TTS bridge
+
+---
+
+## 6. How to Add New Sign Vocabulary & Evaluate Accuracy
+
+### Adding New Signs
+1. Add training clips or landmark sequences to the dataset pipeline in [`ml/scripts/`](ml/scripts/) (`01_download_tsl51.py` / `01b_download_aruchak_words.py` / `02_prepare_dataset.py`).
+2. Retrain and export the ONNX model and updated `label_map.json`:
+   ```bash
+   python ml/scripts/02_prepare_dataset.py
+   python ml/scripts/03_train_and_export.py
+   ```
+3. Copy the exported `tsl51_model.onnx`, `label_map.json`, and `dataset_metadata.json` to `public/models/`.
+4. Register the new gloss grammatical roles (e.g., `verb`, `object`, `state`, `subject`, `phrase`) in [`src/ai/offlineThaiEngine.ts`](src/ai/offlineThaiEngine.ts) and add unit tests in `src/ai/__tests__/offlineThaiEngine.test.ts`.
+
+### Evaluating Recognition Accuracy & Calibration
+Run the held-out validation, temperature calibration, and real-video backtest scripts in `ml/`:
+```bash
+python ml/scripts/04_validate_and_calibrate.py
+python ml/scripts/05_backtest_real_videos.py
+```
+Reports are written to `ml/artifacts/evaluation_report.md` and `ml/artifacts/calibration_audit.json`.
+
+---
+
+## 7. Scripts & Validation
+
+- `npm run dev` — Start local Vite dev server
+- `npm test` — Run all Vitest unit and real-ONNX integration tests (offline, zero API keys)
+- `npm run build` — Run strict TypeScript check (`tsc --noEmit`) and production Vite build to `dist/`
+
+## License Note
+Model weights (`public/models/tsl51_model.onnx`) and TSL-51 lesson videos (`public/videos/tsl51/*.mp4`) incorporate data from `Namonpas/thai-sign-language-tsl51` (Chulalongkorn University) under **CC BY-NC-SA 4.0** (non-commercial research and educational use).

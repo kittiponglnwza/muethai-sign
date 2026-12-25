@@ -17,14 +17,31 @@ import {
 
 export type { FacialExpressionState } from './faceExpression';
 
-const MEDIAPIPE_WASM_ROOT =
+const LOCAL_MEDIAPIPE_WASM_ROOT = '/models/mediapipe/wasm';
+const LOCAL_HAND_MODEL_URL = '/models/mediapipe/hand_landmarker.task';
+const LOCAL_POSE_MODEL_URL = '/models/mediapipe/pose_landmarker_lite.task';
+const LOCAL_FACE_MODEL_URL = '/models/mediapipe/face_landmarker.task';
+
+const CDN_MEDIAPIPE_WASM_ROOT =
   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm';
-const HAND_MODEL_URL =
+const CDN_HAND_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
-const POSE_MODEL_URL =
+const CDN_POSE_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
-const FACE_MODEL_URL =
+const CDN_FACE_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+
+async function assetExistsLocally(url: string): Promise<boolean> {
+  try {
+    const resp = await fetch(url, { method: 'HEAD' });
+    if (!resp.ok) return false;
+    const ct = resp.headers.get('content-type') ?? '';
+    // Avoid Vite SPA HTML fallback masquerading as a binary .task/.wasm asset
+    return !ct.includes('text/html');
+  } catch {
+    return false;
+  }
+}
 
 // Clean subset of MediaPipe 468 FaceMesh contours for NMM sign-language overlay
 const FACE_OVAL_PATH = [
@@ -90,6 +107,8 @@ export class HandTracker {
   private poseLandmarker: PoseLandmarker | null = null;
   private faceLandmarker: FaceLandmarker | null = null;
   private visionRuntime: Awaited<ReturnType<typeof FilesetResolver.forVisionTasks>> | null = null;
+  private resolvedHandModelUrl = CDN_HAND_MODEL_URL;
+  private assetSource: 'local' | 'cdn' | 'uninitialized' = 'uninitialized';
   private initPromise: Promise<void> | null = null;
   private frameCounter = 0;
   private cachedPose: Point3D[] | null = null;
@@ -109,6 +128,10 @@ export class HandTracker {
   private switchingHandToCpu = false;
   private readonly headGestureTracker = new HeadGestureTracker();
   public lastTimings = { handMs: 0, poseMs: 0, faceMs: 0, totalMs: 0, handDelegate: 'unknown', poseDelegate: 'unknown', faceDelegate: 'unknown' };
+
+  getAssetSource(): 'local' | 'cdn' | 'uninitialized' {
+    return this.assetSource;
+  }
 
   setFaceEnabled(enabled: boolean): void {
     this.faceEnabled = enabled;
@@ -183,7 +206,7 @@ export class HandTracker {
     this.switchingHandToCpu = true;
     const vision = this.visionRuntime;
     void HandLandmarker.createFromOptions(vision, {
-      baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: 'CPU' },
+      baseOptions: { modelAssetPath: this.resolvedHandModelUrl, delegate: 'CPU' },
       runningMode: 'VIDEO',
       numHands: 2,
       minHandDetectionConfidence: 0.35,
@@ -216,7 +239,22 @@ export class HandTracker {
 
     this.initPromise = (async () => {
       try {
-        const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
+        // Local-first check: use self-hosted /models/mediapipe/* if present, else CDN fallback.
+        const [hasLocalWasm, hasLocalHand, hasLocalPose, hasLocalFace] = await Promise.all([
+          assetExistsLocally(`${LOCAL_MEDIAPIPE_WASM_ROOT}/vision_wasm_internal.wasm`),
+          assetExistsLocally(LOCAL_HAND_MODEL_URL),
+          assetExistsLocally(LOCAL_POSE_MODEL_URL),
+          assetExistsLocally(LOCAL_FACE_MODEL_URL),
+        ]);
+
+        const wasmRoot = hasLocalWasm ? LOCAL_MEDIAPIPE_WASM_ROOT : CDN_MEDIAPIPE_WASM_ROOT;
+        const handModelUrl = hasLocalHand ? LOCAL_HAND_MODEL_URL : CDN_HAND_MODEL_URL;
+        const poseModelUrl = hasLocalPose ? LOCAL_POSE_MODEL_URL : CDN_POSE_MODEL_URL;
+        const faceModelUrl = hasLocalFace ? LOCAL_FACE_MODEL_URL : CDN_FACE_MODEL_URL;
+        this.resolvedHandModelUrl = handModelUrl;
+        this.assetSource = hasLocalWasm && hasLocalHand ? 'local' : 'cdn';
+
+        const vision = await FilesetResolver.forVisionTasks(wasmRoot);
         this.visionRuntime = vision;
         // Lower tracking thresholds keep fast-moving signing hands locked in fast tracking mode
         // instead of dropping out and re-running the heavy full-frame palm detector!
@@ -230,13 +268,13 @@ export class HandTracker {
 
         try {
           this.landmarker = await HandLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: 'GPU' },
+            baseOptions: { modelAssetPath: handModelUrl, delegate: 'GPU' },
             ...handCommon,
           });
           this.lastTimings.handDelegate = 'GPU';
         } catch {
           this.landmarker = await HandLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: 'CPU' },
+            baseOptions: { modelAssetPath: handModelUrl, delegate: 'CPU' },
             ...handCommon,
           });
           this.lastTimings.handDelegate = 'CPU';
@@ -253,7 +291,7 @@ export class HandTracker {
         };
         try {
           this.poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath: POSE_MODEL_URL, delegate: 'CPU' },
+            baseOptions: { modelAssetPath: poseModelUrl, delegate: 'CPU' },
             ...poseCommon,
           });
           this.lastTimings.poseDelegate = 'CPU';
@@ -272,7 +310,7 @@ export class HandTracker {
         };
         try {
           this.faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath: FACE_MODEL_URL, delegate: 'CPU' },
+            baseOptions: { modelAssetPath: faceModelUrl, delegate: 'CPU' },
             ...faceCommon,
           });
           this.lastTimings.faceDelegate = 'CPU';

@@ -244,3 +244,40 @@ export function analyzeFacialBlendshapes(
     headPose,
   };
 }
+
+export type BodyPostureCue = 'neutral' | 'lean-forward' | 'shoulder-tilt';
+
+/**
+ * Extracts coarse upper-body non-manual posture cues (shoulder tilt / forward lean)
+ * from MediaPipe Pose landmarks (0 = nose, 11 = left shoulder, 12 = right shoulder).
+ * Used strictly as supporting contextual evidence alongside facial NMM.
+ */
+export function analyzeBodyPosture(
+  pose: ReadonlyArray<{ x: number; y: number; z: number }> | null | undefined,
+): BodyPostureCue {
+  if (!pose || pose.length <= 12) return 'neutral';
+  const nose = pose[0];
+  const ls = pose[11];
+  const rs = pose[12];
+  if (!ls || !rs) return 'neutral';
+
+  const shoulderWidth = Math.hypot(ls.x - rs.x, ls.y - rs.y);
+  if (shoulderWidth < 0.08) return 'neutral';
+
+  // Shoulder tilt angle relative to horizontal
+  const tiltDeg = Math.abs(Math.atan2(ls.y - rs.y, ls.x - rs.x) * RAD_TO_DEG);
+  const normalizedTilt = Math.min(tiltDeg, Math.abs(180 - tiltDeg));
+  if (normalizedTilt >= 12) {
+    return 'shoulder-tilt';
+  }
+
+  // Forward lean: nose noticeably closer to camera (more negative Z) than shoulder midpoint
+  if (nose) {
+    const shMidZ = (ls.z + rs.z) * 0.5;
+    if (shMidZ - nose.z >= 0.22) {
+      return 'lean-forward';
+    }
+  }
+
+  return 'neutral';
+}

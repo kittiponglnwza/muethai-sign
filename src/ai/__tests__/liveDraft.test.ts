@@ -187,7 +187,7 @@ describe('dominantFaceCue, labels, and prompt hints', () => {
 
   it('returns labels and hints only for active cues', () => {
     expect(faceCueLabelTh('question-yn')).toContain('เลิกคิ้ว');
-    expect(faceCuePromptHint('negation')).toContain('negate');
+    expect(faceCuePromptHint('negation')).toContain('negation');
     expect(faceCueLabelTh('neutral')).toBeNull();
     expect(faceCueLabelTh('mouthing')).toBeNull();
     expect(faceCueLabelTh(null)).toBeNull();
@@ -205,5 +205,46 @@ describe('withTimeout', () => {
   it('rejects slow promises with the provided label', async () => {
     const never = new Promise<string>(() => {});
     await expect(withTimeout(never, 20, 'ช้าเกินไป')).rejects.toThrow('ช้าเกินไป');
+  });
+});
+
+describe('Offline consent gate & NmmSegmentAccumulator', () => {
+  it('never routes to vision when allowCloudVision is false', () => {
+    expect(
+      pickInterpreterRoute({
+        tokenCount: 0,
+        frameCount: 8,
+        motionSamples: 10,
+        minFrames: 3,
+        allowCloudVision: false,
+      }),
+    ).toBe('none');
+  });
+
+  it('aggregates facial NMM intensity, frame counts, and posture cue cleanly', async () => {
+    const { NmmSegmentAccumulator } = await import('../liveDraft');
+    const acc = new NmmSegmentAccumulator();
+    for (let i = 0; i < 6; i++) {
+      acc.push(
+        {
+          grammarCue: 'question-yn',
+          browRaise: 0.65,
+          browFurrow: 0.1,
+          smile: 0.1,
+          frown: 0.05,
+        },
+        'lean-forward',
+      );
+    }
+    const ev = acc.getEvidence();
+    expect(ev.cue).toBe('question-yn');
+    expect(ev.cueFrames).toBe(6);
+    expect(ev.totalFrames).toBe(6);
+    expect(ev.avgIntensity).toBeCloseTo(0.65, 5);
+    expect(ev.postureCue).toBe('lean-forward');
+
+    acc.reset();
+    expect(acc.getEvidence().cue).toBeNull();
+    expect(acc.getEvidence().totalFrames).toBe(0);
   });
 });

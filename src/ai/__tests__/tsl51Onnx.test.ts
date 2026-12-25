@@ -111,3 +111,59 @@ describe('TSL-51 v3 Close-Up-Proof Isotropic Preprocessing', () => {
     expect(rhPresentCount).toBeGreaterThanOrEqual(18);
   });
 });
+
+describe('Real local ONNX model loading & offline inference (public/models/tsl51_model.onnx)', () => {
+  it('loads the real 167-class ONNX model locally with zero network/API keys and produces calibrated output', async () => {
+    const fs = await import('node:fs/promises');
+    const path = await import('node:path');
+    const { pathToFileURL } = await import('node:url');
+    const { Tsl51OnnxRecognizer } = await import('../tsl51Onnx');
+
+    const root = process.cwd();
+    const modelPath = path.join(root, 'public/models/tsl51_model.onnx');
+    const labelPath = path.join(root, 'public/models/label_map.json');
+    const wasmDirUrl = pathToFileURL(
+      path.join(root, 'node_modules/onnxruntime-web/dist/'),
+    ).href;
+
+    const recognizer = new Tsl51OnnxRecognizer(1500, undefined, {
+      wasmPaths: wasmDirUrl,
+      loadModelBytes: async () => new Uint8Array(await fs.readFile(modelPath)),
+      loadLabels: async () => JSON.parse(await fs.readFile(labelPath, 'utf8')),
+    });
+
+    const ok = await recognizer.init();
+    expect(ok).toBe(true);
+    expect(recognizer.isReady()).toBe(true);
+    expect(recognizer.getLastError()).toBeNull();
+
+    const caps = recognizer.getCapabilities();
+    expect(caps.recognitionParadigm).toBe('isolated-sliding-window');
+    expect(caps.totalClasses).toBe(167);
+    expect(caps.vocabSize).toBe(166);
+    expect(caps.inputShape).toEqual([1, 24, 128]);
+    expect(caps.runsFullyOffline).toBe(true);
+
+    // Feed 14 synthetic active-hand frames into the real ONNX session
+    for (let t = 0; t < 14; t++) {
+      const frame: TrackingFrame = {
+        pose: makePose(-0.2, 4 / 3, false),
+        hands: [
+          {
+            handedness: 'Right',
+            landmarks: makeHand(0.42 + t * 0.01, 0.42 - t * 0.006, 4 / 3, -0.04),
+            score: 0.96,
+          },
+        ],
+      };
+      recognizer.pushFrame(frame, t * 50, 640, 480);
+    }
+
+    const pred = await recognizer.predictLatest(700);
+    expect(pred).not.toBeNull();
+    expect(pred!.top3).toHaveLength(3);
+    expect(Number.isFinite(pred!.confidence)).toBe(true);
+    expect(pred!.latencyMs).toBeGreaterThan(0);
+    expect(['high', 'medium', 'low', 'unknown']).toContain(pred!.confidenceTier);
+  });
+});

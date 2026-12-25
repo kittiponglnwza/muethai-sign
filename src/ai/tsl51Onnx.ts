@@ -1,6 +1,12 @@
-import type * as OrtNamespace from 'onnxruntime-web';
+import type * as OrtNamespace from 'onnxruntime-web/wasm';
 import { Point3D } from '../engine';
 import { TrackingFrame } from '../vision/handTracker';
+import type {
+  ConfidenceTier,
+  SignRecognitionPrediction,
+  SignRecognizerCapabilities,
+  SignRecognizerEngine,
+} from './signRecognizer';
 import {
   CalibratedTsl51Decision,
   CalibrationConfig,
@@ -15,21 +21,30 @@ import {
 export type {
   CalibratedTsl51Decision,
   CalibrationConfig,
+  ConfidenceTier,
   SegmentedSignToken,
   Tsl51LabelInfo,
 } from './tsl51Pipeline';
+export type {
+  SignRecognitionPrediction,
+  SignRecognizerCapabilities,
+  SignRecognizerEngine,
+} from './signRecognizer';
 
-export interface Tsl51Prediction {
-  top1: Tsl51LabelInfo;
-  confidence: number;
-  isNull: boolean;
-  top3: Array<{ label: Tsl51LabelInfo; confidence: number }>;
-  latencyMs: number;
-  decision: CalibratedTsl51Decision;
-  committedToken: SegmentedSignToken | null;
-}
+export type Tsl51Prediction = SignRecognitionPrediction;
 
 export type RawFrameSnapshot = FrameSnapshotLike;
+
+export interface Tsl51OnnxOptions {
+  modelUrl?: string;
+  labelMapUrl?: string;
+  /** Optional custom WASM paths (used in Node/Vitest or custom hosting). */
+  wasmPaths?: OrtNamespace.Env.WasmFilePaths | string;
+  /** Optional model loader override (enables direct filesystem loading in tests). */
+  loadModelBytes?: () => Promise<Uint8Array>;
+  /** Optional label-map loader override (enables direct filesystem loading in tests). */
+  loadLabels?: () => Promise<Tsl51LabelInfo[]>;
+}
 
 export const TSL51_SEQ_LEN = 24;
 export const TSL51_FEAT_DIM = 128;
@@ -269,9 +284,14 @@ export function buildTsl51InputTensor(
 }
 
 /**
- * In-browser real-time Thai Sign Language (TSL-51) ONNX recognizer (v3 Fast Hands-Only Multi-Stream).
+ * In-browser real-time Thai Sign Language (TSL-166) ONNX recognizer
+ * (v4 Fast Hands-Only SE-ResNet-TCN, 166 isolated signs/phrases + null_act = 167 classes).
+ *
+ * Loads its ONNX Runtime WASM binary from local bundled assets (no CDN required).
+ * Implements `SignRecognizerEngine` so future models (e.g. continuous CSLR) can
+ * be swapped in without modifying application orchestration.
  */
-export class Tsl51OnnxRecognizer {
+export class Tsl51OnnxRecognizer implements SignRecognizerEngine {
   private ort: typeof OrtNamespace | null = null;
   private session: OrtNamespace.InferenceSession | null = null;
   private labels: Tsl51LabelInfo[] = [];
@@ -282,12 +302,18 @@ export class Tsl51OnnxRecognizer {
   private readonly windowMs: number;
   private readonly smoother: TemporalVoteSmoother;
   private readonly segmenter: ContinuousSignSegmenter;
+  private readonly options: Tsl51OnnxOptions;
   private busy = false;
 
-  constructor(windowMs = 1300, calibration?: Partial<CalibrationConfig>) {
+  constructor(
+    windowMs = 1300,
+    calibration?: Partial<CalibrationConfig>,
+    options: Tsl51OnnxOptions = {},
+  ) {
     this.windowMs = windowMs;
     this.smoother = new TemporalVoteSmoother(calibration);
     this.segmenter = new ContinuousSignSegmenter();
+    this.options = options;
   }
 
   async init(): Promise<boolean> {
@@ -296,26 +322,43 @@ export class Tsl51OnnxRecognizer {
 
     this.initPromise = (async () => {
       try {
-        const ort = await import('onnxruntime-web');
-        ort.env.wasm.wasmPaths =
-          'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
+        const ort = await import('onnxruntime-web/wasm');
+        if (this.options.wasmPaths) {
+          ort.env.wasm.wasmPaths = this.options.wasmPaths;
+        } else {
+          // Local bundled WASM asset — zero CDN network dependency for ONNX inference.
+          const wasmMod = await import('onnxruntime-web/ort-wasm-simd-threaded.wasm?url');
+          ort.env.wasm.wasmPaths = { wasm: wasmMod.default };
+        }
         ort.env.wasm.numThreads = 1;
 
-        const [labelResp, session] = await Promise.all([
-          fetch('/models/label_map.json'),
-          ort.InferenceSession.create('/models/tsl51_model.onnx', {
-            executionProviders: ['wasm'],
-          }),
-        ]);
-        if (!labelResp.ok) throw new Error('Failed to load /models/label_map.json');
-        this.labels = (await labelResp.json()) as Tsl51LabelInfo[];
+        const labelUrl = this.options.labelMapUrl ?? '/models/label_map.json';
+        const modelUrl = this.options.modelUrl ?? '/models/tsl51_model.onnx';
+
+        const loadLabels = async (): Promise<Tsl51LabelInfo[]> => {
+          if (this.options.loadLabels) return this.options.loadLabels();
+          const resp = await fetch(labelUrl);
+          if (!resp.ok) throw new Error(`Failed to load ${labelUrl}`);
+          return (await resp.json()) as Tsl51LabelInfo[];
+        };
+
+        const createSession = async (): Promise<OrtNamespace.InferenceSession> => {
+          if (this.options.loadModelBytes) {
+            const bytes = await this.options.loadModelBytes();
+            return ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
+          }
+          return ort.InferenceSession.create(modelUrl, { executionProviders: ['wasm'] });
+        };
+
+        const [labels, session] = await Promise.all([loadLabels(), createSession()]);
+        this.labels = labels;
         this.ort = ort;
         this.session = session;
         this.lastError = null;
         return true;
       } catch (err) {
         this.lastError = err instanceof Error ? err.message : String(err);
-        console.warn('TSL-51 ONNX model unavailable:', err);
+        console.warn('TSL ONNX model unavailable:', err);
         this.initPromise = null;
         return false;
       }
@@ -332,6 +375,23 @@ export class Tsl51OnnxRecognizer {
     return this.lastError;
   }
 
+  getCapabilities(): SignRecognizerCapabilities {
+    const totalClasses = this.labels.length || 167;
+    const vocabSize = this.labels.length
+      ? this.labels.filter((l) => !l.is_null).length
+      : 166;
+    return {
+      id: 'tsl166-se-resnet-tcn-v4',
+      displayName: `TSL-${vocabSize} ONNX (Isolated-Clip Sliding Window)`,
+      recognitionParadigm: 'isolated-sliding-window',
+      vocabSize,
+      totalClasses,
+      inputShape: [1, TSL51_SEQ_LEN, TSL51_FEAT_DIM],
+      supportsUnknownDetection: true,
+      runsFullyOffline: true,
+    };
+  }
+
   getLabels(): readonly Tsl51LabelInfo[] {
     return this.labels;
   }
@@ -342,6 +402,18 @@ export class Tsl51OnnxRecognizer {
 
   removeLastSegmentedToken(): SegmentedSignToken | undefined {
     return this.segmenter.removeLast();
+  }
+
+  removeSegmentedTokenAt(index: number): SegmentedSignToken | undefined {
+    return this.segmenter.removeAt(index);
+  }
+
+  replaceSegmentedTokenAt(index: number, nextThai: string): SegmentedSignToken | undefined {
+    return this.segmenter.replaceAt(index, nextThai);
+  }
+
+  allowRepeatLastSign(): void {
+    this.segmenter.allowRepeat();
   }
 
   clearSegmentedTokens(): void {
@@ -393,6 +465,7 @@ export class Tsl51OnnxRecognizer {
       const nullLabel = this.labels.find((l) => l.is_null) ?? this.labels[0];
       const idleDecision: CalibratedTsl51Decision = {
         status: 'idle',
+        confidenceTier: 'low',
         top1: nullLabel,
         confidence: 0,
         margin: 0,
@@ -409,7 +482,9 @@ export class Tsl51OnnxRecognizer {
       return {
         top1: nullLabel,
         confidence: 0,
+        confidenceTier: 'low',
         isNull: true,
+        isUnknown: false,
         top3: idleDecision.top3,
         latencyMs: 0,
         decision: idleDecision,
@@ -431,10 +506,13 @@ export class Tsl51OnnxRecognizer {
       const decision = this.smoother.update(logits, this.labels, motion);
       const committedToken = this.segmenter.push(decision, nowMs);
 
+      const tier: ConfidenceTier = decision.confidenceTier;
       return {
         top1: decision.top1,
         confidence: decision.confidence,
+        confidenceTier: tier,
         isNull: decision.status === 'idle' || decision.status === 'null' || decision.top1.is_null,
+        isUnknown: decision.status === 'unknown',
         top3: decision.top3,
         latencyMs: performance.now() - t0,
         decision,

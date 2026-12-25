@@ -12,7 +12,6 @@ export default defineConfig({
         manualChunks(id) {
           if (id.includes('onnxruntime-web')) return 'vendor-ort';
           if (id.includes('@mediapipe/tasks-vision')) return 'vendor-mediapipe';
-          if (id.includes('@google/genai')) return 'vendor-genai';
           return undefined;
         },
       },

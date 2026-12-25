@@ -1,9 +1,14 @@
+import type { ConfidenceTier } from './signRecognizer';
+
+export type { ConfidenceTier } from './signRecognizer';
+
 export interface Tsl51LabelInfo {
   id: number;
   sign_id: string;
   thai: string;
   english: string;
   is_null: boolean;
+  source?: string;
 }
 
 export interface FrameSnapshotLike {
@@ -29,6 +34,13 @@ export interface CalibrationConfig {
   minMargin: number;
   /** Maximum normalized Shannon entropy [0..1] allowed for acceptance. */
   maxEntropy: number;
+  /** Thresholds separating High confidence from Medium confidence among recognized signs. */
+  highConfidenceThreshold: number;
+  highConfidenceMargin: number;
+  highConfidenceMaxEntropy: number;
+  /** Thresholds identifying active out-of-vocabulary / unknown signs rather than guessing. */
+  unknownMaxConfidence: number;
+  unknownMinEntropy: number;
   /** Threshold on null_act probability to classify as null/rest. */
   nullThreshold: number;
   /** Minimum motion energy (shoulder-normalized) below which non-strong frames are treated as idle. */
@@ -48,6 +60,11 @@ export const DEFAULT_CALIBRATION_CONFIG: CalibrationConfig = {
   minConfidence: 0.54,
   minMargin: 0.18,
   maxEntropy: 0.62,
+  highConfidenceThreshold: 0.78,
+  highConfidenceMargin: 0.28,
+  highConfidenceMaxEntropy: 0.45,
+  unknownMaxConfidence: 0.34,
+  unknownMinEntropy: 0.76,
   nullThreshold: 0.32,
   idleMotionThreshold: 0.016,
   minHandPresenceRatio: 0.35,
@@ -56,10 +73,11 @@ export const DEFAULT_CALIBRATION_CONFIG: CalibrationConfig = {
   minConsistentVotes: 3,
 };
 
-export type Tsl51DecisionStatus = 'idle' | 'null' | 'uncertain' | 'recognized';
+export type Tsl51DecisionStatus = 'idle' | 'null' | 'uncertain' | 'unknown' | 'recognized';
 
 export interface CalibratedTsl51Decision {
   status: Tsl51DecisionStatus;
+  confidenceTier: ConfidenceTier;
   top1: Tsl51LabelInfo;
   confidence: number;
   margin: number;
@@ -77,7 +95,10 @@ export interface SegmentedSignToken {
   thai: string;
   english: string;
   confidence: number;
+  confidenceTier: ConfidenceTier;
   timestampMs: number;
+  /** True when the user manually edited this token in the queue. */
+  isEdited?: boolean;
 }
 
 export interface SegmenterConfig {
@@ -94,6 +115,31 @@ export const DEFAULT_SEGMENTER_CONFIG: SegmenterConfig = {
   boundaryFrames: 2,
   maxTokens: 64,
 };
+
+/**
+ * Maps calibrated recognition metrics into the 4-level uncertainty taxonomy.
+ */
+export function classifyConfidenceTier(
+  status: Tsl51DecisionStatus,
+  confidence: number,
+  margin: number,
+  entropy: number,
+  config: Pick<
+    CalibrationConfig,
+    'highConfidenceThreshold' | 'highConfidenceMargin' | 'highConfidenceMaxEntropy'
+  > = DEFAULT_CALIBRATION_CONFIG,
+): ConfidenceTier {
+  if (status === 'unknown') return 'unknown';
+  if (status !== 'recognized') return 'low';
+  if (
+    confidence >= config.highConfidenceThreshold &&
+    margin >= config.highConfidenceMargin &&
+    entropy <= config.highConfidenceMaxEntropy
+  ) {
+    return 'high';
+  }
+  return 'medium';
+}
 
 /**
  * Temperature-scaled softmax for calibrating neural logits.
@@ -295,6 +341,7 @@ export class TemporalVoteSmoother {
     ) {
       return {
         status: 'idle',
+        confidenceTier: 'low',
         top1: nullEntry ?? top1Label,
         confidence: top1Conf,
         margin,
@@ -315,6 +362,7 @@ export class TemporalVoteSmoother {
     if (top1Label.is_null || nullProb >= this.config.nullThreshold) {
       return {
         status: 'null',
+        confidenceTier: 'low',
         top1: nullEntry ?? top1Label,
         confidence: nullProb,
         margin,
@@ -328,10 +376,32 @@ export class TemporalVoteSmoother {
       };
     }
 
-    // 3. Confidence, margin, entropy, and temporal voting checks
+    // 3. Unknown / out-of-vocabulary detection: active signing whose posterior is flat/diffuse
+    if (
+      top1Conf <= this.config.unknownMaxConfidence ||
+      (top1Conf < this.config.minConfidence && entropy >= this.config.unknownMinEntropy)
+    ) {
+      return {
+        status: 'unknown',
+        confidenceTier: 'unknown',
+        top1: top1Label,
+        confidence: top1Conf,
+        margin,
+        entropy,
+        nullProbability: nullProb,
+        motionEnergy: motion.motionEnergy,
+        handPresenceRatio: motion.handPresenceRatio,
+        voteCount: 0,
+        top3,
+        rejectReason: 'ท่าทางนี้อาจอยู่นอกคลังคำที่รองรับ (Unknown) — ระบบจะไม่เดาคำ',
+      };
+    }
+
+    // 4. Confidence, margin, entropy, and temporal voting checks
     if (top1Conf < this.config.minConfidence) {
       return {
         status: 'uncertain',
+        confidenceTier: 'low',
         top1: top1Label,
         confidence: top1Conf,
         margin,
@@ -341,13 +411,14 @@ export class TemporalVoteSmoother {
         handPresenceRatio: motion.handPresenceRatio,
         voteCount,
         top3,
-        rejectReason: 'ความมั่นใจต่ำกว่าเกณฑ์',
+        rejectReason: 'ความมั่นใจต่ำกว่าเกณฑ์ — ยังไม่สรุปคำ',
       };
     }
 
     if (margin < this.config.minMargin || entropy > this.config.maxEntropy) {
       return {
         status: 'uncertain',
+        confidenceTier: 'low',
         top1: top1Label,
         confidence: top1Conf,
         margin,
@@ -367,6 +438,7 @@ export class TemporalVoteSmoother {
     if (voteCount < this.config.minConsistentVotes && !fastTrackStrong) {
       return {
         status: 'uncertain',
+        confidenceTier: 'low',
         top1: top1Label,
         confidence: top1Conf,
         margin,
@@ -382,6 +454,13 @@ export class TemporalVoteSmoother {
 
     return {
       status: 'recognized',
+      confidenceTier: classifyConfidenceTier(
+        'recognized',
+        top1Conf,
+        margin,
+        entropy,
+        this.config,
+      ),
       top1: top1Label,
       confidence: top1Conf,
       margin,
@@ -432,6 +511,42 @@ export class ContinuousSignSegmenter {
     return removed;
   }
 
+  /** Removes a specific token by index (manual correction). */
+  removeAt(index: number): SegmentedSignToken | undefined {
+    if (index < 0 || index >= this.tokens.length) return undefined;
+    const [removed] = this.tokens.splice(index, 1);
+    const prev = this.tokens[this.tokens.length - 1];
+    this.lastSignId = prev ? prev.signId : null;
+    this.lastThai = prev ? prev.thai : null;
+    this.readyForRepeat = true;
+    return removed;
+  }
+
+  /** Replaces a token's Thai text in place (manual user correction). */
+  replaceAt(index: number, nextThai: string): SegmentedSignToken | undefined {
+    const trimmed = nextThai.trim();
+    if (!trimmed || index < 0 || index >= this.tokens.length) return undefined;
+    const existing = this.tokens[index];
+    const updated: SegmentedSignToken = {
+      ...existing,
+      thai: trimmed,
+      confidence: 1,
+      confidenceTier: 'high',
+      isEdited: true,
+    };
+    this.tokens[index] = updated;
+    if (index === this.tokens.length - 1) {
+      this.lastThai = trimmed;
+    }
+    return updated;
+  }
+
+  /** Explicitly allows the user to repeat the previous sign without waiting for a rest boundary. */
+  allowRepeat(): void {
+    this.readyForRepeat = true;
+    this.restStreak = this.config.boundaryFrames;
+  }
+
   /**
    * Removes the first `count` tokens (already finalized into a spoken sentence)
    * while keeping any newer tokens that arrived during AI composition.
@@ -478,6 +593,7 @@ export class ContinuousSignSegmenter {
       thai,
       english: decision.top1.english,
       confidence: decision.confidence,
+      confidenceTier: decision.confidenceTier,
       timestampMs: nowMs,
     };
 

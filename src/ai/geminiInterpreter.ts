@@ -1,6 +1,12 @@
-import { GoogleGenAI } from '@google/genai';
-
-const STORAGE_KEY_API = 'muethai_gemini_api_key_v1';
+/**
+ * Optional server-proxied Gemini Cloud client.
+ *
+ * Security & offline-first guarantees:
+ *  - API keys live strictly server-side (`process.env.GEMINI_API_KEY` in `api/interpret.ts`).
+ *  - Zero `@google/genai` SDK or secret key storage in browser code.
+ *  - All calls support AbortController timeout and structured error classification so
+ *    offline mode always remains functional without an API key or network connection.
+ */
 
 export interface GeminiSignResponse {
   model?: string;
@@ -15,21 +21,25 @@ export interface GeminiSignResponse {
   score?: number;
 }
 
-export function getSavedGeminiKey(): string {
-  try {
-    return localStorage.getItem(STORAGE_KEY_API) ?? '';
-  } catch {
-    return '';
-  }
-}
+export type CloudErrorCode =
+  | 'disabled'
+  | 'offline'
+  | 'unauthorized'
+  | 'rate-limit'
+  | 'timeout'
+  | 'invalid-response'
+  | 'unavailable'
+  | 'network';
 
-export function saveGeminiKey(key: string): void {
-  try {
-    const trimmed = key.trim();
-    if (trimmed) localStorage.setItem(STORAGE_KEY_API, trimmed);
-    else localStorage.removeItem(STORAGE_KEY_API);
-  } catch {
-    // ignore storage errors
+export class CloudInterpreterError extends Error {
+  readonly code: CloudErrorCode;
+  readonly httpStatus?: number;
+
+  constructor(code: CloudErrorCode, message: string, httpStatus?: number) {
+    super(message);
+    this.name = 'CloudInterpreterError';
+    this.code = code;
+    this.httpStatus = httpStatus;
   }
 }
 
@@ -37,6 +47,7 @@ let sharedScratchCanvas: HTMLCanvasElement | null = null;
 
 /**
  * Captures a single clean JPEG base64 keyframe from the live webcam.
+ * Only called when the user explicitly opts in to cloud vision features.
  */
 export function captureSingleKeyframe(
   video: HTMLVideoElement,
@@ -64,7 +75,7 @@ export function captureSingleKeyframe(
 
 /**
  * Captures `frameCount` evenly spaced JPEG frames from the active webcam
- * over `durationMs` so Gemini Vision sees full hand motion, two hands, and body cues.
+ * over `durationMs` when the user explicitly triggers cloud vision coaching or translation.
  */
 export async function captureVideoKeyframes(
   video: HTMLVideoElement,
@@ -95,56 +106,6 @@ export async function captureVideoKeyframes(
   return frames;
 }
 
-function buildDirectPrompt(
-  mode: 'translate' | 'coach' | 'compose',
-  targetSign?: string,
-  kinematics?: string[],
-  recognizedSigns?: string[],
-  faceHint?: string,
-): string {
-  const faceBlock = faceHint ? `\n${faceHint}\n` : '';
-  const kin = kinematics?.length ? `\nTelemetry:\n${kinematics.join('\n')}\n` : '';
-  const signsBlock = recognizedSigns?.length
-    ? `\nConfirmed offline TSL-51 recognized sign tokens (ordered): [${recognizedSigns.join(' → ')}]\n`
-    : '';
-
-  if (mode === 'compose') {
-    return [
-      'You are an expert Thai Sign Language (TSL) linguist converting a raw stream of recognized TSL sign tokens into clean, natural, fluent spoken Thai sentences.',
-      'Important TSL grammar & denoising rules:',
-      '1. TSL uses SOV / OSV / Topic-Comment order, so reorder into natural Thai SVO (e.g., ["ฉัน", "ข้าว", "กิน"] -> "ฉันกินข้าว", ["ขนมปัง", "ฉัน", "กิน"] -> "ฉันกินขนมปัง", ["ภาษามือ", "ฉัน", "เรียน", "ชอบ"] -> "ฉันชอบเรียนภาษามือ", ["วันนี้", "คุณ", "ข้าว", "กิน", "ไป", "ที่ไหน"] -> "วันนี้คุณไปกินข้าวที่ไหน").',
-      '2. Ignore obvious single-token sliding-window transition glitches that make no grammatical sense with neighboring signs, deduplicate consecutive repeats, and split multiple sentences cleanly.',
-      '3. Never invent new names, places, or facts not supported by the core tokens.',
-      '4. If a facial non-manual marker (NMM) is given below, use it to choose the sentence type and natural Thai ending.',
-      signsBlock,
-      faceBlock,
-      'Return ONLY valid JSON with no markdown fences:',
-      '{"isSigning": true, "thai": "natural fluent spoken Thai sentence(s)", "english": "natural fluent English translation", "signsDetected": ["cleaned core Thai glosses"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note explaining how Gemini reordered and denoised the TSL tokens"}',
-    ].join('\n');
-  }
-
-  if (mode === 'coach' && targetSign) {
-    return [
-      'You are an encouraging Thai Sign Language (TSL) tutor reviewing chronological webcam frames.',
-      kin,
-      `The learner is practicing: "${targetSign}".`,
-      'Return ONLY valid JSON with no markdown fences:',
-      '{"passed": boolean, "score": number (0-100), "isSigning": boolean, "thai": "short Thai summary", "english": "short English summary", "signsDetected": ["..."], "confidence": "high"|"medium"|"low", "coachingTipTh": "clear 1-sentence Thai coaching advice"}',
-    ].join('\n');
-  }
-
-  return [
-    'You are a professional live Thai Sign Language (TSL) interpreter.',
-    'Translate the full sequence of webcam frames into natural, fluent spoken Thai.',
-    'Strict anti-hallucination rule: never invent words not supported by visible hand/body cues. If idle or resting, set "isSigning": false, "signsDetected": [], and "confidence": "low".',
-    kin,
-    signsBlock,
-    faceBlock,
-    'Return ONLY valid JSON with no markdown fences:',
-    '{"isSigning": boolean, "thai": "natural fluent spoken Thai sentence", "english": "natural English translation", "signsDetected": ["..."], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note of observed motion"}',
-  ].join('\n');
-}
-
 export function parseJsonSafe(raw: string): GeminiSignResponse {
   const cleaned = raw
     .trim()
@@ -157,7 +118,13 @@ export function parseJsonSafe(raw: string): GeminiSignResponse {
     firstBrace >= 0 && lastBrace > firstBrace
       ? cleaned.slice(firstBrace, lastBrace + 1)
       : cleaned;
-  const parsed = JSON.parse(slice) as Partial<GeminiSignResponse>;
+  let parsed: Partial<GeminiSignResponse>;
+  try {
+    parsed = JSON.parse(slice) as Partial<GeminiSignResponse>;
+  } catch {
+    throw new CloudInterpreterError('invalid-response', 'Cloud AI ตอบกลับรูปแบบข้อมูลไม่ถูกต้อง');
+  }
+
   const isSigning = typeof parsed.isSigning === 'boolean' ? parsed.isSigning : true;
   return {
     isSigning,
@@ -179,11 +146,7 @@ export function parseJsonSafe(raw: string): GeminiSignResponse {
   };
 }
 
-/**
- * Sends captured motion keyframes + Pose/Hand kinematic telemetry (or segmented
- * TSL-51 glosses in `compose` mode) to `/api/interpret`.
- */
-export async function interpretSignFrames(params: {
+export interface InterpretSignParams {
   frames: string[];
   kinematics?: string[];
   recognizedSigns?: string[];
@@ -192,14 +155,47 @@ export async function interpretSignFrames(params: {
   faceHint?: string;
   mode: 'translate' | 'coach' | 'compose';
   targetSign?: string;
-  apiKey?: string;
-}): Promise<GeminiSignResponse> {
-  const apiKey = (params.apiKey ?? getSavedGeminiKey()).trim();
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}
+
+/**
+ * Sends an optional interpretation request to the server-side `/api/interpret` endpoint.
+ * Never embeds or sends API keys from the browser.
+ */
+export async function interpretSignFrames(
+  params: InterpretSignParams,
+): Promise<GeminiSignResponse> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new CloudInterpreterError(
+      'offline',
+      'อุปกรณ์กำลังออฟไลน์ — ใช้การแปลออฟไลน์แทน',
+    );
+  }
+
+  const timeoutMs = params.timeoutMs ?? 6000;
+  const controller = new AbortController();
+  let timedOut = false;
+
+  const onExternalAbort = (): void => controller.abort();
+  if (params.signal) {
+    if (params.signal.aborted) {
+      controller.abort();
+    } else {
+      params.signal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
 
   try {
     const resp = await fetch('/api/interpret', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
       body: JSON.stringify({
         frames: params.frames,
         kinematics: params.kinematics,
@@ -208,66 +204,85 @@ export async function interpretSignFrames(params: {
         faceHint: params.faceHint,
         mode: params.mode,
         targetSign: params.targetSign,
-        apiKey: apiKey || undefined,
       }),
     });
 
     if (resp.ok) {
-      return (await resp.json()) as GeminiSignResponse;
+      const data = (await resp.json().catch(() => null)) as Partial<GeminiSignResponse> | null;
+      if (!data || typeof data !== 'object') {
+        throw new CloudInterpreterError(
+          'invalid-response',
+          'Cloud AI ส่งข้อมูลกลับไม่สมบูรณ์',
+          resp.status,
+        );
+      }
+      return {
+        model: data.model,
+        provider: data.provider,
+        isSigning: typeof data.isSigning === 'boolean' ? data.isSigning : true,
+        thai: typeof data.thai === 'string' ? data.thai.trim() : '',
+        english: typeof data.english === 'string' ? data.english.trim() : '',
+        signsDetected: Array.isArray(data.signsDetected)
+          ? data.signsDetected.filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+          : [],
+        confidence:
+          data.confidence === 'high' || data.confidence === 'medium'
+            ? data.confidence
+            : 'low',
+        coachingTipTh: typeof data.coachingTipTh === 'string' ? data.coachingTipTh : undefined,
+        passed: typeof data.passed === 'boolean' ? data.passed : undefined,
+        score:
+          typeof data.score === 'number' && Number.isFinite(data.score)
+            ? Math.max(0, Math.min(100, Math.round(data.score)))
+            : undefined,
+      };
     }
 
-    if (resp.status !== 404) {
-      const errData = (await resp.json().catch(() => ({}))) as { error?: string };
-      throw new Error(errData.error || `Server error (${resp.status})`);
+    const errData = (await resp.json().catch(() => ({}))) as { error?: string };
+    const serverMsg = errData.error || `Cloud service error (${resp.status})`;
+
+    if (resp.status === 401 || resp.status === 403 || resp.status === 503) {
+      throw new CloudInterpreterError(
+        'unauthorized',
+        errData.error || 'ยังไม่ได้เปิดใช้งาน Cloud AI บนเซิร์ฟเวอร์ (ใช้งานโหมดออฟไลน์ได้ตามปกติ)',
+        resp.status,
+      );
     }
+    if (resp.status === 429) {
+      throw new CloudInterpreterError(
+        'rate-limit',
+        errData.error || 'Cloud AI ถูกใช้งานเต็มโควตาชั่วคราว — ใช้ผลลัพธ์ออฟไลน์แทน',
+        resp.status,
+      );
+    }
+    if (resp.status === 404) {
+      throw new CloudInterpreterError(
+        'unavailable',
+        'โหมดโลคอลไม่มีเซิร์ฟเวอร์ Cloud AI (/api/interpret) — ใช้งานโหมดออฟไลน์ได้ 100%',
+        resp.status,
+      );
+    }
+
+    throw new CloudInterpreterError('network', serverMsg, resp.status);
   } catch (err) {
-    if (!(err instanceof TypeError) && !String(err).includes('404')) {
-      throw err;
+    if (err instanceof CloudInterpreterError) throw err;
+    if (timedOut) {
+      throw new CloudInterpreterError(
+        'timeout',
+        'Cloud AI ตอบกลับช้าเกินกำหนด — ใช้คำแปลออฟไลน์แทน',
+      );
+    }
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new CloudInterpreterError('disabled', 'ยกเลิกคำขอ Cloud AI แล้ว');
+    }
+    throw new CloudInterpreterError(
+      'network',
+      err instanceof Error ? err.message : 'ไม่สามารถเชื่อมต่อ Cloud AI ได้',
+    );
+  } finally {
+    clearTimeout(timer);
+    if (params.signal) {
+      params.signal.removeEventListener('abort', onExternalAbort);
     }
   }
-
-  // Local vite dev fallback (never forces Vertex AI)
-  if (!apiKey) {
-    throw new Error('ยังไม่ได้ตั้งค่า GEMINI_API_KEY ใน Vercel Environment Variables');
-  }
-
-  const client = new GoogleGenAI({ apiKey });
-  const prompt = buildDirectPrompt(
-    params.mode,
-    params.targetSign,
-    params.kinematics,
-    params.recognizedSigns,
-    params.faceHint,
-  );
-  const models = [
-    'gemini-3.8-flash',
-    'gemini-3.6-flash',
-    'gemini-3.5-flash-lite',
-    'gemini-2.5-flash',
-  ] as const;
-  let lastErr = 'Gemini request failed';
-
-  for (const model of models) {
-    try {
-      const resp = await client.models.generateContent({
-        model,
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              { text: prompt },
-              ...params.frames.map((data) => ({
-                inlineData: { mimeType: 'image/jpeg', data },
-              })),
-            ],
-          },
-        ],
-      });
-      return { ...parseJsonSafe(resp.text ?? ''), model };
-    } catch (err) {
-      lastErr = err instanceof Error ? err.message : String(err);
-    }
-  }
-
-  throw new Error(lastErr);
 }
