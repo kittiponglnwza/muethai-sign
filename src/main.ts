@@ -13,6 +13,17 @@ import {
 import { DEFAULT_CALIBRATION_CONFIG } from './ai/tsl51Pipeline';
 import { composeNaturalThaiOffline } from './ai/tslSentenceComposer';
 import {
+  applyFaceCueToDraft,
+  decideAdaptivePause,
+  dominantFaceCue,
+  faceCueLabelTh,
+  faceCuePromptHint,
+  PAUSE_HANDS_GONE_MS,
+  PAUSE_IDLE_IN_FRAME_MS,
+  pickInterpreterRoute,
+  withTimeout,
+} from './ai/liveDraft';
+import {
   FingerFeedback,
   FingerState,
   MotionSignEngine,
@@ -30,6 +41,7 @@ import {
   LessonModule,
   renderLessonReferenceMedia,
 } from './ui/referenceArt';
+import type { FacialGrammarCue } from './vision/faceExpression';
 import {
   drawTrackingOverlay,
   HandTracker,
@@ -52,9 +64,10 @@ const LABEL_AI_COACH = 'ให้ Gemini ตรวจ (3 วิ)';
 
 // Sign-VAD & Live Interpreter tuning constants
 const AUTO_SAMPLE_INTERVAL_MS = 400;
-const AUTO_PAUSE_COMMIT_MS = 1100;
 const AUTO_MAX_FRAMES = 12;
 const AUTO_MIN_FRAMES = 3;
+const GEMINI_COMPOSE_TIMEOUT_MS = 4800;
+const AUTO_MAX_DRAFT_TOKENS = 24;
 const MANUAL_SAMPLE_INTERVAL_MS = 650;
 const MANUAL_MAX_FRAMES = 12;
 
@@ -124,9 +137,17 @@ let autoFrames: string[] = [];
 let autoKinematics: string[] = [];
 let autoStartAt = 0;
 let autoLastSampleAt = 0;
-let autoLastActiveHandAt = 0;
+let autoLastActivityAt = 0;
+let autoLastHandsSeenAt = 0;
+let autoMotionSamples = 0;
 let prevHandAnchor: { x: number; y: number } | null = null;
 let interpreterBusy = false;
+
+let draftActive = false;
+let liveDraftText = '';
+const segmentFaceCues = new Map<FacialGrammarCue, number>();
+let lastDraftFaceCue: FacialGrammarCue | null = null;
+let finalFlashTimer: number | null = null;
 
 let manualRecording = false;
 let manualFrames: string[] = [];
@@ -248,6 +269,11 @@ const interpSourceBadgeEl = $<HTMLSpanElement>('interp-source-badge');
 const speakingWaveEl = $<HTMLDivElement>('speaking-wave');
 const btnReplayLatest = $<HTMLButtonElement>('btn-replay-latest');
 const liveSpokenThaiEl = $<HTMLDivElement>('live-spoken-thai');
+const draftCountdownBarEl = $<HTMLDivElement>('draft-countdown-bar');
+const draftMetaRowEl = $<HTMLDivElement>('draft-meta-row');
+const draftHintEl = $<HTMLSpanElement>('draft-hint');
+const draftFaceCueEl = $<HTMLSpanElement>('draft-face-cue');
+const btnCommitNow = $<HTMLButtonElement>('btn-commit-now');
 const liveGlossWrapEl = $<HTMLDivElement>('live-gloss-wrap');
 const liveGlossRowEl = $<HTMLDivElement>('live-gloss-row');
 const liveSpokenEnEl = $<HTMLDivElement>('live-spoken-en');
@@ -369,7 +395,7 @@ function stateLabelTh(state: FingerState): string {
 
 function sourceDisplayLabel(source: OutputSourceKind): string {
   if (source === 'onnx-offline') return 'TSL-166 ออฟไลน์';
-  if (source === 'ai-composed') return 'Gemini AI เรียบเรียงประโยค';
+  if (source === 'ai-composed') return 'AI เรียบเรียงแล้ว';
   return 'AI แปลประโยค (Gemini Vision)';
 }
 
@@ -460,8 +486,106 @@ function resetAutoBuffer(): void {
   autoKinematics = [];
   autoStartAt = 0;
   autoLastSampleAt = 0;
-  autoLastActiveHandAt = 0;
+  autoLastActivityAt = 0;
+  autoLastHandsSeenAt = 0;
+  autoMotionSamples = 0;
   prevHandAnchor = null;
+}
+
+function resetSegmentFaceCues(): void {
+  segmentFaceCues.clear();
+  lastDraftFaceCue = null;
+  draftFaceCueEl.classList.add('hidden');
+  draftFaceCueEl.textContent = '';
+}
+
+function setDraftCountdown(progress: number): void {
+  const clamped = Math.max(0, Math.min(1, progress));
+  draftCountdownBarEl.style.width = `${Math.round(clamped * 100)}%`;
+  draftCountdownBarEl.classList.toggle('active', clamped > 0);
+}
+
+function clearLiveDraftUI(): void {
+  draftActive = false;
+  liveDraftText = '';
+  setDraftCountdown(0);
+  draftMetaRowEl.classList.add('hidden');
+  draftFaceCueEl.classList.add('hidden');
+  liveSpokenThaiEl.classList.remove('draft', 'final-flash');
+
+  if (spokenHistory.length > 0) {
+    const latest = spokenHistory[spokenHistory.length - 1];
+    liveSpokenThaiEl.textContent = latest.thai;
+    liveSpokenThaiEl.classList.remove('placeholder');
+    interpSourceBadgeEl.textContent = latest.sourceLabel;
+    interpSourceBadgeEl.className = `source-badge ${
+      latest.source === 'ai-composed'
+        ? 'source-final'
+        : latest.source === 'onnx-offline'
+          ? 'source-offline'
+          : ''
+    }`.trim();
+    btnReplayLatest.classList.remove('hidden');
+  } else {
+    liveSpokenThaiEl.textContent =
+      'เปิดกล้องหรือกด "เทสด้วยวิดีโอ" เพื่อเริ่มแปลภาษามือเป็นประโยคภาษาไทยแบบธรรมชาติ';
+    liveSpokenThaiEl.classList.add('placeholder');
+    interpSourceBadgeEl.classList.add('hidden');
+    btnReplayLatest.classList.add('hidden');
+  }
+}
+
+function renderLiveDraft(): void {
+  const tokens = tsl51Onnx.getSegmentedTokens();
+  if (tokens.length === 0) {
+    clearLiveDraftUI();
+    return;
+  }
+
+  const glosses = tokens.map((t) => t.thai);
+  const composed = composeNaturalThaiOffline(glosses);
+  const faceCue = dominantFaceCue(segmentFaceCues);
+  const draftText = applyFaceCueToDraft(composed.thai || glosses.join(' '), faceCue);
+
+  draftActive = true;
+  liveDraftText = draftText;
+
+  liveSpokenThaiEl.textContent = draftText;
+  liveSpokenThaiEl.classList.remove('placeholder', 'final-flash');
+  liveSpokenThaiEl.classList.add('draft');
+
+  interpSourceBadgeEl.textContent = 'กำลังแปลสด (Draft)';
+  interpSourceBadgeEl.className = 'source-badge source-draft';
+
+  liveGlossWrapEl.classList.add('hidden');
+  liveSpokenEnEl.classList.add('hidden');
+  liveCoachNoteEl.classList.add('hidden');
+
+  draftMetaRowEl.classList.remove('hidden');
+  btnCommitNow.disabled = interpreterBusy;
+
+  const cueLabel = faceCueLabelTh(faceCue);
+  if (cueLabel) {
+    draftFaceCueEl.textContent = cueLabel;
+    draftFaceCueEl.classList.remove('hidden');
+  } else {
+    draftFaceCueEl.classList.add('hidden');
+    draftFaceCueEl.textContent = '';
+  }
+
+  if (!interpreterBusy) {
+    if (autoInterpreterEnabled) {
+      draftHintEl.textContent = 'หยุดมือสักครู่ AI จะเรียบเรียงให้อัตโนมัติ';
+    } else if (videoTestMode) {
+      draftHintEl.textContent = 'กำลังแปลสดจากวิดีโอ — จะเรียบเรียงเมื่อจบคลิปหรือกดเรียบเรียงเลย';
+    } else {
+      draftHintEl.textContent = 'กด "เรียบเรียงเลย" เพื่อให้ AI เกลาประโยค';
+    }
+
+    if (autoInterpreterEnabled || videoTestMode) {
+      setTeleprompterState('listening', 'กำลังแปลสด (Draft) · ทำท่าต่อได้เลย');
+    }
+  }
 }
 
 function resetManualBuffer(): void {
@@ -479,6 +603,8 @@ function cancelPendingGeminiRequests(): void {
   interpreterBusy = false;
   resetAutoBuffer();
   resetManualBuffer();
+  resetSegmentFaceCues();
+  setDraftCountdown(0);
   hudRecordingEl.classList.add('hidden');
   btnAiCoach.textContent = LABEL_AI_COACH;
   btnAiCoach.disabled = false;
@@ -770,13 +896,16 @@ function renderSegmentedQueue(): void {
   btnPopQueue.disabled = !hasTokens;
   btnClearQueue.disabled = !hasTokens;
   btnComposeQueue.disabled = !hasTokens || interpreterBusy;
+  btnCommitNow.disabled = !hasTokens || interpreterBusy;
   btnSpeakQueue.disabled = !hasTokens;
+
+  // Redundant preview stays hidden now that the live draft renders in #live-spoken-thai.
+  segmentedNaturalPreviewEl.classList.add('hidden');
+  segmentedNaturalTextEl.textContent = '';
 
   if (!hasTokens) {
     segmentedTokensRowEl.innerHTML =
       '<span class="muted-meta">ทำท่าจากชุดคำ TSL-166 ต่อเนื่อง (เช่น ฉัน → ข้าว → กิน) ระบบจะต่อคำและเรียบเรียงเป็นประโยคธรรมชาติให้อัตโนมัติ</span>';
-    segmentedNaturalPreviewEl.classList.add('hidden');
-    segmentedNaturalTextEl.textContent = '';
     return;
   }
 
@@ -786,15 +915,6 @@ function renderSegmentedQueue(): void {
       return `${arrow}<span class="seg-token-chip">${escapeHtml(t.thai)} <span class="seg-token-conf">${Math.round(t.confidence * 100)}%</span></span>`;
     })
     .join('');
-
-  const composed = composeNaturalThaiOffline(tokens.map((t) => t.thai));
-  if (composed.thai) {
-    segmentedNaturalTextEl.textContent = composed.thai;
-    segmentedNaturalPreviewEl.classList.remove('hidden');
-  } else {
-    segmentedNaturalPreviewEl.classList.add('hidden');
-    segmentedNaturalTextEl.textContent = '';
-  }
 }
 
 function renderTranscriptFeed(): void {
@@ -844,14 +964,33 @@ function displayInterpretedOutput(
   result: GeminiSignResponse,
   source: OutputSourceKind = 'gemini-vision',
 ): void {
+  draftActive = false;
+  liveDraftText = '';
+  setDraftCountdown(0);
+  draftMetaRowEl.classList.add('hidden');
+  draftFaceCueEl.classList.add('hidden');
+
   const sourceLabel = sourceDisplayLabel(source);
   interpSourceBadgeEl.textContent = sourceLabel;
   interpSourceBadgeEl.className = `source-badge ${
-    source === 'onnx-offline' ? 'source-offline' : ''
-  }`;
+    source === 'ai-composed'
+      ? 'source-final'
+      : source === 'onnx-offline'
+        ? 'source-offline'
+        : ''
+  }`.trim();
 
   liveSpokenThaiEl.textContent = result.thai;
-  liveSpokenThaiEl.classList.remove('placeholder');
+  liveSpokenThaiEl.classList.remove('placeholder', 'draft', 'final-flash');
+  void liveSpokenThaiEl.offsetWidth;
+  liveSpokenThaiEl.classList.add('final-flash');
+  if (finalFlashTimer !== null) {
+    window.clearTimeout(finalFlashTimer);
+  }
+  finalFlashTimer = window.setTimeout(() => {
+    liveSpokenThaiEl.classList.remove('final-flash');
+    finalFlashTimer = null;
+  }, 650);
   btnReplayLatest.classList.remove('hidden');
 
   if (result.signsDetected.length > 0) {
@@ -903,6 +1042,7 @@ async function submitInterpreterSequence(
   frames: string[],
   kinematics: string[],
   fromAuto: boolean,
+  faceCue?: FacialGrammarCue | null,
 ): Promise<void> {
   if (frames.length === 0 || interpreterBusy) return;
 
@@ -929,11 +1069,13 @@ async function submitInterpreterSequence(
     }
 
     const segmentedSigns = tsl51Onnx.getSegmentedTokens().map((t) => t.thai);
+    const faceHint = faceCuePromptHint(faceCue) ?? undefined;
     const result = await interpretSignFrames({
       frames,
       kinematics: fusedKinematics,
       recognizedSigns: segmentedSigns.length > 0 ? segmentedSigns : undefined,
       recentContext: spokenHistory.slice(-3).map((h) => h.thai),
+      faceHint,
       mode: 'translate',
     });
 
@@ -967,43 +1109,86 @@ async function submitInterpreterSequence(
   }
 }
 
-async function composeSentenceFromQueue(): Promise<void> {
+async function composeSentenceFromQueue(opts?: {
+  faceCue?: FacialGrammarCue | null;
+  fromAuto?: boolean;
+}): Promise<void> {
   const tokens = tsl51Onnx.getSegmentedTokens();
   if (tokens.length === 0 || interpreterBusy) return;
 
+  const tokenCount = tokens.length;
   const glosses = tokens.map((t) => t.thai);
+  const faceCue = opts?.faceCue !== undefined ? opts.faceCue : dominantFaceCue(segmentFaceCues);
+  const faceHint = faceCuePromptHint(faceCue) ?? undefined;
+  const offline = composeNaturalThaiOffline(glosses);
+  const fallbackThai = applyFaceCueToDraft(offline.thai || glosses.join(' '), faceCue);
+
+  resetAutoBuffer();
+  resetSegmentFaceCues();
+  setDraftCountdown(0);
+
   const reqSeq = ++geminiRequestSeq;
   interpreterBusy = true;
   renderSegmentedQueue();
-  setTeleprompterState('analyzing', 'AI กำลังเรียบเรียงประโยคจากคำที่จับได้…');
+  hudRecordingEl.classList.remove('hidden');
+  hudRecordingEl.textContent = 'AI กำลังเรียบเรียงประโยค…';
+  setTeleprompterState('analyzing', 'AI กำลังเรียบเรียงประโยคให้เป็นธรรมชาติ…');
+  draftHintEl.textContent = 'กำลังให้ AI เรียบเรียงประโยค…';
+  vadStatusLabelEl.textContent = `กำลังส่ง ${glosses.length} คำให้ Gemini เรียบเรียง…`;
+  vadProgressBarEl.style.width = '100%';
 
   try {
-    const result = await interpretSignFrames({
-      frames: [],
-      recognizedSigns: glosses,
-      recentContext: spokenHistory.slice(-3).map((h) => h.thai),
-      mode: 'compose',
-    });
+    const result = await withTimeout(
+      interpretSignFrames({
+        frames: [],
+        recognizedSigns: glosses,
+        recentContext: spokenHistory.slice(-3).map((h) => h.thai),
+        faceHint,
+        mode: 'compose',
+      }),
+      GEMINI_COMPOSE_TIMEOUT_MS,
+      'Gemini ตอบช้าเกินกำหนด',
+    );
 
     if (reqSeq !== geminiRequestSeq || mode !== 'translate') return;
 
-    displayInterpretedOutput(
-      {
-        ...result,
-        signsDetected: result.signsDetected.length > 0 ? result.signsDetected : glosses,
-      },
-      'ai-composed',
-    );
+    tsl51Onnx.consumeSegmentedTokens(tokenCount);
+
+    if (result.isSigning !== false && result.thai.trim().length > 0) {
+      displayInterpretedOutput(
+        {
+          ...result,
+          signsDetected: result.signsDetected.length > 0 ? result.signsDetected : glosses,
+        },
+        'ai-composed',
+      );
+    } else {
+      displayInterpretedOutput(
+        {
+          isSigning: true,
+          thai: fallbackThai,
+          english: '',
+          signsDetected: offline.cleanedGlosses.length > 0 ? offline.cleanedGlosses : glosses,
+          confidence: 'medium',
+          coachingTipTh: 'ใช้คำแปลออฟไลน์เป็นประโยคหลัก',
+        },
+        'onnx-offline',
+      );
+    }
+
+    vadStatusLabelEl.textContent = autoInterpreterEnabled
+      ? 'เรียบเรียงเสร็จแล้ว! ยกมือทำประโยคต่อไปได้เลย'
+      : 'เรียบเรียงเสร็จแล้ว!';
+    vadProgressBarEl.style.width = '0%';
   } catch (err) {
     if (reqSeq !== geminiRequestSeq) return;
-    // Graceful offline fallback: reorder TSL glosses into natural Thai offline
-    const offline = composeNaturalThaiOffline(glosses);
+    tsl51Onnx.consumeSegmentedTokens(tokenCount);
     const msg = err instanceof Error ? err.message : 'เชื่อมต่อ Gemini ไม่สำเร็จ';
-    showToast(`Gemini: ${msg} — ใช้ตัวเรียบเรียงออฟไลน์แทนชั่วคราว`);
+    showToast(`Gemini: ${msg} — ใช้คำแปลออฟไลน์แทน`);
     displayInterpretedOutput(
       {
         isSigning: true,
-        thai: offline.thai || glosses.join(' '),
+        thai: fallbackThai,
         english: '',
         signsDetected: offline.cleanedGlosses.length > 0 ? offline.cleanedGlosses : glosses,
         confidence: 'medium',
@@ -1011,9 +1196,14 @@ async function composeSentenceFromQueue(): Promise<void> {
       },
       'onnx-offline',
     );
+    vadStatusLabelEl.textContent = autoInterpreterEnabled
+      ? 'ใช้คำแปลออฟไลน์แทน · ยกมือทำประโยคต่อไปได้เลย'
+      : `ใช้คำแปลออฟไลน์แทน (${msg})`;
+    vadProgressBarEl.style.width = '0%';
   } finally {
     if (reqSeq === geminiRequestSeq) {
       interpreterBusy = false;
+      hudRecordingEl.classList.add('hidden');
       renderSegmentedQueue();
     }
   }
@@ -1038,8 +1228,13 @@ function setMode(nextMode: 'practice' | 'translate'): void {
 
   resetPracticeTransientState();
   resetPracticeMetersUI();
+  resetSegmentFaceCues();
+  setDraftCountdown(0);
   tsl51Onnx.clear();
   renderSegmentedQueue();
+  if (mode !== 'translate') {
+    clearLiveDraftUI();
+  }
 }
 
 function syncCameraAspectRatio(): void {
@@ -1237,7 +1432,11 @@ async function startVideoFileTest(file: File): Promise<void> {
     videoTestMode = true;
     cameraActive = true;
     tsl51Onnx.resetAll();
+    resetAutoBuffer();
+    resetSegmentFaceCues();
+    setDraftCountdown(0);
     renderSegmentedQueue();
+    clearLiveDraftUI();
     lastOnnxInferAt = 0;
 
     cameraLoadingEl.classList.add('hidden');
@@ -1388,7 +1587,11 @@ function updateOnnxDecisionUI(pred: Tsl51Prediction): void {
     .join('');
 
   if (pred.committedToken) {
+    autoLastActivityAt = performance.now();
     renderSegmentedQueue();
+    if (!interpreterBusy) {
+      renderLiveDraft();
+    }
   }
 }
 
@@ -1417,19 +1620,41 @@ function updateLiveInterpreterFrame(frame: TrackingFrame, now: number): void {
       ) {
         lastOnnxSpokenId = pred.top1.sign_id;
         lastOnnxSpokenAt = tNow;
-        displayInterpretedOutput(
-          {
-            isSigning: true,
-            thai: pred.top1.thai,
-            english: pred.top1.english,
-            signsDetected: [pred.top1.thai],
-            confidence: pred.confidence >= 0.8 ? 'high' : 'medium',
-            coachingTipTh: `ตรวจจับออฟไลน์ด้วย TSL-51 ONNX (${Math.round(pred.confidence * 100)}% · Margin ${Math.round(pred.decision.margin * 100)}% · ${pred.latencyMs.toFixed(1)} ms)`,
-          },
-          'onnx-offline',
-        );
+        if (draftActive || autoInterpreterEnabled) {
+          speakText(pred.top1.thai, {
+            lang: 'th-TH',
+            rate: toggleSlowVoice.checked ? 0.85 : 1.02,
+          });
+        } else {
+          displayInterpretedOutput(
+            {
+              isSigning: true,
+              thai: pred.top1.thai,
+              english: pred.top1.english,
+              signsDetected: [pred.top1.thai],
+              confidence: pred.confidence >= 0.8 ? 'high' : 'medium',
+              coachingTipTh: `ตรวจจับออฟไลน์ด้วย TSL-51 ONNX (${Math.round(pred.confidence * 100)}% · Margin ${Math.round(pred.decision.margin * 100)}% · ${pred.latencyMs.toFixed(1)} ms)`,
+            },
+            'onnx-offline',
+          );
+        }
       }
     });
+  }
+
+  // Accumulate dominant facial NMM cues while signing or holding draft tokens
+  if (!interpreterBusy && (autoCapturing || tsl51Onnx.getSegmentedTokens().length > 0)) {
+    const cue = frame.facialExpression?.grammarCue;
+    if (cue && cue !== 'neutral' && cue !== 'mouthing') {
+      segmentFaceCues.set(cue, (segmentFaceCues.get(cue) ?? 0) + 1);
+      const dom = dominantFaceCue(segmentFaceCues);
+      if (dom !== lastDraftFaceCue) {
+        lastDraftFaceCue = dom;
+        if (draftActive) {
+          renderLiveDraft();
+        }
+      }
+    }
   }
 
   if (interpreterBusy) return;
@@ -1458,7 +1683,7 @@ function updateLiveInterpreterFrame(frame: TrackingFrame, now: number): void {
     return;
   }
 
-  // 2. Auto Continuous Live Interpreter Mode (Sign-VAD)
+  // 2. Auto Continuous Live Interpreter Mode (Live Draft → Adaptive Pause → AI Polish)
   if (!autoInterpreterEnabled) return;
 
   const hasHands = frame.hands.length > 0;
@@ -1476,18 +1701,38 @@ function updateLiveInterpreterFrame(frame: TrackingFrame, now: number): void {
     prevHandAnchor = null;
   }
 
+  const tokens = tsl51Onnx.getSegmentedTokens();
+
   if (!autoCapturing) {
     if (hasHands) {
       autoCapturing = true;
       autoStartAt = now;
-      autoLastActiveHandAt = now;
+      autoLastHandsSeenAt = now;
+      autoLastActivityAt = now;
       autoLastSampleAt = now;
+      autoMotionSamples = 0;
       autoFrames = [captureSingleKeyframe(videoEl, mirrored)];
       autoKinematics = [summarizeFrameKinematics(frame, 0)];
+      if (tokens.length === 0) {
+        resetSegmentFaceCues();
+      }
       setTeleprompterState('listening', 'กำลังอ่านภาษามือ… ทำประโยคต่อได้เลย');
       hudRecordingEl.classList.remove('hidden');
       hudRecordingEl.textContent = 'กำลังอ่านท่าทาง…';
+    } else if (tokens.length > 0) {
+      autoCapturing = true;
+      autoStartAt = now;
+      autoLastHandsSeenAt = now;
+      autoLastActivityAt = now;
+      autoLastSampleAt = now;
+      autoMotionSamples = 0;
+      autoFrames = [];
+      autoKinematics = [];
+      setTeleprompterState('listening', 'กำลังแปลสด (Draft) · ทำท่าต่อได้เลย');
+      hudRecordingEl.classList.remove('hidden');
+      hudRecordingEl.textContent = 'รอเรียบเรียงประโยค…';
     } else {
+      setDraftCountdown(0);
       vadStatusLabelEl.textContent = 'ล่ามสดเปิดอยู่: ยกมือขึ้นทำท่าทางหรือประโยคอะไรก็ได้ได้เลย';
       vadProgressBarEl.style.width = '0%';
     }
@@ -1495,8 +1740,14 @@ function updateLiveInterpreterFrame(frame: TrackingFrame, now: number): void {
   }
 
   const elapsedSec = (now - autoStartAt) / 1000;
-  if (hasHands && (handMoved || autoFrames.length < 2)) {
-    autoLastActiveHandAt = now;
+  if (hasHands) {
+    autoLastHandsSeenAt = now;
+    if (handMoved || autoFrames.length < 2) {
+      autoLastActivityAt = now;
+      if (handMoved) {
+        autoMotionSamples++;
+      }
+    }
   }
 
   if (
@@ -1509,26 +1760,65 @@ function updateLiveInterpreterFrame(frame: TrackingFrame, now: number): void {
     autoLastSampleAt = now;
   }
 
-  const pauseMs = now - autoLastActiveHandAt;
-  const pct = Math.min(100, Math.round((autoFrames.length / AUTO_MAX_FRAMES) * 100));
-  vadProgressBarEl.style.width = `${pct}%`;
-  vadStatusLabelEl.textContent = hasHands
-    ? `กำลังอ่านท่าทาง (${elapsedSec.toFixed(1)} วิ · ${autoFrames.length} เฟรม) — วางมือลงหรือหยุด 1 วิเพื่อแปลเป็นเสียงพูด`
-    : `หยุดทำท่าแล้ว — กำลังส่งแปลใน ${Math.max(0, (AUTO_PAUSE_COMMIT_MS - pauseMs) / 1000).toFixed(1)} วิ…`;
+  const pause = decideAdaptivePause({
+    hasHands,
+    msSinceHandsSeen: now - autoLastHandsSeenAt,
+    msSinceActivity: now - autoLastActivityAt,
+    handsGoneMs: PAUSE_HANDS_GONE_MS,
+    idleInFrameMs: PAUSE_IDLE_IN_FRAME_MS,
+  });
+  const hasCommitTarget =
+    tokens.length > 0 || (autoFrames.length >= AUTO_MIN_FRAMES && autoMotionSamples >= 4);
 
+  if (pause.progress > 0 && hasCommitTarget) {
+    setDraftCountdown(pause.progress);
+    vadProgressBarEl.style.width = `${Math.round(pause.progress * 100)}%`;
+    const secStr = (pause.remainingMs / 1000).toFixed(1);
+    const countdownMsg = !hasHands
+      ? `วางมือลงแล้ว — AI จะเรียบเรียงใน ${secStr} วิ…`
+      : `หยุดมือสักครู่ — AI จะเรียบเรียงใน ${secStr} วิ… (ทำท่าต่อเพื่อยกเลิก)`;
+    vadStatusLabelEl.textContent = countdownMsg;
+    if (draftActive) {
+      draftHintEl.textContent = countdownMsg;
+    }
+  } else {
+    setDraftCountdown(0);
+    const pct = Math.min(100, Math.round((autoFrames.length / AUTO_MAX_FRAMES) * 100));
+    vadProgressBarEl.style.width = `${pct}%`;
+    vadStatusLabelEl.textContent = hasHands
+      ? `กำลังอ่านท่าทาง (${elapsedSec.toFixed(1)} วิ · ${tokens.length > 0 ? `${tokens.length} คำ` : `${autoFrames.length} เฟรม`}) — วางมือลงหรือหยุดสักครู่เพื่อให้ AI เรียบเรียง`
+      : `หยุดทำท่าแล้ว (${tokens.length} คำ)…`;
+    if (draftActive) {
+      draftHintEl.textContent = 'หยุดมือสักครู่ AI จะเรียบเรียงให้อัตโนมัติ';
+    }
+  }
+
+  // Only force-commit on AUTO_MAX_FRAMES for the vision fallback path (no ONNX tokens).
   const shouldCommit =
-    autoFrames.length >= AUTO_MAX_FRAMES ||
-    (!hasHands && pauseMs >= AUTO_PAUSE_COMMIT_MS) ||
-    (hasHands && pauseMs >= AUTO_PAUSE_COMMIT_MS + 450 && autoFrames.length >= AUTO_MIN_FRAMES);
+    pause.shouldCommit ||
+    (tokens.length === 0 && autoFrames.length >= AUTO_MAX_FRAMES) ||
+    tokens.length >= AUTO_MAX_DRAFT_TOKENS;
 
   if (shouldCommit) {
-    if (autoFrames.length >= AUTO_MIN_FRAMES) {
-      const framesToSend = autoFrames.slice();
-      const kinToSend = autoKinematics.slice();
-      resetAutoBuffer();
-      void submitInterpreterSequence(framesToSend, kinToSend, true);
+    const route = pickInterpreterRoute({
+      tokenCount: tokens.length,
+      frameCount: autoFrames.length,
+      motionSamples: autoMotionSamples,
+      minFrames: AUTO_MIN_FRAMES,
+    });
+    const framesToSend = autoFrames.slice();
+    const kinToSend = autoKinematics.slice();
+    const faceCue = dominantFaceCue(segmentFaceCues);
+    resetAutoBuffer();
+    setDraftCountdown(0);
+
+    if (route === 'compose') {
+      resetSegmentFaceCues();
+      void composeSentenceFromQueue({ faceCue, fromAuto: true });
+    } else if (route === 'vision') {
+      resetSegmentFaceCues();
+      void submitInterpreterSequence(framesToSend, kinToSend, true, faceCue);
     } else {
-      resetAutoBuffer();
       hudRecordingEl.classList.add('hidden');
       setTeleprompterState('idle', 'ล่ามสดเปิดอยู่ · ยกมือทำท่าได้เลย');
       vadProgressBarEl.style.width = '0%';
@@ -1584,6 +1874,8 @@ function processCurrentVideoFrame(now: number): void {
       ...tracker.lastTimings,
       onnxMs: latestOnnxPred?.latencyMs ?? 0,
       tokens: tsl51Onnx.getSegmentedTokens().map((t) => `${t.thai}(${Math.round(t.confidence * 100)}%)`),
+      draftActive,
+      draft: liveDraftText,
     };
     fpsFrames = 0;
     fpsWindowStart = now;
@@ -1945,7 +2237,11 @@ videoFileInput.addEventListener('change', () => {
 btnReplayVideo.addEventListener('click', () => {
   if (!videoTestMode || !cameraActive) return;
   tsl51Onnx.resetAll();
+  resetAutoBuffer();
+  resetSegmentFaceCues();
+  setDraftCountdown(0);
   renderSegmentedQueue();
+  clearLiveDraftUI();
   lastOnnxInferAt = 0;
   lastVideoTime = -1;
   lastHudUpdateAt = 0;
@@ -2092,21 +2388,32 @@ btnSpeakLesson.addEventListener('click', () => speakText(activeLesson().titleTh,
 btnAiCoach.addEventListener('click', () => void runGeminiPracticeCoach());
 
 // Segmented Queue actions (Tab 2)
+btnCommitNow.addEventListener('click', () => void composeSentenceFromQueue());
 btnPopQueue.addEventListener('click', () => {
   tsl51Onnx.removeLastSegmentedToken();
   renderSegmentedQueue();
+  renderLiveDraft();
 });
 btnClearQueue.addEventListener('click', () => {
   tsl51Onnx.clearSegmentedTokens();
+  resetSegmentFaceCues();
+  resetAutoBuffer();
   renderSegmentedQueue();
+  clearLiveDraftUI();
 });
 btnComposeQueue.addEventListener('click', () => void composeSentenceFromQueue());
 btnSpeakQueue.addEventListener('click', () => {
   const tokens = tsl51Onnx.getSegmentedTokens();
   if (tokens.length === 0) return;
+  const tokenCount = tokens.length;
   const glosses = tokens.map((t) => t.thai);
+  const faceCue = dominantFaceCue(segmentFaceCues);
   const offline = composeNaturalThaiOffline(glosses);
-  const thai = offline.thai || glosses.join(' ');
+  const thai = applyFaceCueToDraft(offline.thai || glosses.join(' '), faceCue);
+  tsl51Onnx.consumeSegmentedTokens(tokenCount);
+  resetSegmentFaceCues();
+  resetAutoBuffer();
+  setDraftCountdown(0);
   displayInterpretedOutput(
     {
       isSigning: true,
@@ -2120,6 +2427,7 @@ btnSpeakQueue.addEventListener('click', () => {
     },
     'onnx-offline',
   );
+  renderSegmentedQueue();
 });
 
 // Live AI Interpreter actions (Tab 2)
@@ -2131,6 +2439,7 @@ btnAutoInterpreter.addEventListener('click', async () => {
     }
     resetManualBuffer();
     resetAutoBuffer();
+    setDraftCountdown(0);
     autoInterpreterEnabled = true;
     btnAutoInterpreter.setAttribute('aria-pressed', 'true');
     btnAutoInterpreter.textContent = 'หยุดล่ามสดอัตโนมัติ';
@@ -2141,6 +2450,10 @@ btnAutoInterpreter.addEventListener('click', async () => {
   } else {
     autoInterpreterEnabled = false;
     resetAutoBuffer();
+    setDraftCountdown(0);
+    if (draftActive) {
+      draftHintEl.textContent = 'กด "เรียบเรียงเลย" เพื่อให้ AI เกลาประโยค';
+    }
     hudRecordingEl.classList.add('hidden');
     btnAutoInterpreter.setAttribute('aria-pressed', 'false');
     btnAutoInterpreter.textContent = 'เปิดล่ามสดอัตโนมัติ (ยกมือทำท่าได้เลย)';
@@ -2162,6 +2475,7 @@ btnRecordSentence.addEventListener('click', async () => {
       btnAutoInterpreter.setAttribute('aria-pressed', 'false');
       btnAutoInterpreter.textContent = 'เปิดล่ามสดอัตโนมัติ (ยกมือทำท่าได้เลย)';
       resetAutoBuffer();
+      setDraftCountdown(0);
     }
     manualRecording = true;
     manualFrames = [];
@@ -2199,9 +2513,16 @@ btnReplayLatest.addEventListener('click', () => {
 
 $('btn-clear-text').addEventListener('click', () => {
   spokenHistory.length = 0;
+  draftActive = false;
+  liveDraftText = '';
+  resetSegmentFaceCues();
+  setDraftCountdown(0);
   liveSpokenThaiEl.textContent =
     'กด "เปิดล่ามสดอัตโนมัติ" แล้วยกมือทำท่า หรือใช้คิวคำ TSL-51 ออฟไลน์ด้านบนแล้วกด "เรียบเรียงเป็นประโยคไทย"';
+  liveSpokenThaiEl.classList.remove('draft', 'final-flash');
   liveSpokenThaiEl.classList.add('placeholder');
+  draftMetaRowEl.classList.add('hidden');
+  draftFaceCueEl.classList.add('hidden');
   interpSourceBadgeEl.classList.add('hidden');
   liveGlossWrapEl.classList.add('hidden');
   liveSpokenEnEl.classList.add('hidden');

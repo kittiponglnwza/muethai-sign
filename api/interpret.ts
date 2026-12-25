@@ -5,6 +5,8 @@ interface InterpretRequestBody {
   kinematics?: string[];
   recognizedSigns?: string[];
   recentContext?: string[];
+  /** Facial non-manual marker hint (e.g. yes/no question brows) observed during the segment. */
+  faceHint?: string;
   mode?: 'translate' | 'coach' | 'compose';
   targetSign?: string;
   apiKey?: string;
@@ -59,7 +61,10 @@ function buildPrompt(
   kinematics?: string[],
   recentContext?: string[],
   recognizedSigns?: string[],
+  faceHint?: string,
 ): string {
+  const faceBlock = faceHint ? `\n${faceHint}\n` : '';
+
   const kinBlock =
     kinematics && kinematics.length > 0
       ? `\nMediaPipe Pose + 2-Hand Telemetry per frame (use alongside visual frames for spatial accuracy):\n${kinematics.join('\n')}\n`
@@ -83,7 +88,9 @@ function buildPrompt(
       '2. Because tokens come from a continuous sliding-window video recognizer, occasional single-word hand-transition glitches (e.g., random "โสด", "เหงา", "น้อง" popping up between coherent sentence words) or consecutive duplicates may appear. Ignore obvious single-token transition glitches that make zero grammatical sense with neighboring signs, and merge duplicates cleanly.',
       '3. Split multiple distinct sentences naturally with spaces (e.g. "วันนี้คุณจะไปกินข้าวที่ไหน ขอโทษนะ ฉันหิวข้าวจะไปกินข้าว ฉันชอบเรียนภาษามือ").',
       '4. Never invent new names, places, or facts not supported by the core tokens.',
+      '5. If a facial non-manual marker (NMM) is given below, use it to choose the sentence type and natural Thai ending (question particle, negation, tone).',
       signsBlock,
+      faceBlock,
       ctxBlock,
       'Return ONLY valid JSON with no markdown fences:',
       '{"isSigning": true, "thai": "natural fluent spoken Thai sentence(s) ready for TTS", "english": "natural fluent English translation", "signsDetected": ["cleaned core Thai glosses"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note explaining how Gemini reordered and denoised the TSL tokens"}',
@@ -108,6 +115,7 @@ function buildPrompt(
     TSL_LEXICON_GUIDE,
     kinBlock,
     signsBlock,
+    faceBlock,
     ctxBlock,
     'Rules for live interpretation:',
     '1. Watch the FULL sequence from first frame to last frame to detect multi-word sentences, transitions, and fingerspelled names.',
@@ -219,7 +227,18 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
   const recentContext = Array.isArray(body.recentContext)
     ? body.recentContext.slice(-3)
     : undefined;
-  const prompt = buildPrompt(mode, body.targetSign, kinematics, recentContext, recognizedSigns);
+  const faceHint =
+    typeof body.faceHint === 'string' && body.faceHint.trim()
+      ? body.faceHint.trim().slice(0, 300)
+      : undefined;
+  const prompt = buildPrompt(
+    mode,
+    body.targetSign,
+    kinematics,
+    recentContext,
+    recognizedSigns,
+    faceHint,
+  );
   const cleanFrames = frames.map((data) =>
     data.replace(/^data:image\/[a-z]+;base64,/i, ''),
   );

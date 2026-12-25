@@ -100,7 +100,9 @@ function buildDirectPrompt(
   targetSign?: string,
   kinematics?: string[],
   recognizedSigns?: string[],
+  faceHint?: string,
 ): string {
+  const faceBlock = faceHint ? `\n${faceHint}\n` : '';
   const kin = kinematics?.length ? `\nTelemetry:\n${kinematics.join('\n')}\n` : '';
   const signsBlock = recognizedSigns?.length
     ? `\nConfirmed offline TSL-51 recognized sign tokens (ordered): [${recognizedSigns.join(' → ')}]\n`
@@ -113,7 +115,9 @@ function buildDirectPrompt(
       '1. TSL uses SOV / OSV / Topic-Comment order, so reorder into natural Thai SVO (e.g., ["ฉัน", "ข้าว", "กิน"] -> "ฉันกินข้าว", ["ขนมปัง", "ฉัน", "กิน"] -> "ฉันกินขนมปัง", ["ภาษามือ", "ฉัน", "เรียน", "ชอบ"] -> "ฉันชอบเรียนภาษามือ", ["วันนี้", "คุณ", "ข้าว", "กิน", "ไป", "ที่ไหน"] -> "วันนี้คุณไปกินข้าวที่ไหน").',
       '2. Ignore obvious single-token sliding-window transition glitches that make no grammatical sense with neighboring signs, deduplicate consecutive repeats, and split multiple sentences cleanly.',
       '3. Never invent new names, places, or facts not supported by the core tokens.',
+      '4. If a facial non-manual marker (NMM) is given below, use it to choose the sentence type and natural Thai ending.',
       signsBlock,
+      faceBlock,
       'Return ONLY valid JSON with no markdown fences:',
       '{"isSigning": true, "thai": "natural fluent spoken Thai sentence(s)", "english": "natural fluent English translation", "signsDetected": ["cleaned core Thai glosses"], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note explaining how Gemini reordered and denoised the TSL tokens"}',
     ].join('\n');
@@ -135,6 +139,7 @@ function buildDirectPrompt(
     'Strict anti-hallucination rule: never invent words not supported by visible hand/body cues. If idle or resting, set "isSigning": false, "signsDetected": [], and "confidence": "low".',
     kin,
     signsBlock,
+    faceBlock,
     'Return ONLY valid JSON with no markdown fences:',
     '{"isSigning": boolean, "thai": "natural fluent spoken Thai sentence", "english": "natural English translation", "signsDetected": ["..."], "confidence": "high"|"medium"|"low", "coachingTipTh": "brief Thai note of observed motion"}',
   ].join('\n');
@@ -183,6 +188,8 @@ export async function interpretSignFrames(params: {
   kinematics?: string[];
   recognizedSigns?: string[];
   recentContext?: string[];
+  /** Facial non-manual marker hint injected into the prompt (optional). */
+  faceHint?: string;
   mode: 'translate' | 'coach' | 'compose';
   targetSign?: string;
   apiKey?: string;
@@ -198,6 +205,7 @@ export async function interpretSignFrames(params: {
         kinematics: params.kinematics,
         recognizedSigns: params.recognizedSigns,
         recentContext: params.recentContext,
+        faceHint: params.faceHint,
         mode: params.mode,
         targetSign: params.targetSign,
         apiKey: apiKey || undefined,
@@ -229,6 +237,7 @@ export async function interpretSignFrames(params: {
     params.targetSign,
     params.kinematics,
     params.recognizedSigns,
+    params.faceHint,
   );
   const models = [
     'gemini-3.8-flash',

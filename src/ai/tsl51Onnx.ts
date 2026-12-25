@@ -348,6 +348,11 @@ export class Tsl51OnnxRecognizer {
     this.segmenter.reset();
   }
 
+  /** Drops the first `count` tokens that were already finalized into a sentence. */
+  consumeSegmentedTokens(count: number): void {
+    this.segmenter.consumeLeading(count);
+  }
+
   pushFrame(
     frame: TrackingFrame,
     timestampMs: number,

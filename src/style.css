@@ -1619,6 +1619,111 @@ a:focus-visible {
   align-items: center;
 }
 
+/* ---------- Live Draft → Final (AI polished) ---------- */
+.live-spoken-thai {
+  transition:
+    color 420ms var(--ease-luxury),
+    background-color 420ms var(--ease-luxury),
+    border-color 420ms var(--ease-luxury);
+}
+
+.live-spoken-thai.draft {
+  color: var(--text-muted);
+  font-weight: 500;
+  font-style: italic;
+  background: var(--bronze-soft);
+  border-color: var(--bronze-border);
+  border-style: dashed;
+}
+
+.live-spoken-thai.draft::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 0.95em;
+  margin-left: 4px;
+  vertical-align: -0.12em;
+  background: var(--bronze);
+  animation: draftCaret 1.05s steps(1, end) infinite;
+}
+
+.live-spoken-thai.final-flash {
+  border-color: var(--jade-border);
+}
+
+@keyframes draftCaret {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.source-badge.source-draft {
+  background: var(--bronze-soft);
+  color: var(--bronze-dark);
+  border-color: var(--bronze-border);
+  border-style: dashed;
+}
+
+.source-badge.source-final {
+  background: var(--jade-soft);
+  color: var(--jade-dark);
+  border-color: var(--jade-border);
+}
+
+.draft-countdown-track {
+  height: 2px;
+  margin: 2px 4px 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  overflow: hidden;
+}
+
+.draft-countdown-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--bronze);
+  border-radius: inherit;
+  transition: width 140ms linear, opacity 240ms var(--ease-luxury);
+  opacity: 0;
+}
+
+.draft-countdown-bar.active {
+  opacity: 1;
+}
+
+.draft-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 26px;
+}
+
+.draft-meta-row.hidden {
+  display: none;
+}
+
+.draft-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-right: auto;
+}
+
+.draft-face-cue {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--slate-soft);
+  color: var(--slate-dark);
+  border: 1px solid var(--slate-border);
+}
+
 .live-gloss-row {
   display: flex;
   flex-wrap: wrap;
@@ -2490,6 +2595,7 @@ a:focus-visible {
   .anim-bob-rev,
   .anim-nudge-left,
   .speaking-wave span,
+  .live-spoken-thai.draft::after,
   .spinner {
     animation: none !important;
   }

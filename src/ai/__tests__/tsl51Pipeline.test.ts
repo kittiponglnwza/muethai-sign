@@ -207,6 +207,43 @@ describe('TemporalVoteSmoother & ContinuousSignSegmenter', () => {
     segmenter.removeLast();
     expect(segmenter.toGlossString()).toBe('สวัสดี ฉัน');
   });
+
+  it('consumeLeading drops only finalized tokens while keeping newer tokens and last-sign memory', () => {
+    const smoother = new TemporalVoteSmoother({ minConsistentVotes: 2 });
+    const segmenter = new ContinuousSignSegmenter({ repeatCooldownMs: 2200, boundaryFrames: 2 });
+
+    const helloLogits = new Float32Array([-2, 2.1, 0.5, 0.0, -2]);
+    const meLogits = new Float32Array([-2, 0.0, 2.3, 0.4, -2]);
+    const fineLogits = new Float32Array([-2, 0.0, 0.2, 2.5, -2]);
+
+    smoother.update(helloLogits, SAMPLE_LABELS, activeMotion);
+    const dHello = smoother.update(helloLogits, SAMPLE_LABELS, activeMotion);
+    expect(segmenter.push(dHello, 1000)?.thai).toBe('สวัสดี');
+
+    smoother.update(meLogits, SAMPLE_LABELS, activeMotion);
+    smoother.update(meLogits, SAMPLE_LABELS, activeMotion);
+    const dMe = smoother.update(meLogits, SAMPLE_LABELS, activeMotion);
+    expect(segmenter.push(dMe, 1600)?.thai).toBe('ฉัน');
+
+    smoother.update(fineLogits, SAMPLE_LABELS, activeMotion);
+    smoother.update(fineLogits, SAMPLE_LABELS, activeMotion);
+    const dFine = smoother.update(fineLogits, SAMPLE_LABELS, activeMotion);
+    expect(segmenter.push(dFine, 2200)?.thai).toBe('สบายดี');
+
+    // Finalize the first 2 tokens while the 3rd sign ('สบายดี') is still in queue
+    const removed = segmenter.consumeLeading(2);
+    expect(removed.map((t) => t.thai)).toEqual(['สวัสดี', 'ฉัน']);
+    expect(segmenter.getTokens().map((t) => t.thai)).toEqual(['สบายดี']);
+
+    // Holding 'สบายดี' without a rest boundary must NOT re-commit a duplicate token
+    expect(segmenter.push(dFine, 3000)).toBeNull();
+    expect(segmenter.getTokens().map((t) => t.thai)).toEqual(['สบายดี']);
+
+    // Edge cases: count <= 0 or > length
+    expect(segmenter.consumeLeading(0)).toEqual([]);
+    expect(segmenter.consumeLeading(10).map((t) => t.thai)).toEqual(['สบายดี']);
+    expect(segmenter.getTokens()).toEqual([]);
+  });
 });
 
 describe('Anatomical handedness resolution', () => {

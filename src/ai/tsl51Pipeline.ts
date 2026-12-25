@@ -432,6 +432,16 @@ export class ContinuousSignSegmenter {
     return removed;
   }
 
+  /**
+   * Removes the first `count` tokens (already finalized into a spoken sentence)
+   * while keeping any newer tokens that arrived during AI composition.
+   * The last-sign memory is preserved so a sign still being held is not re-committed.
+   */
+  consumeLeading(count: number): SegmentedSignToken[] {
+    if (count <= 0) return [];
+    return this.tokens.splice(0, Math.min(count, this.tokens.length));
+  }
+
   toGlossString(): string {
     return this.tokens.map((t) => t.thai).join(' ');
   }
