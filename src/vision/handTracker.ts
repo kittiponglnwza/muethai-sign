@@ -112,12 +112,13 @@ export class HandTracker {
   private initPromise: Promise<void> | null = null;
   private frameCounter = 0;
   private cachedPose: Point3D[] | null = null;
-  private cachedPoseAtMs = 0;
-  private lastPoseAttemptAtMs = 0;
+  private cachedPoseAtMs = -Infinity;
+  private lastPoseAttemptAtMs = -Infinity;
   private cachedFace: Point3D[] | null = null;
   private cachedFaceExp: FacialExpressionState | null = null;
-  private cachedFaceAtMs = 0;
-  private lastFaceAttemptAtMs = 0;
+  private cachedFaceAtMs = -Infinity;
+  private lastFaceAttemptAtMs = -Infinity;
+  private lastMpTimestampMs = 0;
   private faceEnabled = true;
   private snapCanvas: HTMLCanvasElement | null = null;
   private snapCtx: CanvasRenderingContext2D | null = null;
@@ -327,13 +328,37 @@ export class HandTracker {
     return this.initPromise;
   }
 
-  detectFrame(video: HTMLVideoElement, timestampMs: number): TrackingFrame {
+  /**
+   * Clears transient cached pose/face/head-gesture state between video tests or replays
+   * without tearing down loaded MediaPipe models.
+   */
+  resetTrackingState(): void {
+    this.cachedPose = null;
+    this.cachedPoseAtMs = -Infinity;
+    this.lastPoseAttemptAtMs = -Infinity;
+    this.cachedFace = null;
+    this.cachedFaceExp = null;
+    this.cachedFaceAtMs = -Infinity;
+    this.lastFaceAttemptAtMs = -Infinity;
+    this.headGestureTracker.reset();
+    this.frameCounter = 0;
+  }
+
+  detectFrame(
+    video: HTMLVideoElement,
+    timestampMs: number,
+    cadenceTsMs = timestampMs,
+  ): TrackingFrame {
     if (!this.landmarker || video.readyState < 2) {
       return { hands: [], pose: null, face: null, facialExpression: null, frameCanvas: null };
     }
     const tStart = performance.now();
     let poseMs = 0;
     let faceMs = 0;
+
+    // MediaPipe VIDEO mode requires strictly monotonically increasing integer timestamps.
+    const mpTsMs = Math.max(this.lastMpTimestampMs + 1, Math.round(timestampMs));
+    this.lastMpTimestampMs = mpTsMs;
 
     // 1. Capture ONE exact frame snapshot for both detection & zero-desync canvas painting
     const snap = this.captureHandSnapshot(video);
@@ -345,7 +370,7 @@ export class HandTracker {
     const th0 = performance.now();
     const result: HandLandmarkerResult = this.landmarker.detectForVideo(
       handSource,
-      timestampMs,
+      mpTsMs,
     );
     const handMs = performance.now() - th0;
     this.lastTimings.handMs = handMs;
@@ -355,36 +380,44 @@ export class HandTracker {
       this.maybeFallbackHandToCpu();
     }
 
-    // Expire stale pose / face after 1200ms
-    if (this.cachedPose && timestampMs - this.cachedPoseAtMs > 1200) {
+    // Expire stale pose / face after 1200ms (or on backward seek)
+    if (
+      this.cachedPose &&
+      (cadenceTsMs - this.cachedPoseAtMs > 1200 || cadenceTsMs < this.cachedPoseAtMs)
+    ) {
       this.cachedPose = null;
     }
-    if (this.cachedFace && timestampMs - this.cachedFaceAtMs > 1200) {
+    if (
+      this.cachedFace &&
+      (cadenceTsMs - this.cachedFaceAtMs > 1200 || cadenceTsMs < this.cachedFaceAtMs)
+    ) {
       this.cachedFace = null;
       this.cachedFaceExp = null;
     }
 
-    // 3. Stagger lightweight 256px CPU Pose (~5.5 Hz) and Face (~2.5 Hz) —
-    //    skip Face automatically if Hands alone already exceeded 45ms so FPS never tanks!
+    // 3. Stagger lightweight 256px CPU Pose (~5.5 Hz) and Face (~2.5 Hz) on `cadenceTsMs`
+    //    (video timeline in video-test mode, wall clock in live webcam mode)
     let ranPoseThisFrame = false;
     let pose: Point3D[] | null = this.cachedPose;
     if (
       this.poseLandmarker &&
-      (timestampMs - this.lastPoseAttemptAtMs >= 180 || !this.cachedPose)
+      (cadenceTsMs - this.lastPoseAttemptAtMs >= 180 ||
+        cadenceTsMs < this.lastPoseAttemptAtMs ||
+        !this.cachedPose)
     ) {
-      this.lastPoseAttemptAtMs = timestampMs;
+      this.lastPoseAttemptAtMs = cadenceTsMs;
       ranPoseThisFrame = true;
       const tp0 = performance.now();
       try {
         const poseSource = this.getDownscaledFrame(handSource, srcW, srcH);
         const poseRes: PoseLandmarkerResult = this.poseLandmarker.detectForVideo(
           poseSource,
-          timestampMs,
+          mpTsMs,
         );
         if (poseRes.landmarks?.[0]?.length) {
           pose = poseRes.landmarks[0].map((p) => ({ x: p.x, y: p.y, z: p.z }));
           this.cachedPose = pose;
-          this.cachedPoseAtMs = timestampMs;
+          this.cachedPoseAtMs = cadenceTsMs;
         } else {
           pose = null;
           this.cachedPose = null;
@@ -402,15 +435,15 @@ export class HandTracker {
       this.faceLandmarker &&
       !ranPoseThisFrame &&
       handMs < 50 &&
-      timestampMs - this.lastFaceAttemptAtMs >= 380
+      (cadenceTsMs - this.lastFaceAttemptAtMs >= 380 || cadenceTsMs < this.lastFaceAttemptAtMs)
     ) {
-      this.lastFaceAttemptAtMs = timestampMs;
+      this.lastFaceAttemptAtMs = cadenceTsMs;
       const tf0 = performance.now();
       try {
         const faceSource = this.getDownscaledFrame(handSource, srcW, srcH);
         const faceRes: FaceLandmarkerResult = this.faceLandmarker.detectForVideo(
           faceSource,
-          timestampMs,
+          mpTsMs,
         );
         if (faceRes.faceLandmarks?.[0]?.length) {
           face = faceRes.faceLandmarks[0].map((p) => ({ x: p.x, y: p.y, z: p.z }));
@@ -418,14 +451,14 @@ export class HandTracker {
           const headPose = extractHeadPoseDegrees(
             faceRes.facialTransformationMatrixes?.[0]?.data,
           );
-          const headGesture = this.headGestureTracker.push(headPose, timestampMs);
+          const headGesture = this.headGestureTracker.push(headPose, cadenceTsMs);
           facialExpression = analyzeFacialBlendshapes(categories, {
             ...headPose,
             headGesture,
           });
           this.cachedFace = face;
           this.cachedFaceExp = facialExpression;
-          this.cachedFaceAtMs = timestampMs;
+          this.cachedFaceAtMs = cadenceTsMs;
         } else {
           face = null;
           facialExpression = null;
@@ -499,18 +532,11 @@ export class HandTracker {
     this.poseLandmarker = null;
     this.faceLandmarker = null;
     this.visionRuntime = null;
-    this.cachedPose = null;
-    this.cachedPoseAtMs = 0;
-    this.lastPoseAttemptAtMs = 0;
-    this.cachedFace = null;
-    this.cachedFaceExp = null;
-    this.cachedFaceAtMs = 0;
-    this.lastFaceAttemptAtMs = 0;
+    this.resetTrackingState();
+    this.lastMpTimestampMs = 0;
     this.handSamplesMs = [];
     this.switchedHandToCpu = false;
     this.switchingHandToCpu = false;
-    this.headGestureTracker.reset();
-    this.frameCounter = 0;
     this.initPromise = null;
   }
 }

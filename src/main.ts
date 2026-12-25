@@ -35,7 +35,10 @@ import {
   Tsl51OnnxRecognizer,
   Tsl51Prediction,
 } from './ai/tsl51Onnx';
-import { DEFAULT_CALIBRATION_CONFIG } from './ai/tsl51Pipeline';
+import {
+  DEFAULT_CALIBRATION_CONFIG,
+  InferenceCadenceScheduler,
+} from './ai/tsl51Pipeline';
 import {
   FingerFeedback,
   FingerState,
@@ -93,7 +96,8 @@ type OutputSourceKind = 'cloud-vision' | 'cloud-enhanced' | 'offline-final';
 // Core engines (100% offline-first; cloud provider is optional & disabled by default)
 const tracker = new HandTracker();
 const motionEngine = new MotionSignEngine(2000);
-const tsl51Onnx: SignRecognizerEngine = new Tsl51OnnxRecognizer(1500);
+const tsl51Onnx: SignRecognizerEngine = new Tsl51OnnxRecognizer(1350);
+const onnxCadence = new InferenceCadenceScheduler(160);
 const cloudProvider = new GeminiCloudProvider();
 let cloudSettings: CloudEnhancementSettings = loadCloudSettings();
 const nmmAccumulator = new NmmSegmentAccumulator();
@@ -1452,6 +1456,7 @@ function setMode(nextMode: 'practice' | 'translate' | 'studio'): void {
   setDraftCountdown(0);
   streamingCoordinator.abortInFlightCloud();
   tsl51Onnx.clear();
+  onnxCadence.reset();
   renderSegmentedQueue();
   if (mode !== 'translate') {
     clearLiveDraftUI();
@@ -1520,6 +1525,8 @@ async function startCamera(): Promise<void> {
     fpsFrames = 0;
     fpsWindowStart = performance.now();
     lastVideoTime = -1;
+    tracker.resetTrackingState();
+    onnxCadence.reset();
     resetPracticeTransientState();
     renderActiveLesson();
     loop();
@@ -1594,6 +1601,8 @@ function stopCamera(clearError = true): void {
   latestFrame = { hands: [], pose: null };
   resetPracticeTransientState();
   resetPracticeMetersUI();
+  tracker.resetTrackingState();
+  onnxCadence.reset();
   tsl51Onnx.clear();
 }
 
@@ -1652,7 +1661,9 @@ async function startVideoFileTest(file: File): Promise<void> {
 
     videoTestMode = true;
     cameraActive = true;
+    tracker.resetTrackingState();
     tsl51Onnx.resetAll();
+    onnxCadence.reset();
     resetAutoBuffer();
     resetSegmentFaceCues();
     setDraftCountdown(0);
@@ -1675,14 +1686,11 @@ async function startVideoFileTest(file: File): Promise<void> {
 
     videoEl.onended = () => {
       if (!videoTestMode || !cameraActive) return;
-      // Trigger one final prediction at the end of short clips, then auto-compose natural Thai sentence
+      // Wait for all scheduled video-timeline inferences to complete without running an
+      // extra out-of-grid inference on lowered end-of-clip hands, then auto-compose.
       const finalizeVideo = async (): Promise<void> => {
-        if (tsl51Onnx.isReady()) {
-          const pred = await tsl51Onnx.predictLatest(performance.now());
-          if (pred && mode === 'translate') {
-            latestOnnxPred = pred;
-            updateOnnxDecisionUI(pred);
-          }
+        if (tsl51Onnx.flushPending) {
+          await tsl51Onnx.flushPending();
         }
         const queued = tsl51Onnx.getSegmentedTokens();
         if (queued.length > 0 && mode === 'translate' && !interpreterBusy) {
@@ -1823,54 +1831,58 @@ function updateOnnxDecisionUI(pred: Tsl51Prediction): void {
   }
 }
 
-function updateLiveInterpreterFrame(frame: TrackingFrame, now: number): void {
-  // Use true video playback timeline (ms) during MP4 testing so the temporal window
-  // stays 1:1 synchronized with the video even at 0.75x slow-motion or brief FPS dips!
-  const sampleTsMs = videoTestMode ? videoEl.currentTime * 1000 : now;
+function updateLiveInterpreterFrame(
+  frame: TrackingFrame,
+  now: number,
+  sampleTsMs: number,
+): void {
   tsl51Onnx.pushFrame(frame, sampleTsMs, videoEl.videoWidth || 640, videoEl.videoHeight || 480);
 
-  // Adaptive inference cadence: faster when hands are active, lighter when idle (iPad/laptop friendly)
-  const inferIntervalMs = frame.hands.length > 0 ? 140 : 280;
-  if (tsl51Onnx.isReady() && now - lastOnnxInferAt >= inferIntervalMs) {
+  // Deterministic fixed 160ms video-timeline grid during MP4 testing (speed & jitter invariant);
+  // elapsed 160ms cadence during live webcam signing.
+  const cadenceTs = videoTestMode ? sampleTsMs : now;
+  if (tsl51Onnx.isReady() && onnxCadence.shouldInfer(cadenceTs, videoTestMode)) {
     lastOnnxInferAt = now;
-    void tsl51Onnx.predictLatest(sampleTsMs).then((pred) => {
-      if (!pred || mode !== 'translate') return;
-      latestOnnxPred = pred;
-      updateOnnxDecisionUI(pred);
+    void tsl51Onnx
+      .predictLatest(sampleTsMs, { queueIfBusy: videoTestMode })
+      .then((pred) => {
+        if (!pred || mode !== 'translate') return;
+        latestOnnxPred = pred;
+        updateOnnxDecisionUI(pred);
 
-      // Optional 100% offline single-word speech when calibrated recognition is genuinely steady
-      const tNow = performance.now();
-      if (
-        toggleOnnxSpeak.checked &&
-        !interpreterBusy &&
-        pred.decision.status === 'recognized' &&
-        !pred.isNull &&
-        pred.confidence >= 0.72 &&
-        pred.decision.voteCount >= 2 &&
-        (pred.top1.sign_id !== lastOnnxSpokenId || tNow - lastOnnxSpokenAt > 2600)
-      ) {
-        lastOnnxSpokenId = pred.top1.sign_id;
-        lastOnnxSpokenAt = tNow;
-        if (draftActive || autoInterpreterEnabled) {
-          speakText(pred.top1.thai, {
-            lang: 'th-TH',
-            rate: toggleSlowVoice.checked ? 0.85 : 1.02,
-          });
-        } else {
-          displayInterpretedOutput(
-            {
-              isSigning: true,
-              thai: pred.top1.thai,
-              english: pred.top1.english,
-              signsDetected: [pred.top1.thai],
-              confidence: pred.confidence >= 0.8 ? 'high' : 'medium',
-              coachingTipTh: `ตรวจจับออฟไลน์ด้วย TSL-166 ONNX (${Math.round(pred.confidence * 100)}% · Margin ${Math.round(pred.decision.margin * 100)}% · ${pred.latencyMs.toFixed(1)} ms)`,
-            },
-            'offline-final',
-          );
+        // Optional 100% offline single-word speech when calibrated recognition is genuinely steady
+        const tNow = performance.now();
+        if (
+          toggleOnnxSpeak.checked &&
+          !interpreterBusy &&
+          pred.decision.status === 'recognized' &&
+          !pred.isNull &&
+          pred.confidence >= 0.72 &&
+          pred.decision.voteCount >= 2 &&
+          (pred.top1.sign_id !== lastOnnxSpokenId || tNow - lastOnnxSpokenAt > 2600)
+        ) {
+          lastOnnxSpokenId = pred.top1.sign_id;
+          lastOnnxSpokenAt = tNow;
+          if (draftActive || autoInterpreterEnabled) {
+            speakText(pred.top1.thai, {
+              lang: 'th-TH',
+              rate: toggleSlowVoice.checked ? 0.85 : 1.02,
+            });
+          } else {
+            displayInterpretedOutput(
+              {
+                isSigning: true,
+                thai: pred.top1.thai,
+                english: pred.top1.english,
+                signsDetected: [pred.top1.thai],
+                confidence: pred.confidence >= 0.8 ? 'high' : 'medium',
+                coachingTipTh: `ตรวจจับออฟไลน์ด้วย TSL-166 ONNX (${Math.round(pred.confidence * 100)}% · Margin ${Math.round(pred.decision.margin * 100)}% · ${pred.latencyMs.toFixed(1)} ms)`,
+              },
+              'offline-final',
+            );
+          }
         }
-      }
-    });
+      });
   }
 
   // Accumulate facial & body-posture NMM evidence while signing or holding draft tokens
@@ -2066,10 +2078,12 @@ function updateLiveInterpreterFrame(frame: TrackingFrame, now: number): void {
   }
 }
 
-function processCurrentVideoFrame(now: number): void {
+function processCurrentVideoFrame(now: number, videoMediaTimeMs?: number): void {
   if (!cameraActive || videoEl.readyState < 2) return;
-  if (videoTestMode && videoEl.currentTime === lastVideoTime) return;
-  lastVideoTime = videoEl.currentTime;
+  const mediaTimeSec =
+    videoMediaTimeMs !== undefined ? videoMediaTimeMs / 1000 : videoEl.currentTime;
+  if (videoTestMode && mediaTimeSec === lastVideoTime) return;
+  lastVideoTime = mediaTimeSec;
 
   if (
     canvasEl.width !== videoEl.videoWidth ||
@@ -2080,7 +2094,8 @@ function processCurrentVideoFrame(now: number): void {
     syncCameraAspectRatio();
   }
 
-  const frame = tracker.detectFrame(videoEl, now);
+  const sampleTsMs = videoTestMode ? mediaTimeSec * 1000 : now;
+  const frame = tracker.detectFrame(videoEl, now, sampleTsMs);
   latestFrame = frame;
   drawTrackingOverlay(ctx, canvasEl.width, canvasEl.height, frame, {
     mirrored,
@@ -2107,7 +2122,7 @@ function processCurrentVideoFrame(now: number): void {
   } else if (mode === 'studio') {
     datasetStudio.onTrackingFrame(frame, now);
   } else {
-    updateLiveInterpreterFrame(frame, now);
+    updateLiveInterpreterFrame(frame, now, sampleTsMs);
   }
 
   fpsFrames++;
@@ -2134,12 +2149,18 @@ function loop(): void {
   // Prefer requestVideoFrameCallback (exact decoded-frame sync in Chrome/Edge/Safari)
   if ('requestVideoFrameCallback' in videoEl) {
     const vWithCb = videoEl as HTMLVideoElement & {
-      requestVideoFrameCallback: (cb: (now: number) => void) => number;
+      requestVideoFrameCallback: (
+        cb: (now: number, metadata?: { mediaTime?: number }) => void,
+      ) => number;
     };
-    const onVideoFrame = (now: number): void => {
+    const onVideoFrame = (now: number, metadata?: { mediaTime?: number }): void => {
       videoFrameCbId = null;
       if (!cameraActive) return;
-      processCurrentVideoFrame(now);
+      const mediaTimeMs =
+        videoTestMode && typeof metadata?.mediaTime === 'number'
+          ? metadata.mediaTime * 1000
+          : undefined;
+      processCurrentVideoFrame(now, mediaTimeMs);
       if (cameraActive) {
         videoFrameCbId = vWithCb.requestVideoFrameCallback(onVideoFrame);
       }
@@ -2500,7 +2521,10 @@ videoFileInput.addEventListener('change', () => {
 });
 btnReplayVideo.addEventListener('click', () => {
   if (!videoTestMode || !cameraActive) return;
+  videoEl.pause();
+  tracker.resetTrackingState();
   tsl51Onnx.resetAll();
+  onnxCadence.reset();
   resetAutoBuffer();
   resetSegmentFaceCues();
   setDraftCountdown(0);

@@ -7,6 +7,7 @@ import {
   calibratedSoftmax,
   computeWindowMotionEnergy,
   ContinuousSignSegmenter,
+  InferenceCadenceScheduler,
   normalizedEntropy,
   TemporalVoteSmoother,
   Tsl51LabelInfo,
@@ -306,5 +307,137 @@ describe('Anatomical handedness resolution', () => {
   it('falls back cleanly when torso pose is absent', () => {
     expect(resolveAnatomicalHandedness({ x: 0.5, y: 0.5, z: 0 }, 'Left', null)).toBe('Right');
     expect(resolveAnatomicalHandedness({ x: 0.5, y: 0.5, z: 0 }, 'Right', null)).toBe('Left');
+  });
+});
+
+describe('Anti-hallucination gating & deterministic video-timeline scheduling', () => {
+  const activeMotion = {
+    motionEnergy: 0.08,
+    handPresenceRatio: 0.9,
+    activeHandRatio: 0.9,
+    recentActiveHandRatio: 1.0,
+    isIdle: false,
+  };
+
+  it('rejects fading hand-lowering tails even when raw logits are 98% overconfident', () => {
+    // Simulates end of clip: first 10 frames active, last 6 frames hands lowered/gone
+    const tailSnaps = Array.from({ length: 16 }, (_, i) =>
+      extractRawSnapshot(
+        makeTrackingFrame(0.55 + i * 0.005, 0.42, i < 10),
+        i * 80,
+      ),
+    );
+    const motion = computeWindowMotionEnergy(tailSnaps);
+    expect(motion.handPresenceRatio).toBeGreaterThan(0.5);
+    expect(motion.recentActiveHandRatio).toBeLessThan(0.3);
+    expect(motion.isIdle).toBe(true);
+
+    const smoother = new TemporalVoteSmoother();
+    const overconfidentLogits = new Float32Array([-4.0, 6.0, -3.0, -3.0, -4.0]);
+    const d1 = smoother.update(overconfidentLogits, SAMPLE_LABELS, motion);
+    const d2 = smoother.update(overconfidentLogits, SAMPLE_LABELS, motion);
+    const d3 = smoother.update(overconfidentLogits, SAMPLE_LABELS, motion);
+
+    expect(d1.status).toBe('idle');
+    expect(d2.status).toBe('idle');
+    expect(d3.status).toBe('idle');
+    expect(d3.isRestBoundary).toBe(true);
+    expect(d3.voteCount).toBe(0);
+  });
+
+  it('never hair-triggers on a single 1-window overconfident spike (no 1-window fast-track)', () => {
+    const smoother = new TemporalVoteSmoother();
+    const spikeLogits = new Float32Array([-5.0, 7.0, -4.0, -4.0, -5.0]);
+
+    const d1 = smoother.update(spikeLogits, SAMPLE_LABELS, activeMotion);
+    const d2 = smoother.update(spikeLogits, SAMPLE_LABELS, activeMotion);
+    const d3 = smoother.update(spikeLogits, SAMPLE_LABELS, activeMotion);
+
+    expect(d1.status).toBe('uncertain');
+    expect(d2.status).toBe('uncertain');
+    expect(d3.status).toBe('recognized');
+    expect(d3.top1.thai).toBe('สวัสดี');
+  });
+
+  it('does not accumulate votes while hands are still entering an underfilled window', () => {
+    const smoother = new TemporalVoteSmoother();
+    const enteringMotion = {
+      motionEnergy: 0.09,
+      handPresenceRatio: 0.42,
+      activeHandRatio: 0.42,
+      recentActiveHandRatio: 1.0,
+      isIdle: false,
+    };
+    const onsetLogits = new Float32Array([-3.0, 5.0, -2.0, -2.0, -3.0]);
+
+    const d1 = smoother.update(onsetLogits, SAMPLE_LABELS, enteringMotion);
+    const d2 = smoother.update(onsetLogits, SAMPLE_LABELS, enteringMotion);
+    const d3 = smoother.update(onsetLogits, SAMPLE_LABELS, enteringMotion);
+
+    expect(d1.status).toBe('uncertain');
+    expect(d2.status).toBe('uncertain');
+    expect(d3.status).toBe('uncertain');
+    expect(d3.voteCount).toBe(0);
+  });
+
+  it('does not allow mid-air static pauses (isRestBoundary=false) to duplicate the held sign', () => {
+    const smoother = new TemporalVoteSmoother({ minConsistentVotes: 2 });
+    const segmenter = new ContinuousSignSegmenter({ boundaryFrames: 2 });
+    const helloLogits = new Float32Array([-3.0, 3.0, 0.2, 0.0, -3.0]);
+
+    smoother.update(helloLogits, SAMPLE_LABELS, activeMotion);
+    const dRecognized = smoother.update(helloLogits, SAMPLE_LABELS, activeMotion);
+    expect(segmenter.push(dRecognized, 1000)?.thai).toBe('สวัสดี');
+
+    // Mid-air low-motion pause (hands still raised in signing space -> NOT a true rest boundary)
+    const heldStillMotion = {
+      motionEnergy: 0.004,
+      handPresenceRatio: 0.95,
+      activeHandRatio: 0.95,
+      recentActiveHandRatio: 1.0,
+      isIdle: true,
+    };
+    const weakHeldLogits = new Float32Array([-2.0, 1.5, 0.8, 0.2, -2.0]);
+    const pause1 = smoother.update(weakHeldLogits, SAMPLE_LABELS, heldStillMotion);
+    const pause2 = smoother.update(weakHeldLogits, SAMPLE_LABELS, heldStillMotion);
+    expect(pause1.status).toBe('idle');
+    expect(pause1.isRestBoundary).toBe(false);
+    expect(segmenter.push(pause1, 1200)).toBeNull();
+    expect(segmenter.push(pause2, 1400)).toBeNull();
+
+    // Resuming motion on the SAME held sign must NOT emit a duplicate token
+    smoother.update(helloLogits, SAMPLE_LABELS, activeMotion);
+    const dResume = smoother.update(helloLogits, SAMPLE_LABELS, activeMotion);
+    expect(segmenter.push(dResume, 1600)).toBeNull();
+    expect(segmenter.getTokens().map((t) => t.thai)).toEqual(['สวัสดี']);
+  });
+
+  it('schedules identical video-timeline inference ticks regardless of wall-clock jitter or playback speed', () => {
+    const runWithVideoTimestamps = (videoTimesMs: number[]) => {
+      const sched = new InferenceCadenceScheduler(160);
+      const fired: number[] = [];
+      for (const vt of videoTimesMs) {
+        if (sched.shouldInfer(vt, true)) {
+          fired.push(vt);
+        }
+      }
+      return fired;
+    };
+
+    // 30fps video frames for 1 second (same decoded video timestamps in 1x vs 0.5x playback)
+    const frames = Array.from({ length: 30 }, (_, i) => Math.round((i * 1000) / 30));
+    const run1 = runWithVideoTimestamps(frames);
+    const run2 = runWithVideoTimestamps(frames);
+
+    expect(run1).toEqual(run2);
+    expect(run1).toEqual([167, 333, 500, 667, 800, 967]);
+
+    // Replay resets grid cleanly when timestamp seeks back to 0
+    const sched = new InferenceCadenceScheduler(160);
+    expect(sched.shouldInfer(200, true)).toBe(true);
+    expect(sched.shouldInfer(300, true)).toBe(false);
+    sched.reset();
+    expect(sched.shouldInfer(100, true)).toBe(false);
+    expect(sched.shouldInfer(167, true)).toBe(true);
   });
 });

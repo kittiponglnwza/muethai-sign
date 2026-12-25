@@ -60,7 +60,11 @@ export interface SignRecognizerEngine {
     videoWidth?: number,
     videoHeight?: number,
   ): void;
-  predictLatest(nowMs?: number): Promise<SignRecognitionPrediction | null>;
+  predictLatest(
+    nowMs?: number,
+    options?: { queueIfBusy?: boolean },
+  ): Promise<SignRecognitionPrediction | null>;
+  flushPending?(): Promise<void>;
   getSegmentedTokens(): readonly SegmentedSignToken[];
   removeLastSegmentedToken(): SegmentedSignToken | undefined;
   removeSegmentedTokenAt(index: number): SegmentedSignToken | undefined;

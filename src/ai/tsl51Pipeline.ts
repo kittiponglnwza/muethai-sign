@@ -22,6 +22,10 @@ export interface FrameSnapshotLike {
 export interface MotionEnergyStats {
   motionEnergy: number;
   handPresenceRatio: number;
+  /** Fraction of frames in the window with at least one hand raised above resting lap level. */
+  activeHandRatio?: number;
+  /** Fraction of frames in the recent tail (~350ms) with at least one hand actively raised. */
+  recentActiveHandRatio?: number;
   isIdle: boolean;
 }
 
@@ -45,8 +49,12 @@ export interface CalibrationConfig {
   nullThreshold: number;
   /** Minimum motion energy (shoulder-normalized) below which non-strong frames are treated as idle. */
   idleMotionThreshold: number;
-  /** Minimum fraction of frames in window with at least one hand visible. */
+  /** Minimum fraction of frames in window with at least one active hand visible. */
   minHandPresenceRatio: number;
+  /** Minimum fraction of frames in the recent tail (~350ms) with active raised hands (blocks fading hand-lowering tails). */
+  minRecentActiveHandRatio: number;
+  /** Minimum confidence required to accept a stationary mid-air static hold sign. */
+  staticHoldMinConfidence: number;
   /** EMA smoothing factor for probability distribution across sliding windows. */
   emaAlpha: number;
   /** Number of recent windows used for temporal majority voting. */
@@ -56,19 +64,21 @@ export interface CalibrationConfig {
 }
 
 export const DEFAULT_CALIBRATION_CONFIG: CalibrationConfig = {
-  temperature: 1.05,
-  minConfidence: 0.54,
-  minMargin: 0.18,
+  temperature: 1.10,
+  minConfidence: 0.56,
+  minMargin: 0.20,
   maxEntropy: 0.62,
   highConfidenceThreshold: 0.78,
   highConfidenceMargin: 0.28,
   highConfidenceMaxEntropy: 0.45,
   unknownMaxConfidence: 0.34,
   unknownMinEntropy: 0.76,
-  nullThreshold: 0.32,
-  idleMotionThreshold: 0.016,
-  minHandPresenceRatio: 0.35,
-  emaAlpha: 0.65,
+  nullThreshold: 0.30,
+  idleMotionThreshold: 0.015,
+  minHandPresenceRatio: 0.58,
+  minRecentActiveHandRatio: 0.55,
+  staticHoldMinConfidence: 0.84,
+  emaAlpha: 0.50,
   voteWindowSize: 4,
   minConsistentVotes: 3,
 };
@@ -87,6 +97,11 @@ export interface CalibratedTsl51Decision {
   handPresenceRatio: number;
   voteCount: number;
   top3: Array<{ label: Tsl51LabelInfo; confidence: number }>;
+  /**
+   * True only when hands have genuinely left/lowered out of active signing space or
+   * null_act is predicted — NOT during brief mid-air static holds.
+   */
+  isRestBoundary?: boolean;
   rejectReason?: string;
 }
 
@@ -189,42 +204,102 @@ export function normalizedEntropy(probs: ArrayLike<number>): number {
   return Math.max(0, Math.min(1, h / Math.log(n)));
 }
 
+const REST_Y_THRESH = 1.02;
+const RECENT_TAIL_MS = 350;
+
+function medianValue(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = values.slice().sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? sorted[mid]
+    : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
 /**
- * Measures shoulder-normalized hand motion energy across a rolling buffer of frames
- * to detect idle / resting postures and compensate for low neural null_act recall.
+ * Measures shoulder-normalized hand motion energy and active-hand ratios across
+ * a rolling buffer of frames to separate:
+ *  - fading hand-lowering tails / rest boundaries (`recentActiveHandRatio`),
+ *  - underfilled onset frames (`activeHandRatio`), and
+ *  - active signing vs. stationary mid-air holds (`motionEnergy`).
  */
 export function computeWindowMotionEnergy(
   buffer: readonly FrameSnapshotLike[],
   idleThreshold = DEFAULT_CALIBRATION_CONFIG.idleMotionThreshold,
   minPresenceRatio = DEFAULT_CALIBRATION_CONFIG.minHandPresenceRatio,
+  minRecentActiveRatio = DEFAULT_CALIBRATION_CONFIG.minRecentActiveHandRatio,
 ): MotionEnergyStats {
   const n = buffer.length;
   if (n === 0) {
-    return { motionEnergy: 0, handPresenceRatio: 0, isIdle: true };
+    return {
+      motionEnergy: 0,
+      handPresenceRatio: 0,
+      activeHandRatio: 0,
+      recentActiveHandRatio: 0,
+      isIdle: true,
+    };
   }
 
-  let handFrames = 0;
-  let shoulderWidthSum = 0;
-  let shoulderSamples = 0;
+  const oyList: number[] = [];
+  const shoulderWidths: number[] = [];
 
   for (let t = 0; t < n; t++) {
-    const snap = buffer[t];
-    if (snap.lhPresent > 0 || snap.rhPresent > 0) handFrames++;
-    const lx = snap.pts[0];
-    const ly = snap.pts[1];
-    const rx = snap.pts[3];
-    const ry = snap.pts[4];
-    if (Number.isFinite(lx) && Number.isFinite(rx)) {
-      shoulderWidthSum += Math.hypot(lx - rx, ly - ry);
-      shoulderSamples++;
+    const pts = buffer[t].pts;
+    const lx = pts[0];
+    const ly = pts[1];
+    const rx = pts[3];
+    const ry = pts[4];
+    if (
+      Number.isFinite(lx) &&
+      Number.isFinite(ly) &&
+      Number.isFinite(rx) &&
+      Number.isFinite(ry)
+    ) {
+      oyList.push((ly + ry) / 2);
+      shoulderWidths.push(Math.hypot(lx - rx, ly - ry));
     }
   }
 
-  const handPresenceRatio = handFrames / n;
+  const hw = buffer[n - 1].hw ?? 0.75;
+  const oy = oyList.length > 0 ? medianValue(oyList) : 0.5 * hw;
   const scale = Math.max(
-    shoulderSamples > 0 ? shoulderWidthSum / shoulderSamples : 0.25,
+    shoulderWidths.length > 0 ? medianValue(shoulderWidths) : 0.25,
     0.12,
   );
+
+  let handFrames = 0;
+  let activeFrames = 0;
+  const activeFlags = new Uint8Array(n);
+
+  for (let t = 0; t < n; t++) {
+    const snap = buffer[t];
+    const pts = snap.pts;
+    const hasLh = snap.lhPresent > 0 && Number.isFinite(pts[6 * 3 + 1]);
+    const hasRh = snap.rhPresent > 0 && Number.isFinite(pts[27 * 3 + 1]);
+    if (hasLh || hasRh) handFrames++;
+    const lhUp = hasLh && (pts[6 * 3 + 1] - oy) / scale < REST_Y_THRESH;
+    const rhUp = hasRh && (pts[27 * 3 + 1] - oy) / scale < REST_Y_THRESH;
+    if (lhUp || rhUp) {
+      activeFlags[t] = 1;
+      activeFrames++;
+    }
+  }
+
+  const latestTs = buffer[n - 1].timestampMs;
+  let tailStart = n - 1;
+  while (tailStart > 0 && latestTs - buffer[tailStart - 1].timestampMs <= RECENT_TAIL_MS) {
+    tailStart--;
+  }
+  tailStart = Math.min(tailStart, Math.max(0, n - 3));
+  let tailActive = 0;
+  const tailLen = n - tailStart;
+  for (let t = tailStart; t < n; t++) {
+    tailActive += activeFlags[t];
+  }
+
+  const handPresenceRatio = handFrames / n;
+  const activeHandRatio = activeFrames / n;
+  const recentActiveHandRatio = tailLen > 0 ? tailActive / tailLen : 0;
 
   // Measure frame-to-frame displacement of left wrist (idx 6), left middle MCP (idx 15),
   // right wrist (idx 27), and right middle MCP (idx 36).
@@ -254,9 +329,17 @@ export function computeWindowMotionEnergy(
 
   const motionEnergy = dispCount > 0 ? totalDisp / dispCount : 0;
   const isIdle =
-    handPresenceRatio < minPresenceRatio || motionEnergy < idleThreshold;
+    handPresenceRatio < minPresenceRatio ||
+    recentActiveHandRatio < minRecentActiveRatio ||
+    motionEnergy < idleThreshold;
 
-  return { motionEnergy, handPresenceRatio, isIdle };
+  return {
+    motionEnergy,
+    handPresenceRatio,
+    activeHandRatio,
+    recentActiveHandRatio,
+    isIdle,
+  };
 }
 
 /**
@@ -282,6 +365,45 @@ export class TemporalVoteSmoother {
     labels: readonly Tsl51LabelInfo[],
     motion: MotionEnergyStats,
   ): CalibratedTsl51Decision {
+    const nullEntry = labels.find((l) => l.is_null);
+    const activeHandRatio = motion.activeHandRatio ?? motion.handPresenceRatio;
+    const recentActiveHandRatio = motion.recentActiveHandRatio ?? motion.handPresenceRatio;
+
+    // 1. True rest / fading hand-lowering tail: hands already left active space in the recent ~350ms.
+    //    Reset EMA & votes immediately so trailing fragments can NEVER hallucinate an extra word.
+    if (
+      motion.handPresenceRatio < 0.30 ||
+      recentActiveHandRatio < this.config.minRecentActiveHandRatio
+    ) {
+      this.reset();
+      const rawProbs = calibratedSoftmax(logits, this.config.temperature);
+      const rawOrder = Array.from({ length: rawProbs.length }, (_, i) => i).sort(
+        (a, b) => rawProbs[b] - rawProbs[a],
+      );
+      const top3 = rawOrder.slice(0, 3).map((idx) => ({
+        label: labels[idx],
+        confidence: rawProbs[idx],
+      }));
+      const top1Conf = rawProbs[rawOrder[0] ?? 0] ?? 0;
+      const top2Conf = rawOrder.length > 1 ? rawProbs[rawOrder[1]] : 0;
+      const nullProb = nullEntry ? rawProbs[nullEntry.id] ?? 0 : 0;
+      return {
+        status: 'idle',
+        confidenceTier: 'low',
+        top1: nullEntry ?? labels[rawOrder[0] ?? 0],
+        confidence: top1Conf,
+        margin: Math.max(0, top1Conf - top2Conf),
+        entropy: normalizedEntropy(rawProbs),
+        nullProbability: nullProb,
+        motionEnergy: motion.motionEnergy,
+        handPresenceRatio: motion.handPresenceRatio,
+        voteCount: 0,
+        top3,
+        isRestBoundary: true,
+        rejectReason: 'ยังไม่พบมือยกทำท่าในกรอบ (พักมือ)',
+      };
+    }
+
     const probs = calibratedSoftmax(logits, this.config.temperature);
     const numClasses = probs.length;
 
@@ -308,7 +430,6 @@ export class TemporalVoteSmoother {
     const margin = Math.max(0, top1Conf - top2Conf);
     const entropy = normalizedEntropy(smoothed);
 
-    const nullEntry = labels.find((l) => l.is_null);
     const nullProb = nullEntry ? smoothed[nullEntry.id] ?? 0 : 0;
 
     const top3 = indices.slice(0, 3).map((idx) => ({
@@ -316,50 +437,10 @@ export class TemporalVoteSmoother {
       confidence: smoothed[idx],
     }));
 
-    // Track sliding-window votes (use '__null__' for idle/null/weak frames)
-    const rawVote =
-      !top1Label.is_null &&
-      top1Conf >= this.config.minConfidence &&
-      margin >= this.config.minMargin
-        ? top1Label.sign_id
-        : '__null__';
-
-    this.voteHistory.push(rawVote);
-    if (this.voteHistory.length > this.config.voteWindowSize) {
-      this.voteHistory.shift();
-    }
-
-    const voteCount =
-      rawVote === '__null__'
-        ? 0
-        : this.voteHistory.filter((v) => v === top1Label.sign_id).length;
-
-    // 1. Kinematic idle gating (only allow static override if overwhelmingly confident >= 0.92)
-    if (
-      motion.handPresenceRatio < this.config.minHandPresenceRatio ||
-      (motion.isIdle && top1Conf < 0.92)
-    ) {
-      return {
-        status: 'idle',
-        confidenceTier: 'low',
-        top1: nullEntry ?? top1Label,
-        confidence: top1Conf,
-        margin,
-        entropy,
-        nullProbability: nullProb,
-        motionEnergy: motion.motionEnergy,
-        handPresenceRatio: motion.handPresenceRatio,
-        voteCount,
-        top3,
-        rejectReason:
-          motion.handPresenceRatio < this.config.minHandPresenceRatio
-            ? 'ยังไม่พบมือเพียงพอในกรอบ'
-            : 'มือกำลังพักนิ่ง (Idle)',
-      };
-    }
-
-    // 2. Null-sign rejection (compensates for low raw null_act recall)
+    // 2. Null-sign rejection (true rest/transition boundary)
+    //    Reset EMA so stale null_act probability doesn't drag down the next real sign.
     if (top1Label.is_null || nullProb >= this.config.nullThreshold) {
+      this.reset();
       return {
         status: 'null',
         confidenceTier: 'low',
@@ -372,11 +453,79 @@ export class TemporalVoteSmoother {
         handPresenceRatio: motion.handPresenceRatio,
         voteCount: 0,
         top3,
+        isRestBoundary: true,
         rejectReason: 'ตรวจพบท่าพักมือ / ช่วงเปลี่ยนท่า (Null)',
       };
     }
 
-    // 3. Unknown / out-of-vocabulary detection: active signing whose posterior is flat/diffuse
+    const windowUnderfilled =
+      motion.handPresenceRatio < this.config.minHandPresenceRatio ||
+      activeHandRatio < this.config.minHandPresenceRatio;
+    const lowMotion = motion.motionEnergy < this.config.idleMotionThreshold;
+    const staticHoldAllowed =
+      !lowMotion ||
+      (recentActiveHandRatio >= 0.80 &&
+        top1Conf >= this.config.staticHoldMinConfidence &&
+        margin >= 0.40 &&
+        entropy <= 0.32);
+
+    // Record vote ONLY when window is sufficiently filled, active/valid static hold, and passes conf/margin
+    const eligibleVote =
+      !windowUnderfilled &&
+      staticHoldAllowed &&
+      top1Conf >= this.config.minConfidence &&
+      margin >= this.config.minMargin;
+
+    const rawVote = eligibleVote ? top1Label.sign_id : '__null__';
+    this.voteHistory.push(rawVote);
+    if (this.voteHistory.length > this.config.voteWindowSize) {
+      this.voteHistory.shift();
+    }
+
+    const voteCount =
+      rawVote === '__null__'
+        ? 0
+        : this.voteHistory.filter((v) => v === top1Label.sign_id).length;
+
+    // 3. Underfilled onset window (hands are just lifting into frame) — wait for full sign
+    if (windowUnderfilled) {
+      return {
+        status: 'uncertain',
+        confidenceTier: 'low',
+        top1: top1Label,
+        confidence: top1Conf,
+        margin,
+        entropy,
+        nullProbability: nullProb,
+        motionEnergy: motion.motionEnergy,
+        handPresenceRatio: motion.handPresenceRatio,
+        voteCount: 0,
+        top3,
+        isRestBoundary: false,
+        rejectReason: 'กำลังยกมือเข้าท่า — รอให้ท่าชัดเต็มหน้าต่าง',
+      };
+    }
+
+    // 4. Mid-air low-motion pause (hands still raised -> NOT a rest boundary so held signs won't duplicate)
+    if (!staticHoldAllowed) {
+      return {
+        status: 'idle',
+        confidenceTier: 'low',
+        top1: nullEntry ?? top1Label,
+        confidence: top1Conf,
+        margin,
+        entropy,
+        nullProbability: nullProb,
+        motionEnergy: motion.motionEnergy,
+        handPresenceRatio: motion.handPresenceRatio,
+        voteCount: 0,
+        top3,
+        isRestBoundary: false,
+        rejectReason: 'มือกำลังพักนิ่ง (Idle)',
+      };
+    }
+
+    // 5. Unknown / out-of-vocabulary detection: active signing whose posterior is flat/diffuse
     if (
       top1Conf <= this.config.unknownMaxConfidence ||
       (top1Conf < this.config.minConfidence && entropy >= this.config.unknownMinEntropy)
@@ -393,11 +542,12 @@ export class TemporalVoteSmoother {
         handPresenceRatio: motion.handPresenceRatio,
         voteCount: 0,
         top3,
+        isRestBoundary: false,
         rejectReason: 'ท่าทางนี้อาจอยู่นอกคลังคำที่รองรับ (Unknown) — ระบบจะไม่เดาคำ',
       };
     }
 
-    // 4. Confidence, margin, entropy, and temporal voting checks
+    // 6. Confidence, margin, entropy, and consistent temporal voting checks (no 1-window hair-trigger)
     if (top1Conf < this.config.minConfidence) {
       return {
         status: 'uncertain',
@@ -411,6 +561,7 @@ export class TemporalVoteSmoother {
         handPresenceRatio: motion.handPresenceRatio,
         voteCount,
         top3,
+        isRestBoundary: false,
         rejectReason: 'ความมั่นใจต่ำกว่าเกณฑ์ — ยังไม่สรุปคำ',
       };
     }
@@ -428,14 +579,12 @@ export class TemporalVoteSmoother {
         handPresenceRatio: motion.handPresenceRatio,
         voteCount,
         top3,
+        isRestBoundary: false,
         rejectReason: 'หลายคำใกล้เคียงกัน กำลังรอยืนยัน',
       };
     }
 
-    // Only allow 1-window fast-track if overwhelmingly decisive (prevents hair-trigger twitches)
-    const fastTrackStrong =
-      top1Conf >= 0.91 && margin >= 0.58 && entropy <= 0.28 && nullProb < 0.10;
-    if (voteCount < this.config.minConsistentVotes && !fastTrackStrong) {
+    if (voteCount < this.config.minConsistentVotes) {
       return {
         status: 'uncertain',
         confidenceTier: 'low',
@@ -448,6 +597,7 @@ export class TemporalVoteSmoother {
         handPresenceRatio: motion.handPresenceRatio,
         voteCount,
         top3,
+        isRestBoundary: false,
         rejectReason: `กำลังรอยืนยันต่อเนื่อง (${voteCount}/${this.config.minConsistentVotes})`,
       };
     }
@@ -470,6 +620,7 @@ export class TemporalVoteSmoother {
       handPresenceRatio: motion.handPresenceRatio,
       voteCount,
       top3,
+      isRestBoundary: false,
     };
   }
 }
@@ -565,7 +716,11 @@ export class ContinuousSignSegmenter {
     decision: CalibratedTsl51Decision,
     nowMs: number,
   ): SegmentedSignToken | null {
-    if (decision.status === 'idle' || decision.status === 'null') {
+    const isRest =
+      decision.isRestBoundary ??
+      (decision.status === 'idle' || decision.status === 'null');
+
+    if (isRest) {
       this.restStreak++;
       if (this.restStreak >= this.config.boundaryFrames) {
         this.readyForRepeat = true;
@@ -606,5 +761,52 @@ export class ContinuousSignSegmenter {
     this.lastThai = thai;
     this.readyForRepeat = false;
     return token;
+  }
+}
+
+/**
+ * Deterministic inference cadence scheduler:
+ *  - In video-file mode (`useFixedGrid = true`), triggers on an exact video-timeline
+ *    grid (`strideMs, 2*strideMs, ...`) independent of wall-clock jitter or playback speed.
+ *  - In live webcam mode (`useFixedGrid = false`), triggers once `strideMs` has elapsed
+ *    since the last scheduled inference.
+ */
+export class InferenceCadenceScheduler {
+  private readonly strideMs: number;
+  private nextGridTsMs: number;
+  private lastLiveTsMs = -Infinity;
+
+  constructor(strideMs = 160) {
+    this.strideMs = Math.max(16, strideMs);
+    this.nextGridTsMs = this.strideMs;
+  }
+
+  reset(): void {
+    this.nextGridTsMs = this.strideMs;
+    this.lastLiveTsMs = -Infinity;
+  }
+
+  shouldInfer(timestampMs: number, useFixedGrid: boolean): boolean {
+    if (!Number.isFinite(timestampMs)) return false;
+
+    if (useFixedGrid) {
+      // Handle backward seek / replay gracefully
+      if (timestampMs + this.strideMs < this.nextGridTsMs - this.strideMs) {
+        this.nextGridTsMs = this.strideMs;
+      }
+      if (timestampMs < this.nextGridTsMs) {
+        return false;
+      }
+      while (this.nextGridTsMs <= timestampMs) {
+        this.nextGridTsMs += this.strideMs;
+      }
+      return true;
+    }
+
+    if (timestampMs - this.lastLiveTsMs < this.strideMs) {
+      return false;
+    }
+    this.lastLiveTsMs = timestampMs;
+    return true;
   }
 }
