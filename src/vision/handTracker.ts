@@ -665,8 +665,8 @@ export function drawTrackingOverlay(
       return frame.pose?.[idx];
     };
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(250, 247, 242, 0.42)';
+    ctx.lineWidth = 2;
     for (const [aIdx, bIdx] of UPPER_BODY_CONNECTIONS) {
       const a = getPosePt(aIdx);
       const b = getPosePt(bIdx);
@@ -681,11 +681,11 @@ export function drawTrackingOverlay(
       const pt = getPosePt(jIdx);
       if (!pt) continue;
       ctx.beginPath();
-      ctx.arc(mapX(pt.x), mapY(pt.y), 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = jIdx % 2 === 1 ? '#1cb0f6' : '#ff9600';
+      ctx.arc(mapX(pt.x), mapY(pt.y), 4, 0, Math.PI * 2);
+      ctx.fillStyle = jIdx % 2 === 1 ? '#89a6c2' : '#c8ae84';
       ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#171614';
       ctx.stroke();
     }
   }
@@ -725,42 +725,42 @@ export function drawTrackingOverlay(
       exp?.grammarCue === 'negative' ||
       exp?.grammarCue === 'mouthing';
 
-    drawContour(FACE_OVAL_PATH, 'rgba(167, 139, 250, 0.42)', 1.5);
-    drawContour(LEFT_EYE_PATH, 'rgba(56, 189, 248, 0.58)', 1.4);
-    drawContour(RIGHT_EYE_PATH, 'rgba(56, 189, 248, 0.58)', 1.4);
+    drawContour(FACE_OVAL_PATH, 'rgba(200, 174, 132, 0.36)', 1.3);
+    drawContour(LEFT_EYE_PATH, 'rgba(137, 166, 194, 0.56)', 1.3);
+    drawContour(RIGHT_EYE_PATH, 'rgba(137, 166, 194, 0.56)', 1.3);
     drawContour(
       LEFT_EYEBROW_PATH,
-      browActive ? '#fbbf24' : 'rgba(196, 181, 253, 0.85)',
-      browActive ? 2.8 : 2.0,
+      browActive ? '#e3c898' : 'rgba(200, 174, 132, 0.78)',
+      browActive ? 2.6 : 1.8,
     );
     drawContour(
       RIGHT_EYEBROW_PATH,
-      browActive ? '#fbbf24' : 'rgba(196, 181, 253, 0.85)',
-      browActive ? 2.8 : 2.0,
+      browActive ? '#e3c898' : 'rgba(200, 174, 132, 0.78)',
+      browActive ? 2.6 : 1.8,
     );
     drawContour(
       LIPS_OUTER_PATH,
-      mouthActive ? '#34d399' : 'rgba(244, 114, 182, 0.78)',
-      mouthActive ? 2.4 : 1.8,
+      mouthActive ? '#72b09a' : 'rgba(220, 196, 178, 0.72)',
+      mouthActive ? 2.3 : 1.6,
     );
 
     // Floating compact NMM badge above forehead when non-neutral expression is active
     if (exp && exp.grammarCue !== 'neutral' && facePts[10]) {
       const fx = Math.max(70, Math.min(width - 70, mapX(facePts[10].x)));
       const fy = Math.max(22, mapY(facePts[10].y) - 18);
-      ctx.font = '700 11px "Noto Sans Thai", sans-serif';
+      ctx.font = '600 11px "IBM Plex Sans Thai", sans-serif';
       const label = exp.primaryTh;
       const tw = ctx.measureText(label).width;
       const bw = tw + 18;
       const bh = 22;
-      ctx.fillStyle = 'rgba(20, 28, 36, 0.88)';
+      ctx.fillStyle = 'rgba(23, 22, 20, 0.86)';
       ctx.beginPath();
       ctx.roundRect(fx - bw / 2, fy - bh / 2, bw, bh, 999);
       ctx.fill();
-      ctx.strokeStyle = browActive ? '#fbbf24' : '#a78bfa';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = browActive ? '#c8ae84' : '#72b09a';
+      ctx.lineWidth = 1.2;
       ctx.stroke();
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#faf7f2';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(label, fx, fy + 0.5);
@@ -771,13 +771,13 @@ export function drawTrackingOverlay(
   for (const hand of frame.hands) {
     const isLeft = hand.handedness === 'Left';
     const strokeCol = isRecording
-      ? 'rgba(255, 75, 75, 0.85)'
+      ? 'rgba(217, 130, 123, 0.9)'
       : isLeft
-        ? 'rgba(28, 176, 246, 0.88)'
-        : 'rgba(255, 150, 0, 0.9)';
-    const tipCol = isRecording ? '#ff4b4b' : isLeft ? '#1cb0f6' : '#ff9600';
+        ? 'rgba(137, 166, 194, 0.88)'
+        : 'rgba(200, 174, 132, 0.92)';
+    const tipCol = isRecording ? '#d9827b' : isLeft ? '#89a6c2' : '#c8ae84';
 
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.0;
     ctx.strokeStyle = strokeCol;
 
     for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
@@ -797,11 +797,11 @@ export function drawTrackingOverlay(
       const isTip = FINGERTIPS.has(i);
 
       ctx.beginPath();
-      ctx.arc(x, y, isWrist ? 5 : isTip ? 4.2 : 2.8, 0, Math.PI * 2);
-      ctx.fillStyle = isTip ? tipCol : '#ffffff';
+      ctx.arc(x, y, isWrist ? 4.8 : isTip ? 4 : 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = isTip ? tipCol : '#faf7f2';
       ctx.fill();
-      ctx.lineWidth = 1.3;
-      ctx.strokeStyle = '#141c24';
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#171614';
       ctx.stroke();
     }
 
@@ -810,20 +810,20 @@ export function drawTrackingOverlay(
     const wy = Math.min(height - 18, mapY(wrist.y) + 22);
     const tag = isLeft ? 'ซ้าย (L)' : 'ขวา (R)';
 
-    ctx.font = '700 11px "Noto Sans Thai", sans-serif';
+    ctx.font = '600 11px "IBM Plex Sans Thai", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const bw = 54;
+    const bw = 56;
     const bh = 20;
-    ctx.fillStyle = 'rgba(20, 28, 36, 0.88)';
+    ctx.fillStyle = 'rgba(23, 22, 20, 0.86)';
     ctx.beginPath();
     ctx.roundRect(wx - bw / 2, wy - bh / 2, bw, bh, 999);
     ctx.fill();
     ctx.strokeStyle = tipCol;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#faf7f2';
     ctx.fillText(tag, wx, wy + 0.5);
   }
 

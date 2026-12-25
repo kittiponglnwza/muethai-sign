@@ -605,22 +605,22 @@ function renderBodyGuideIllustration(lesson: AnimatedLessonMeta, speed = 1): str
   const dur = (1.8 / Math.max(0.25, speed)).toFixed(2);
 
   const bodyBase = `
-    <circle cx="90" cy="44" r="22" fill="#fff4e6" stroke="#3c3c3c" stroke-width="2.5"/>
-    <path d="M 38 158 C 40 106 58 84 90 84 C 122 84 140 106 142 158" fill="#ddf4ff" stroke="#1899d6" stroke-width="2.5" stroke-linecap="round"/>
-    <circle cx="82" cy="42" r="2.2" fill="#3c3c3c"/>
-    <circle cx="98" cy="42" r="2.2" fill="#3c3c3c"/>
-    <path d="M 83 52 Q 90 58 97 52" fill="none" stroke="#3c3c3c" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="90" cy="44" r="22" fill="#f7f2ea" stroke="#2c2925" stroke-width="2"/>
+    <path d="M 38 158 C 40 106 58 84 90 84 C 122 84 140 106 142 158" fill="#ece7dd" stroke="#7a7267" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="82" cy="42" r="2" fill="#2c2925"/>
+    <circle cx="98" cy="42" r="2" fill="#2c2925"/>
+    <path d="M 83 52 Q 90 57 97 52" fill="none" stroke="#2c2925" stroke-width="1.8" stroke-linecap="round"/>
   `;
 
   if (id === 'me-point') {
     return `
       <svg viewBox="0 0 180 180" class="ref-hand-svg" style="--demo-dur:${dur}s" aria-label="ชี้เข้าอก ฉัน/ผม">
         ${bodyBase}
-        <circle cx="90" cy="116" r="14" fill="rgba(88,204,2,0.22)" stroke="#58cc02" stroke-width="2.2" stroke-dasharray="4 3"/>
+        <circle cx="90" cy="116" r="14" fill="rgba(43,94,77,0.16)" stroke="#2b5e4d" stroke-width="2" stroke-dasharray="4 3"/>
         <g class="anim-nudge-left">
-          <path d="M 140 116 L 106 116" stroke="#1cb0f6" stroke-width="4" stroke-linecap="round"/>
-          <polygon points="104,116 114,109 114,123" fill="#1cb0f6"/>
-          <circle cx="144" cy="116" r="11" fill="#ff9600" stroke="#ffffff" stroke-width="2"/>
+          <path d="M 140 116 L 106 116" stroke="#4c6278" stroke-width="3.5" stroke-linecap="round"/>
+          <polygon points="104,116 114,109 114,123" fill="#4c6278"/>
+          <circle cx="144" cy="116" r="11" fill="#96784c" stroke="#fdfcfa" stroke-width="2"/>
         </g>
       </svg>
     `;
@@ -631,13 +631,13 @@ function renderBodyGuideIllustration(lesson: AnimatedLessonMeta, speed = 1): str
       <svg viewBox="0 0 180 180" class="ref-hand-svg" style="--demo-dur:${dur}s" aria-label="${lesson.titleTh}">
         ${bodyBase}
         <g class="anim-bob">
-          <rect x="44" y="114" width="44" height="14" rx="7" fill="#1cb0f6" stroke="#ffffff" stroke-width="2"/>
+          <rect x="44" y="114" width="44" height="14" rx="7" fill="#4c6278" stroke="#fdfcfa" stroke-width="2"/>
         </g>
         <g class="anim-bob-rev">
-          <rect x="92" y="102" width="44" height="14" rx="7" fill="#ff9600" stroke="#ffffff" stroke-width="2"/>
+          <rect x="92" y="102" width="44" height="14" rx="7" fill="#96784c" stroke="#fdfcfa" stroke-width="2"/>
         </g>
-        <path d="M 90 92 L 90 132" stroke="#58cc02" stroke-width="3" stroke-dasharray="3 3"/>
-        <circle cx="90" cy="112" r="7" fill="#58cc02"/>
+        <path d="M 90 92 L 90 132" stroke="#2b5e4d" stroke-width="2.5" stroke-dasharray="3 3"/>
+        <circle cx="90" cy="112" r="6.5" fill="#2b5e4d"/>
       </svg>
     `;
   }
@@ -646,10 +646,10 @@ function renderBodyGuideIllustration(lesson: AnimatedLessonMeta, speed = 1): str
     return `
       <svg viewBox="0 0 180 180" class="ref-hand-svg" style="--demo-dur:${dur}s" aria-label="${lesson.titleTh}">
         ${bodyBase}
-        <circle cx="90" cy="118" r="22" fill="none" stroke="#ff9600" stroke-width="3.2" stroke-dasharray="7 5"/>
-        <polygon points="112,114 105,124 118,124" fill="#ff9600"/>
+        <circle cx="90" cy="118" r="22" fill="none" stroke="#96784c" stroke-width="2.8" stroke-dasharray="7 5"/>
+        <polygon points="112,114 105,124 118,124" fill="#96784c"/>
         <g class="anim-bob">
-          <circle cx="90" cy="118" r="10" fill="#ff9600" stroke="#ffffff" stroke-width="2"/>
+          <circle cx="90" cy="118" r="10" fill="#96784c" stroke="#fdfcfa" stroke-width="2"/>
         </g>
       </svg>
     `;
@@ -659,27 +659,27 @@ function renderBodyGuideIllustration(lesson: AnimatedLessonMeta, speed = 1): str
     return `
       <svg viewBox="0 0 180 180" class="ref-hand-svg" style="--demo-dur:${dur}s" aria-label="${lesson.titleTh}">
         ${bodyBase}
-        <circle cx="90" cy="56" r="11" fill="rgba(28,176,246,0.22)" stroke="#1cb0f6" stroke-width="2.2" stroke-dasharray="3 3"/>
-        <path d="M 128 102 Q 124 72 104 60" fill="none" stroke="#58cc02" stroke-width="3.5" stroke-linecap="round"/>
-        <polygon points="100,58 112,56 107,68" fill="#58cc02"/>
+        <circle cx="90" cy="56" r="11" fill="rgba(76,98,120,0.16)" stroke="#4c6278" stroke-width="2" stroke-dasharray="3 3"/>
+        <path d="M 128 102 Q 124 72 104 60" fill="none" stroke="#2b5e4d" stroke-width="3" stroke-linecap="round"/>
+        <polygon points="100,58 112,56 107,68" fill="#2b5e4d"/>
         <g class="anim-bob">
-          <circle cx="128" cy="106" r="12" fill="#ff9600" stroke="#ffffff" stroke-width="2"/>
+          <circle cx="128" cy="106" r="12" fill="#96784c" stroke="#fdfcfa" stroke-width="2"/>
         </g>
       </svg>
     `;
   }
 
   if (id === 'where-sign' || id === 'what-sign' || id === 'call-sign') {
-    const glyph = id === 'where-sign' ? '?' : id === 'what-sign' ? '?!' : '👋';
+    const glyph = id === 'where-sign' ? '?' : id === 'what-sign' ? '?!' : '•';
     return `
       <svg viewBox="0 0 180 180" class="ref-hand-svg" style="--demo-dur:${dur}s" aria-label="${lesson.titleTh}">
         ${bodyBase}
-        <path d="M 48 106 Q 90 92 132 106" fill="none" stroke="#1cb0f6" stroke-width="3.2" stroke-dasharray="5 4" stroke-linecap="round"/>
-        <polygon points="44,108 56,100 54,112" fill="#1cb0f6"/>
-        <polygon points="136,108 124,100 126,112" fill="#1cb0f6"/>
+        <path d="M 48 106 Q 90 92 132 106" fill="none" stroke="#4c6278" stroke-width="2.8" stroke-dasharray="5 4" stroke-linecap="round"/>
+        <polygon points="44,108 56,100 54,112" fill="#4c6278"/>
+        <polygon points="136,108 124,100 126,112" fill="#4c6278"/>
         <g class="anim-wave">
-          <rect x="68" y="110" width="44" height="36" rx="12" fill="#ff9600" stroke="#ffffff" stroke-width="2"/>
-          <text x="90" y="134" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="800">${glyph}</text>
+          <rect x="68" y="110" width="44" height="36" rx="11" fill="#96784c" stroke="#fdfcfa" stroke-width="2"/>
+          <text x="90" y="134" text-anchor="middle" fill="#faf7f2" font-size="18" font-weight="600">${glyph}</text>
         </g>
       </svg>
     `;
@@ -689,11 +689,11 @@ function renderBodyGuideIllustration(lesson: AnimatedLessonMeta, speed = 1): str
     return `
       <svg viewBox="0 0 180 180" class="ref-hand-svg" style="--demo-dur:${dur}s" aria-label="ช่วยด้วย 2 มือยกขึ้น">
         ${bodyBase}
-        <path d="M 90 144 L 90 86" stroke="#58cc02" stroke-width="3.2" stroke-dasharray="5 4" stroke-linecap="round"/>
-        <polygon points="90,82 82,94 98,94" fill="#58cc02"/>
+        <path d="M 90 144 L 90 86" stroke="#2b5e4d" stroke-width="2.8" stroke-dasharray="5 4" stroke-linecap="round"/>
+        <polygon points="90,82 82,94 98,94" fill="#2b5e4d"/>
         <g class="anim-bob">
-          <rect x="52" y="124" width="76" height="14" rx="7" fill="#1cb0f6" stroke="#ffffff" stroke-width="2"/>
-          <rect x="70" y="102" width="40" height="22" rx="10" fill="#ff9600" stroke="#ffffff" stroke-width="2"/>
+          <rect x="52" y="124" width="76" height="14" rx="7" fill="#4c6278" stroke="#fdfcfa" stroke-width="2"/>
+          <rect x="70" y="102" width="40" height="22" rx="10" fill="#96784c" stroke="#fdfcfa" stroke-width="2"/>
         </g>
       </svg>
     `;
@@ -706,14 +706,14 @@ function renderBodyGuideIllustration(lesson: AnimatedLessonMeta, speed = 1): str
         : ['1. ขอบคุณ', '2. ฉัน', '3. สบายดี'];
     return `
       <svg viewBox="0 0 180 180" class="ref-hand-svg" style="--demo-dur:${dur}s" aria-label="${lesson.titleTh}">
-        <rect x="14" y="18" width="152" height="36" rx="12" fill="#ddf4ff" stroke="#1cb0f6" stroke-width="2"/>
-        <text x="90" y="41" text-anchor="middle" fill="#1899d6" font-size="15" font-weight="800">${pills[0]}</text>
-        <text x="90" y="68" text-anchor="middle" fill="#58cc02" font-size="16" font-weight="800">↓</text>
-        <rect x="14" y="74" width="152" height="36" rx="12" fill="#e9f9d8" stroke="#58cc02" stroke-width="2"/>
-        <text x="90" y="97" text-anchor="middle" fill="#46a302" font-size="15" font-weight="800">${pills[1]}</text>
-        <text x="90" y="124" text-anchor="middle" fill="#ff9600" font-size="16" font-weight="800">↓</text>
-        <rect x="14" y="130" width="152" height="36" rx="12" fill="#fff6d6" stroke="#ffc800" stroke-width="2"/>
-        <text x="90" y="153" text-anchor="middle" fill="#9e6b00" font-size="15" font-weight="800">${pills[2]}</text>
+        <rect x="14" y="18" width="152" height="36" rx="11" fill="#f5efe4" stroke="#96784c" stroke-width="1.5"/>
+        <text x="90" y="41" text-anchor="middle" fill="#745a35" font-size="14" font-weight="600">${pills[0]}</text>
+        <text x="90" y="68" text-anchor="middle" fill="#8a837a" font-size="14" font-weight="500">↓</text>
+        <rect x="14" y="74" width="152" height="36" rx="11" fill="#eef2f5" stroke="#4c6278" stroke-width="1.5"/>
+        <text x="90" y="97" text-anchor="middle" fill="#384a5c" font-size="14" font-weight="600">${pills[1]}</text>
+        <text x="90" y="124" text-anchor="middle" fill="#8a837a" font-size="14" font-weight="500">↓</text>
+        <rect x="14" y="130" width="152" height="36" rx="11" fill="#eaf1ee" stroke="#2b5e4d" stroke-width="1.5"/>
+        <text x="90" y="153" text-anchor="middle" fill="#1f473a" font-size="14" font-weight="600">${pills[2]}</text>
       </svg>
     `;
   }
@@ -768,7 +768,7 @@ export function renderLessonReferenceMedia(
         <div id="lesson-video-fallback" class="ref-video-fallback hidden">
           ${fallbackVisual}
         </div>
-        <span class="ref-video-tag">วิดีโอคนจริง · TSL</span>
+        <span class="ref-video-tag">TSL · วิดีโอผู้ทำท่าจริง</span>
       </div>
     `;
   }
@@ -788,15 +788,15 @@ export function renderAnimatedLessonSvg(
   if (lessonId === 'hello-wave') {
     return `
       <svg viewBox="0 0 180 180" class="ref-hand-svg" style="--demo-dur:${dur}s" aria-label="Hello wave animated hand guide">
-        <path d="M 38 42 Q 90 22 142 42" fill="none" stroke="#1cb0f6" stroke-width="2.5" stroke-dasharray="5 4"/>
+        <path d="M 38 42 Q 90 22 142 42" fill="none" stroke="#96784c" stroke-width="2" stroke-dasharray="5 4"/>
         <g class="anim-wave" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <path d="M64 162 L64 110 C64 100 72 96 88 96 L112 96 C124 96 130 104 130 116 L124 162"
-                fill="#ffffff" stroke="#1f1f1f" stroke-width="2"/>
-          <path d="M67 102 L64 52 C64 44 75 44 75 52 L78 100" fill="#ddf4ff" stroke="#1cb0f6" stroke-width="2"/>
-          <path d="M84 98 L84 44 C84 36 95 36 95 44 L95 98" fill="#ddf4ff" stroke="#1cb0f6" stroke-width="2"/>
-          <path d="M101 101 L104 52 C104 44 115 44 115 52 L112 102" fill="#ddf4ff" stroke="#1cb0f6" stroke-width="2"/>
-          <path d="M117 106 L126 66 C128 58 138 60 136 68 L127 112" fill="#ddf4ff" stroke="#1cb0f6" stroke-width="2"/>
-          <path d="M64 134 L36 106 C30 100 39 92 45 98 L68 118" fill="#ddf4ff" stroke="#1cb0f6" stroke-width="2"/>
+                fill="#fdfcfa" stroke="#2c2925" stroke-width="1.8"/>
+          <path d="M67 102 L64 52 C64 44 75 44 75 52 L78 100" fill="#f5efe4" stroke="#96784c" stroke-width="1.8"/>
+          <path d="M84 98 L84 44 C84 36 95 36 95 44 L95 98" fill="#f5efe4" stroke="#96784c" stroke-width="1.8"/>
+          <path d="M101 101 L104 52 C104 44 115 44 115 52 L112 102" fill="#f5efe4" stroke="#96784c" stroke-width="1.8"/>
+          <path d="M117 106 L126 66 C128 58 138 60 136 68 L127 112" fill="#f5efe4" stroke="#96784c" stroke-width="1.8"/>
+          <path d="M64 134 L36 106 C30 100 39 92 45 98 L68 118" fill="#f5efe4" stroke="#96784c" stroke-width="1.8"/>
         </g>
       </svg>
     `;
@@ -830,9 +830,9 @@ export function renderReferenceHandSvg(lesson: TutorialLesson): string {
   const isCurved = (name: FingerName) => f[name] === 'curved';
 
   const strokeFor = (name: FingerName) =>
-    isExt(name) || isCurved(name) ? '#1cb0f6' : '#8b8b8b';
+    isExt(name) || isCurved(name) ? '#96784c' : '#8a837a';
   const fillFor = (name: FingerName) =>
-    isExt(name) || isCurved(name) ? '#ddf4ff' : '#efefef';
+    isExt(name) || isCurved(name) ? '#f5efe4' : '#edeae2';
 
   const indexPath = isExt('index')
     ? 'M65 92 L62 32 C62 24 74 24 74 32 L77 90'
@@ -854,12 +854,12 @@ export function renderReferenceHandSvg(lesson: TutorialLesson): string {
     <svg viewBox="0 0 180 180" class="ref-hand-svg" aria-label="${lesson.titleEn} hand reference">
       <g fill="none" stroke-linecap="round" stroke-linejoin="round">
         <path d="M62 158 L62 100 C62 90 70 86 88 86 L114 86 C126 86 132 94 132 106 L126 158"
-              fill="#ffffff" stroke="#1f1f1f" stroke-width="2"/>
-        <path d="${indexPath}" fill="${fillFor('index')}" stroke="${strokeFor('index')}" stroke-width="2"/>
-        <path d="${middlePath}" fill="${fillFor('middle')}" stroke="${strokeFor('middle')}" stroke-width="2"/>
-        <path d="${ringPath}" fill="${fillFor('ring')}" stroke="${strokeFor('ring')}" stroke-width="2"/>
-        <path d="${pinkyPath}" fill="${fillFor('pinky')}" stroke="${strokeFor('pinky')}" stroke-width="2"/>
-        <path d="${thumbPath}" fill="${fillFor('thumb')}" stroke="${strokeFor('thumb')}" stroke-width="2"/>
+              fill="#fdfcfa" stroke="#2c2925" stroke-width="1.8"/>
+        <path d="${indexPath}" fill="${fillFor('index')}" stroke="${strokeFor('index')}" stroke-width="1.8"/>
+        <path d="${middlePath}" fill="${fillFor('middle')}" stroke="${strokeFor('middle')}" stroke-width="1.8"/>
+        <path d="${ringPath}" fill="${fillFor('ring')}" stroke="${strokeFor('ring')}" stroke-width="1.8"/>
+        <path d="${pinkyPath}" fill="${fillFor('pinky')}" stroke="${strokeFor('pinky')}" stroke-width="1.8"/>
+        <path d="${thumbPath}" fill="${fillFor('thumb')}" stroke="${strokeFor('thumb')}" stroke-width="1.8"/>
       </g>
     </svg>
   `;

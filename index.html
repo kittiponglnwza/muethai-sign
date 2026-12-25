@@ -3,21 +3,31 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="SIGNLINK — แพลตฟอร์มเรียนภาษามือไทย (TSL) และล่ามภาษามือ AI เสียงพูดสด พร้อมตรวจจับใบหน้า ร่างกาย และมือ 2 ข้าง"
+    />
+    <meta name="theme-color" content="#F6F4F0" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171614'/%3E%3Cpath d='M21 15v-4a1.5 1.5 0 0 0-3 0m0 3v-5a1.5 1.5 0 0 0-3 0v2m0 3v-3.5a1.5 1.5 0 0 0-3 0v6.5m9-5.5a1.5 1.5 0 1 1 3 0v5a6.5 6.5 0 0 1-6.5 6.5h-1.5c-2.2 0-3.6-.7-4.8-1.9l-2.8-2.8a1.5 1.5 0 0 1 2.1-2.1L12 18.5' fill='none' stroke='%23c8ae84' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
     <title>SIGNLINK — เรียนภาษามือไทย (TSL) และล่าม AI เสียงพูดสด</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Nunito:wght@600;700;800&family=Noto+Sans+Thai:wght@500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
   </head>
   <body>
     <div class="app-shell">
-      <!-- Top Navigation (2 Focused Modes + Transparent Model Info) -->
+      <!-- Top Navigation: Balanced 3-Column Editorial Bar -->
       <header class="topbar">
         <div class="brand">
           <div class="brand-badge" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" />
               <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2" />
               <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" />
@@ -26,7 +36,7 @@
           </div>
           <div class="brand-copy">
             <span class="brand-name">SIGNLINK</span>
-            <span class="brand-sub">Thai Sign Language Academy &amp; AI</span>
+            <span class="brand-sub">Thai Sign Language Atelier</span>
           </div>
         </div>
 
@@ -41,7 +51,7 @@
 
         <div class="duo-stats" aria-label="ความคืบหน้าและประสิทธิภาพ">
           <button id="btn-model-info" type="button" class="btn btn-outline btn-sm" aria-haspopup="dialog">
-            โมเดล &amp; 166 คำ
+            โมเดล · 166 คำ
           </button>
           <span class="stat-pill stat-xp" id="duo-xp-badge">0 XP</span>
           <span class="stat-pill stat-fps" id="badge-fps">0 fps</span>
@@ -49,7 +59,7 @@
         </div>
       </header>
 
-      <!-- Course Progress Bar -->
+      <!-- Refined Hairline Course Progress Ribbon -->
       <div class="course-bar">
         <div class="course-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="course-progressbar">
           <div id="course-progress-fill" class="course-fill"></div>
@@ -58,40 +68,45 @@
       </div>
 
       <main class="workspace" id="workspace">
-        <!-- Left column: Clean Camera Stage (Upper-body Pose + 2 Hands) -->
+        <!-- Left column: Studio Camera Stage (Upper-body Pose + Face NMM + 2 Hands) -->
         <section class="stage-column" aria-label="พื้นที่กล้องตรวจจับภาษามือ">
           <div class="card stage-card">
             <div class="stage-header">
-              <div class="stage-title-group">
-                <h1 class="section-title">กล้องจับใบหน้า + ร่างกาย + 2 มือ</h1>
-                <span id="hud-hand" class="status-chip">กล้องปิดอยู่</span>
+              <div class="stage-header-main">
+                <div class="stage-title-group">
+                  <h1 class="section-title">กล้องตรวจจับใบหน้า ร่างกาย และ 2 มือ</h1>
+                  <span id="hud-hand" class="status-chip">กล้องปิดอยู่</span>
+                </div>
+                <div class="stage-primary-actions">
+                  <button id="btn-upload-video" type="button" class="btn btn-outline btn-sm">
+                    เทสด้วยวิดีโอ
+                  </button>
+                  <button id="btn-toggle-cam" type="button" class="btn btn-green btn-sm">
+                    เปิดกล้อง
+                  </button>
+                </div>
               </div>
-              <div class="stage-actions">
-                <button id="btn-skeleton" type="button" class="btn btn-outline btn-sm" aria-pressed="true">
+
+              <div class="stage-actions" role="toolbar" aria-label="ตัวเลือกมุมมองกล้อง">
+                <button id="btn-skeleton" type="button" class="btn btn-ghost-toggle btn-xs" aria-pressed="true">
                   เส้นโครงร่าง
                 </button>
-                <button id="btn-face-toggle" type="button" class="btn btn-outline btn-sm" aria-pressed="true">
+                <button id="btn-face-toggle" type="button" class="btn btn-ghost-toggle btn-xs" aria-pressed="true">
                   ใบหน้า: เปิด
                 </button>
-                <button id="btn-mirror" type="button" class="btn btn-outline btn-sm" aria-pressed="true">
+                <button id="btn-mirror" type="button" class="btn btn-ghost-toggle btn-xs" aria-pressed="true">
                   กลับด้าน
                 </button>
-                <button id="btn-expand-cam" type="button" class="btn btn-outline btn-sm" aria-pressed="false">
+                <button id="btn-expand-cam" type="button" class="btn btn-ghost-toggle btn-xs" aria-pressed="false">
                   ขยายกล้อง
                 </button>
-                <button id="btn-upload-video" type="button" class="btn btn-blue btn-sm">
-                  เทสด้วยวิดีโอ
-                </button>
-                <button id="btn-replay-video" type="button" class="btn btn-outline btn-sm hidden">
+                <button id="btn-replay-video" type="button" class="btn btn-ghost-toggle btn-xs hidden">
                   เล่นซ้ำ
                 </button>
-                <button id="btn-video-speed" type="button" class="btn btn-outline btn-sm hidden">
+                <button id="btn-video-speed" type="button" class="btn btn-ghost-toggle btn-xs hidden">
                   ความเร็ว: 1x
                 </button>
                 <input id="video-file-input" type="file" accept="video/mp4,video/webm,video/quicktime" class="hidden" />
-                <button id="btn-toggle-cam" type="button" class="btn btn-green btn-sm">
-                  เปิดกล้อง
-                </button>
               </div>
             </div>
 
@@ -101,9 +116,10 @@
 
               <div id="camera-placeholder" class="camera-placeholder">
                 <div class="placeholder-glyph" id="placeholder-icon"></div>
-                <h2>เปิดกล้องเพื่อฝึกภาษามือไทย หรือใช้ล่าม AI สด</h2>
+                <span class="placeholder-eyebrow">ON-DEVICE VISION STUDIO</span>
+                <h2>เปิดกล้องเพื่อฝึกภาษามือไทย หรือเริ่มล่าม AI สด</h2>
                 <p>
-                  ประมวลผลโครงร่างร่างกาย + มือ 2 ข้างบนเครื่องของคุณ (วิดีโอไม่ถูกอัปโหลดระหว่างฝึกและโหมดออฟไลน์)
+                  ประมวลผลโครงร่างร่างกาย ใบหน้า และมือ 2 ข้างบนเครื่องของคุณอย่างเป็นส่วนตัว
                 </p>
 
                 <div id="camera-loading" class="camera-loading hidden" role="status" aria-live="polite">
@@ -116,11 +132,11 @@
                   <p id="camera-error-detail"></p>
                 </div>
 
-                <div class="inline-actions" style="justify-content:center;flex-wrap:wrap;gap:10px;">
-                  <button id="btn-start-cam-hero" type="button" class="btn btn-green btn-lg">
+                <div class="placeholder-actions">
+                  <button id="btn-start-cam-hero" type="button" class="btn btn-hero-light btn-lg">
                     เปิดกล้องเริ่มเลย
                   </button>
-                  <button id="btn-upload-video-hero" type="button" class="btn btn-blue btn-lg">
+                  <button id="btn-upload-video-hero" type="button" class="btn btn-hero-ghost btn-lg">
                     อัปโหลดวิดีโอเทส (.mp4)
                   </button>
                 </div>

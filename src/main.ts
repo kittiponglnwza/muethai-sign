@@ -2232,7 +2232,7 @@ void tsl51Onnx.init().then((ok) => {
     cachedVocabLabels = tsl51Onnx.getLabels().filter((l) => !l.is_null);
     const n = cachedVocabLabels.length;
     onnxModelStatusEl.textContent = `พร้อมใช้ (${n} คำ/ประโยค TSL · ออฟไลน์ 100%)`;
-    btnModelInfo.textContent = `โมเดล & ${n} คำ`;
+    btnModelInfo.textContent = `โมเดล · ${n} คำ`;
   } else {
     onnxModelStatusEl.textContent = 'โหลดโมเดลออฟไลน์ไม่สำเร็จ · ใช้โหมด Gemini Vision ได้';
   }
