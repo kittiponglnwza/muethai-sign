@@ -166,4 +166,41 @@ describe('Real local ONNX model loading & offline inference (public/models/tsl51
     expect(pred!.latencyMs).toBeGreaterThan(0);
     expect(['high', 'medium', 'low', 'unknown']).toContain(pred!.confidenceTier);
   });
+
+  it('verifies label_map.json and dataset_metadata.json structural consistency', async () => {
+    const fs = await import('node:fs/promises');
+    const path = await import('node:path');
+    const root = process.cwd();
+    const labels = JSON.parse(await fs.readFile(path.join(root, 'public/models/label_map.json'), 'utf8')) as Array<{
+      id: number;
+      sign_id: string;
+      thai: string;
+      english: string;
+      is_null: boolean;
+      source: string;
+    }>;
+    const meta = JSON.parse(await fs.readFile(path.join(root, 'public/models/dataset_metadata.json'), 'utf8')) as {
+      num_classes: number;
+      vocab_size: number;
+      seq_len: number;
+      feature_dim: number;
+    };
+
+    expect(labels.length).toBe(meta.num_classes);
+    expect(meta.seq_len).toBe(TSL51_SEQ_LEN);
+    expect(meta.feature_dim).toBe(TSL51_FEAT_DIM);
+    expect(labels.filter((l) => l.is_null)).toHaveLength(1);
+    expect(labels[0].sign_id).toBe('null_act');
+    expect(labels[0].is_null).toBe(true);
+
+    const seenSignIds = new Set<string>();
+    labels.forEach((entry, idx) => {
+      expect(entry.id).toBe(idx);
+      expect(entry.sign_id.trim().length).toBeGreaterThan(0);
+      expect(entry.thai.trim().length).toBeGreaterThan(0);
+      expect(seenSignIds.has(entry.sign_id)).toBe(false);
+      seenSignIds.add(entry.sign_id);
+    });
+  });
 });
+

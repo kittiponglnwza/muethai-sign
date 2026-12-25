@@ -135,33 +135,45 @@ Set `GEMINI_API_KEY` in your Vercel Environment Variables (or server environment
 
 ---
 
-## 6. How to Add New Sign Vocabulary & Evaluate Accuracy
+## 6. Dataset Studio, Signer-Independent ML Pipeline & Reports
 
-### Adding New Signs
-1. Add training clips or landmark sequences to the dataset pipeline in [`ml/scripts/`](ml/scripts/) (`01_download_tsl51.py` / `01b_download_aruchak_words.py` / `02_prepare_dataset.py`).
-2. Retrain and export the ONNX model and updated `label_map.json`:
-   ```bash
-   python ml/scripts/02_prepare_dataset.py
-   python ml/scripts/03_train_and_export.py
-   ```
-3. Copy the exported `tsl51_model.onnx`, `label_map.json`, and `dataset_metadata.json` to `public/models/`.
-4. Register the new gloss grammatical roles (e.g., `verb`, `object`, `state`, `subject`, `phrase`) in [`src/ai/offlineThaiEngine.ts`](src/ai/offlineThaiEngine.ts) and add unit tests in `src/ai/__tests__/offlineThaiEngine.test.ts`.
+### In-App Dataset Studio (First-Party Consented Collection)
+Open the **Dataset Studio** tab inside the app (`src/studio/datasetStudio.ts`, `src/studio/datasetStudioController.ts`) to expand MueThai Sign with clean, commercial-safe multi-signer data:
+- **Explicit Consent & Privacy-by-Default:** Requires recording consent before capture; never stores real names or raw RGB face videos; optional 6-point facial NMM landmarks are off by default.
+- **Pseudonymous Provenance:** Auto-generates `signer_XXXXXX` and UTC `session_id` metadata so downstream splits remain strictly signer-independent.
+- **Automated QA & Duplicate Detection:** Validates minimum frame count, finite landmark ratio, hand presence ratio, motion energy, and cosine trajectory similarity (`>= 0.992` near-duplicate alert).
+- **Expert Annotation Review & Local Export:** Supports approve, expert verification, relabeling, and local download in `muethai.dataset.v2` JSONL / Manifest JSON format.
 
-### Evaluating Recognition Accuracy & Calibration
-Run the held-out validation, temperature calibration, and real-video backtest scripts in `ml/`:
+### Reproducible Signer-Independent Training & Validation Scripts
 ```bash
-python ml/scripts/04_validate_and_calibrate.py
-python ml/scripts/05_backtest_real_videos.py
+ml/.venv/bin/python ml/scripts/prepare_signer_splits.py   # Clean non-scraped TSL-51 signer splits
+ml/.venv/bin/python ml/scripts/validate_dataset.py        # Leakage, near-duplicate & parity checks
+ml/.venv/bin/python ml/scripts/train_experiments.py       # Controlled P1/P2 architectures + ONNX export
+ml/.venv/bin/python ml/scripts/experimental_cslr_ctc.py   # Experimental continuous TSL CTC prototype
 ```
-Reports are written to `ml/artifacts/evaluation_report.md` and `ml/artifacts/calibration_audit.json`.
+
+### ML Audit, Research & Evaluation Deliverables
+| Deliverable | Path |
+|---|---|
+| Forensic Dataset & Pipeline Audit | [`ml/reports/DATASET_AUDIT.md`](ml/reports/DATASET_AUDIT.md) |
+| External TSL Dataset & License Research | [`ml/reports/DATASET_RESEARCH.md`](ml/reports/DATASET_RESEARCH.md) |
+| Machine-Readable Dataset Inventory | [`ml/reports/DATASET_INVENTORY.csv`](ml/reports/DATASET_INVENTORY.csv) |
+| Canonical Dataset & Studio Schema | [`ml/reports/DATASET_SCHEMA.md`](ml/reports/DATASET_SCHEMA.md) |
+| Signer-Independent Split & Leakage Report | [`ml/reports/SIGNER_SPLIT_REPORT.md`](ml/reports/SIGNER_SPLIT_REPORT.md) |
+| Reproducible Training Report | [`ml/reports/TRAINING_REPORT.md`](ml/reports/TRAINING_REPORT.md) |
+| Multi-Metric Model Evaluation & Rollback Gate | [`ml/reports/MODEL_EVALUATION.md`](ml/reports/MODEL_EVALUATION.md) |
+| Per-Class Precision / Recall / F1 | [`ml/reports/PER_CLASS_METRICS.csv`](ml/reports/PER_CLASS_METRICS.csv) |
+| Full 52×52 Confusion Matrix | [`ml/reports/CONFUSION_MATRIX.csv`](ml/reports/CONFUSION_MATRIX.csv) |
+| Validated Clean 52-Class ONNX Candidate | [`ml/artifacts/tsl51_clean_best.onnx`](ml/artifacts/tsl51_clean_best.onnx) (rollback-safe; `public/models/tsl51_model.onnx` preserved) |
 
 ---
 
 ## 7. Scripts & Validation
 
 - `npm run dev` — Start local Vite dev server
-- `npm test` — Run all Vitest unit and real-ONNX integration tests (offline, zero API keys)
+- `npm test` — Run all Vitest unit, Dataset Studio, label-map consistency, and real-ONNX integration tests (offline, zero API keys)
 - `npm run build` — Run strict TypeScript check (`tsc --noEmit`) and production Vite build to `dist/`
 
 ## License Note
-Model weights (`public/models/tsl51_model.onnx`) and TSL-51 lesson videos (`public/videos/tsl51/*.mp4`) incorporate data from `Namonpas/thai-sign-language-tsl51` (Chulalongkorn University) under **CC BY-NC-SA 4.0** (non-commercial research and educational use).
+Model weights (`public/models/tsl51_model.onnx`, `ml/artifacts/tsl51_clean_best.onnx`) and TSL-51 lesson videos (`public/videos/tsl51/*.mp4`) incorporate data from `Namonpas/thai-sign-language-tsl51` (Chulalongkorn University) under **CC BY-NC-SA 4.0** (non-commercial research and educational use). See [`ml/reports/DATASET_RESEARCH.md`](ml/reports/DATASET_RESEARCH.md) for strict Track A (Commercial-Safe) vs. Track B (Non-Commercial) isolation rules.
+

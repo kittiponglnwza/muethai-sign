@@ -1,0 +1,147 @@
+{
+  "status": "experimental_prototype_single_signer_only",
+  "source_dataset": "TSL-51 landmarks/user_sentence (CC BY-NC-SA 4.0)",
+  "unique_signers": 1,
+  "signer_id": "primary_collection_01",
+  "signer_independent_possible": false,
+  "total_sentences": 252,
+  "unique_sentence_templates": 76,
+  "gloss_vocab_size": 31,
+  "train_clips": 198,
+  "unseen_template_test_clips": 54,
+  "model_params": 651424,
+  "train_seconds_cpu": 43.9,
+  "unseen_template_same_signer_wer": 0.2459,
+  "unseen_template_same_signer_sentence_error_rate": 0.7037,
+  "sample_predictions": [
+    {
+      "ref": [
+        "กรุงเทพ_var_1",
+        "ฉัน_var_1",
+        "เที่ยว_var_1",
+        "ชอบ_var_1"
+      ],
+      "hyp": [
+        "กรุงเทพ_var_1",
+        "แม่_var_1",
+        "เที่ยว_var_1",
+        "ชอบ_var_1"
+      ],
+      "wer": 0.25
+    },
+    {
+      "ref": [
+        "กรุงเทพ_var_1",
+        "ฉัน_var_1",
+        "เที่ยว_var_1",
+        "ชอบ_var_1"
+      ],
+      "hyp": [
+        "กรุงเทพ_var_1",
+        "ฉัน_var_2",
+        "เที่ยว_var_1",
+        "ชอบ_var_1"
+      ],
+      "wer": 0.25
+    },
+    {
+      "ref": [
+        "กรุงเทพ_var_1",
+        "ฉัน_var_1",
+        "เที่ยว_var_1",
+        "ชอบ_var_1"
+      ],
+      "hyp": [
+        "กรุงเทพ_var_1",
+        "ฉัน_var_2",
+        "เที่ยว_var_1",
+        "ชอบ_var_1"
+      ],
+      "wer": 0.25
+    },
+    {
+      "ref": [
+        "กรุงเทพ_var_1",
+        "ยาย_var_1",
+        "เที่ยว_var_1",
+        "ชอบ_var_1"
+      ],
+      "hyp": [
+        "กรุงเทพ_var_1",
+        "แม่_var_1",
+        "เที่ยว_var_1",
+        "ชอบ_var_1"
+      ],
+      "wer": 0.25
+    },
+    {
+      "ref": [
+        "กรุงเทพ_var_1",
+        "ยาย_var_1",
+        "เที่ยว_var_1",
+        "ชอบ_var_1"
+      ],
+      "hyp": [
+        "กรุงเทพ_var_1",
+        "แม่_var_1",
+        "เที่ยว_var_1",
+        "ชอบ_var_1"
+      ],
+      "wer": 0.25
+    },
+    {
+      "ref": [
+        "กรุงเทพ_var_1",
+        "ยาย_var_1",
+        "เที่ยว_var_1",
+        "ชอบ_var_1"
+      ],
+      "hyp": [
+        "กรุงเทพ_var_1",
+        "แม่_var_1",
+        "เที่ยว_var_1",
+        "ชอบ_var_1"
+      ],
+      "wer": 0.25
+    },
+    {
+      "ref": [
+        "กรุงเทพ_var_1",
+        "ยาย_var_1",
+        "เที่ยว_var_1",
+        "ชอบ_var_1"
+      ],
+      "hyp": [
+        "กรุงเทพ_var_1",
+        "แม่_var_1",
+        "เที่ยว_var_1",
+        "ชอบ_var_1"
+      ],
+      "wer": 0.25
+    },
+    {
+      "ref": [
+        "กรุงเทพ_var_1",
+        "ยาย_var_1",
+        "เที่ยว_var_1",
+        "ชอบ_var_1"
+      ],
+      "hyp": [
+        "กรุงเทพ_var_1",
+        "แม่_var_1",
+        "เที่ยว_var_1",
+        "ชอบ_var_1"
+      ],
+      "wer": 0.25
+    }
+  ],
+  "minimum_additional_data_required_for_signer_independent_cslr": {
+    "signers": "Minimum 15-25 independent Deaf/proficient TSL signers (train >=12, val >=3, frozen test >=5)",
+    "sentences": "Minimum 2,500-5,000 continuous annotated sentence clips covering >=150-300 glosses with natural co-articulation and NMM tier annotations (ELAN format)",
+    "candidate_external_corpora": [
+      "NECTEC / AIT Thai Sign Language Multi-tier Annotation corpus (requires institutional MoU)",
+      "SignerX/SignVerse-2M Thai (`tsq`) continuous pose subset (CC BY-NC 4.0, requires DWPose-to-MediaPipe mapping)",
+      "First-party MueThai Dataset Studio continuous sentence collection mode"
+    ]
+  }
+}

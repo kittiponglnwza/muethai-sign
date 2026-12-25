@@ -64,6 +64,7 @@ import {
   summarizeFrameKinematics,
   TrackingFrame,
 } from './vision/handTracker';
+import { DatasetStudioController } from './studio/datasetStudioController';
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -102,7 +103,7 @@ let lastOnnxSpokenId = '';
 let lastOnnxSpokenAt = 0;
 
 // App state
-let mode: 'practice' | 'translate' = 'practice';
+let mode: 'practice' | 'translate' | 'studio' = 'practice';
 let cameraActive = false;
 let mirrored = true;
 let showSkeleton = true;
@@ -231,8 +232,10 @@ const btnModelInfo = $<HTMLButtonElement>('btn-model-info');
 
 const tabPractice = $<HTMLButtonElement>('tab-practice');
 const tabTranslate = $<HTMLButtonElement>('tab-translate');
+const tabStudio = $<HTMLButtonElement>('tab-studio');
 const panelPractice = $<HTMLDivElement>('panel-practice');
 const panelTranslate = $<HTMLDivElement>('panel-translate');
+const panelStudio = $<HTMLDivElement>('panel-studio');
 
 const btnToggleCam = $<HTMLButtonElement>('btn-toggle-cam');
 const btnStartCamHero = $<HTMLButtonElement>('btn-start-cam-hero');
@@ -1417,21 +1420,30 @@ async function submitInterpreterSequence(
   }
 }
 
-function setMode(nextMode: 'practice' | 'translate'): void {
+function setMode(nextMode: 'practice' | 'translate' | 'studio'): void {
   mode = nextMode;
   tabPractice.classList.toggle('active', mode === 'practice');
   tabPractice.setAttribute('aria-selected', String(mode === 'practice'));
   tabTranslate.classList.toggle('active', mode === 'translate');
   tabTranslate.setAttribute('aria-selected', String(mode === 'translate'));
+  tabStudio.classList.toggle('active', mode === 'studio');
+  tabStudio.setAttribute('aria-selected', String(mode === 'studio'));
 
   panelPractice.classList.toggle('hidden', mode !== 'practice');
   panelTranslate.classList.toggle('hidden', mode !== 'translate');
+  panelStudio.classList.toggle('hidden', mode !== 'studio');
   workspaceEl.classList.toggle('chat-mode', mode === 'translate');
 
   if (mode !== 'translate' && autoInterpreterEnabled) {
     autoInterpreterEnabled = false;
     btnAutoInterpreter.setAttribute('aria-pressed', 'false');
     btnAutoInterpreter.textContent = 'เปิดล่ามสดอัตโนมัติ (ออฟไลน์)';
+  }
+  if (mode !== 'studio' && datasetStudio.manager.isRecording()) {
+    datasetStudio.stopCurrentRecording();
+  }
+  if (mode === 'studio') {
+    void datasetStudio.ensureLabelsLoaded();
   }
 
   resetPracticeTransientState();
@@ -2072,7 +2084,11 @@ function processCurrentVideoFrame(now: number): void {
   latestFrame = frame;
   drawTrackingOverlay(ctx, canvasEl.width, canvasEl.height, frame, {
     mirrored,
-    isRecording: manualRecording || autoCapturing || !hudRecordingEl.classList.contains('hidden'),
+    isRecording:
+      manualRecording ||
+      autoCapturing ||
+      datasetStudio.manager.isRecording() ||
+      !hudRecordingEl.classList.contains('hidden'),
     showSkeleton,
     showFace,
     guideZone:
@@ -2088,6 +2104,8 @@ function processCurrentVideoFrame(now: number): void {
   if (mode === 'practice') {
     motionEngine.push(frame.hands, now, frame.pose);
     updatePracticeFrame(frame, now);
+  } else if (mode === 'studio') {
+    datasetStudio.onTrackingFrame(frame, now);
   } else {
     updateLiveInterpreterFrame(frame, now);
   }
@@ -2434,9 +2452,21 @@ function closeModelInfoModal(): void {
   modelInfoModalEl.classList.add('hidden');
 }
 
-// Navigation (2 modes)
+const datasetStudio = new DatasetStudioController({
+  getCameraActive: () => cameraActive,
+  getMirrored: () => mirrored,
+  getVideoDimensions: () => ({
+    width: videoEl.videoWidth || 640,
+    height: videoEl.videoHeight || 480,
+  }),
+  recognizer: tsl51Onnx,
+  showToast,
+});
+
+// Navigation (3 modes: Practice, Live Interpreter, Dataset Studio)
 tabPractice.addEventListener('click', () => setMode('practice'));
 tabTranslate.addEventListener('click', () => setMode('translate'));
+tabStudio.addEventListener('click', () => setMode('studio'));
 
 // Modal listeners
 btnModelInfo.addEventListener('click', () => void openModelInfoModal());

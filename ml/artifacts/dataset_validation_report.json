@@ -1,0 +1,215 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "check": "tensor_integrity:expert_02",
+      "passed": true,
+      "detail": {
+        "clips": 551,
+        "shape": [
+          551,
+          24,
+          128
+        ],
+        "finite": true,
+        "min": -1.4012,
+        "max": 1.7017,
+        "mean_hand_presence_ratio": 0.878,
+        "classes_covered": 52,
+        "null_act_clips": 14
+      }
+    },
+    {
+      "check": "tensor_integrity:expert_01",
+      "passed": true,
+      "detail": {
+        "clips": 481,
+        "shape": [
+          481,
+          24,
+          128
+        ],
+        "finite": true,
+        "min": -1.2996,
+        "max": 1.8068,
+        "mean_hand_presence_ratio": 0.9927,
+        "classes_covered": 47,
+        "null_act_clips": 20
+      }
+    },
+    {
+      "check": "tensor_integrity:primary_collection_01",
+      "passed": true,
+      "detail": {
+        "clips": 547,
+        "shape": [
+          547,
+          24,
+          128
+        ],
+        "finite": true,
+        "min": -1.7744,
+        "max": 1.9596,
+        "mean_hand_presence_ratio": 0.8381,
+        "classes_covered": 52,
+        "null_act_clips": 23
+      }
+    },
+    {
+      "check": "label_map_parity_with_production",
+      "passed": true,
+      "detail": {
+        "clean_classes": 52,
+        "prod_tsl51_classes": 52
+      }
+    },
+    {
+      "check": "zero_exact_leakage:expert_02__vs__expert_01",
+      "passed": true,
+      "detail": {
+        "nonempty_hash_overlap": 0,
+        "clip_id_overlap": 0
+      }
+    },
+    {
+      "check": "zero_near_dup_leakage:expert_02__vs__expert_01",
+      "passed": true,
+      "detail": {
+        "count": 0,
+        "threshold": 0.992
+      }
+    },
+    {
+      "check": "zero_exact_leakage:expert_02__vs__primary_collection_01",
+      "passed": true,
+      "detail": {
+        "nonempty_hash_overlap": 0,
+        "clip_id_overlap": 0
+      }
+    },
+    {
+      "check": "zero_near_dup_leakage:expert_02__vs__primary_collection_01",
+      "passed": true,
+      "detail": {
+        "count": 0,
+        "threshold": 0.992
+      }
+    },
+    {
+      "check": "zero_exact_leakage:expert_01__vs__primary_collection_01",
+      "passed": true,
+      "detail": {
+        "nonempty_hash_overlap": 0,
+        "clip_id_overlap": 0
+      }
+    },
+    {
+      "check": "zero_near_dup_leakage:expert_01__vs__primary_collection_01",
+      "passed": true,
+      "detail": {
+        "count": 0,
+        "threshold": 0.992
+      }
+    },
+    {
+      "check": "license_track_isolation",
+      "passed": true,
+      "detail": {
+        "track": "Track_B_NonCommercial",
+        "license": "CC BY-NC-SA 4.0",
+        "excluded": [
+          "expert_scraped.zip (copyright warning)",
+          "pre-baked augmented copies",
+          "wassidak (unlicensed)"
+        ]
+      }
+    }
+  ],
+  "tensor_stats": {
+    "expert_02": {
+      "clips": 551,
+      "shape": [
+        551,
+        24,
+        128
+      ],
+      "finite": true,
+      "min": -1.4012,
+      "max": 1.7017,
+      "mean_hand_presence_ratio": 0.878,
+      "classes_covered": 52,
+      "null_act_clips": 14
+    },
+    "expert_01": {
+      "clips": 481,
+      "shape": [
+        481,
+        24,
+        128
+      ],
+      "finite": true,
+      "min": -1.2996,
+      "max": 1.8068,
+      "mean_hand_presence_ratio": 0.9927,
+      "classes_covered": 47,
+      "null_act_clips": 20
+    },
+    "primary_collection_01": {
+      "clips": 547,
+      "shape": [
+        547,
+        24,
+        128
+      ],
+      "finite": true,
+      "min": -1.7744,
+      "max": 1.9596,
+      "mean_hand_presence_ratio": 0.8381,
+      "classes_covered": 52,
+      "null_act_clips": 23
+    }
+  },
+  "within_signer_nonempty_exact_duplicates": {
+    "expert_02": 0,
+    "expert_01": 0,
+    "primary_collection_01": 0
+  },
+  "cross_split_exact_leakage": {
+    "expert_02__vs__expert_01": {
+      "nonempty_hash_overlap": 0,
+      "clip_id_overlap": 0
+    },
+    "expert_02__vs__primary_collection_01": {
+      "nonempty_hash_overlap": 0,
+      "clip_id_overlap": 0
+    },
+    "expert_01__vs__primary_collection_01": {
+      "nonempty_hash_overlap": 0,
+      "clip_id_overlap": 0
+    }
+  },
+  "cross_split_near_duplicates": {
+    "expert_02__vs__expert_01": {
+      "count": 0,
+      "samples": []
+    },
+    "expert_02__vs__primary_collection_01": {
+      "count": 0,
+      "samples": []
+    },
+    "expert_01__vs__primary_collection_01": {
+      "count": 0,
+      "samples": []
+    }
+  },
+  "qa_rejected_clips": [
+    {
+      "signer_id": "expert_02",
+      "video_id": "kpp_เหนื่อย_var_1_rep01_original",
+      "sign_id": "เหนื่อย_var_1",
+      "frames": 1,
+      "reason": "frames_below_min_8"
+    }
+  ],
+  "orphan_user_sign_csvs_not_in_metadata_count": 91
+}

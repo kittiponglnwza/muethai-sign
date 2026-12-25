@@ -47,6 +47,9 @@
           <button id="tab-translate" class="tab" role="tab" aria-selected="false" aria-controls="panel-translate">
             ล่ามภาษามือสด AI
           </button>
+          <button id="tab-studio" class="tab" role="tab" aria-selected="false" aria-controls="panel-studio">
+            Dataset Studio
+          </button>
         </nav>
 
         <div class="duo-stats" aria-label="ความคืบหน้าและประสิทธิภาพ">
@@ -520,6 +523,108 @@
               </div>
             </div>
           </div>
+
+          <!-- TAB 3: DATASET STUDIO (First-Party Consented Multi-Signer Collection) -->
+          <div id="panel-studio" class="panel hidden" role="tabpanel" aria-labelledby="tab-studio">
+            <div class="card studio-panel">
+              <div class="card-header">
+                <div>
+                  <h2 class="section-title">Dataset Studio · เก็บข้อมูลภาษามือแบบออฟไลน์</h2>
+                  <span class="muted-meta">บันทึกพิกัดมือ ร่างกาย และใบหน้า (เมื่อยินยอม) แบบไม่ระบุตัวตน · ส่งออกเป็น JSONL พร้อมฝึกโมเดล</span>
+                </div>
+                <span id="studio-clip-counter" class="status-chip">0 คลิป</span>
+              </div>
+
+              <!-- Consent & Privacy Block -->
+              <div class="studio-consent-box">
+                <div class="studio-consent-title">ความยินยอมและความเป็นส่วนตัว (Track A · Commercial-Safe)</div>
+                <label class="studio-check-row">
+                  <input id="studio-consent-recording" type="checkbox" />
+                  <span>ข้าพเจ้ายินยอมให้บันทึกพิกัดโครงร่างมือและร่างกาย (เก็บเฉพาะในเครื่อง ไม่ส่งขึ้นคลาวด์ และไม่เก็บชื่อจริงหรือวิดีโอใบหน้า)</span>
+                </label>
+                <label class="studio-check-row">
+                  <input id="studio-consent-face" type="checkbox" />
+                  <span>ยินยอมเพิ่มเติมให้บันทึกพิกัดใบหน้า 6 จุด (NMM คิ้ว/มุมปาก) เพื่อช่วยวิเคราะห์ไวยากรณ์ภาษามือ (ไม่บังคับ)</span>
+                </label>
+              </div>
+
+              <!-- Signer / Session & Target Sign Form -->
+              <div class="studio-form-grid">
+                <div class="studio-field">
+                  <label for="studio-signer-id" class="studio-label">รหัสผู้ทำท่า (Pseudonymous Signer ID)</label>
+                  <div class="studio-input-inline">
+                    <input id="studio-signer-id" type="text" class="studio-input" readonly />
+                    <button id="btn-studio-new-signer" type="button" class="btn btn-outline btn-xs">สุ่มรหัสใหม่</button>
+                  </div>
+                </div>
+                <div class="studio-field">
+                  <label for="studio-session-id" class="studio-label">Session ID</label>
+                  <input id="studio-session-id" type="text" class="studio-input" readonly />
+                </div>
+                <div class="studio-field studio-field-full">
+                  <label for="studio-sign-select" class="studio-label">คำศัพท์เป้าหมาย (Target Sign)</label>
+                  <select id="studio-sign-select" class="studio-input"></select>
+                </div>
+                <div id="studio-custom-sign-wrap" class="studio-field studio-field-full hidden">
+                  <label for="studio-custom-sign-input" class="studio-label">ระบุคำศัพท์ใหม่ (ภาษาไทย)</label>
+                  <input id="studio-custom-sign-input" type="text" class="studio-input" placeholder="เช่น โรงพยาบาล, ช่วยด้วย, น้ำดื่ม" />
+                </div>
+                <div class="studio-field">
+                  <label for="studio-handedness" class="studio-label">มือที่ถนัด</label>
+                  <select id="studio-handedness" class="studio-input">
+                    <option value="right">มือขวา (Right)</option>
+                    <option value="left">มือซ้าย (Left)</option>
+                    <option value="both">สองมือ (Both)</option>
+                  </select>
+                </div>
+                <div class="studio-field">
+                  <label for="studio-lighting" class="studio-label">สภาพแสง / มุมกล้อง</label>
+                  <select id="studio-lighting" class="studio-input">
+                    <option value="indoor_daylight|front_eye_level">ในอาคารสว่าง · หน้าตรง</option>
+                    <option value="indoor_warm|front_eye_level">แสงไฟอุ่น · หน้าตรง</option>
+                    <option value="low_light|front_eye_level">แสงน้อย · หน้าตรง</option>
+                    <option value="indoor_daylight|slight_angle">ในอาคารสว่าง · มุมเอียงเล็กน้อย</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Recording Action Bar -->
+              <div class="studio-record-bar">
+                <button id="btn-studio-record" type="button" class="btn btn-green btn-sm">
+                  เริ่มบันทึกคลิปท่ามือ
+                </button>
+                <span id="studio-record-status" class="mono-meta">พร้อมบันทึก (กรุณาติ๊กความยินยอมและเปิดกล้อง)</span>
+              </div>
+
+              <!-- Export Bar -->
+              <div class="studio-export-bar">
+                <div class="inline-actions">
+                  <select id="studio-export-filter" class="studio-input studio-input-sm" aria-label="ตัวกรองคลิปสำหรับส่งออก">
+                    <option value="all_passed">เฉพาะคลิปที่ผ่าน QA</option>
+                    <option value="approved_only">เฉพาะคลิปที่อนุมัติ / ผู้เชี่ยวชาญยืนยันแล้ว</option>
+                    <option value="all">ทั้งหมดในเซสชัน</option>
+                  </select>
+                  <button id="btn-studio-export-jsonl" type="button" class="btn btn-outline btn-sm" disabled>
+                    ส่งออก JSONL
+                  </button>
+                  <button id="btn-studio-export-json" type="button" class="btn btn-outline btn-sm" disabled>
+                    ส่งออก Manifest JSON
+                  </button>
+                </div>
+                <button id="btn-studio-clear" type="button" class="mini-btn" disabled>ล้างเซสชัน</button>
+              </div>
+
+              <!-- Recorded Clips Review List -->
+              <div id="studio-clip-list" class="studio-clip-list">
+                <div class="chat-empty">
+                  <p class="chat-empty-title">ยังไม่มีคลิปที่บันทึกในเซสชันนี้</p>
+                  <p class="chat-empty-sub">
+                    ระบบจะตรวจคุณภาพอัตโนมัติ (จำนวนเฟรม การจับมือ ค่าพิกัด และตรวจคลิปซ้ำ) พร้อมรองรับการยืนยันโดยผู้เชี่ยวชาญภาษามือไทย
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
       </main>
     </div>
@@ -530,7 +635,7 @@
         <div class="modal-header">
           <div>
             <h2 id="model-modal-title" class="section-title">ความโปร่งใสโมเดล TSL-166 &amp; สถาปัตยกรรมออฟไลน์</h2>
-            <span class="muted-meta">ข้อมูลผลทดสอบจริงแบบไม่รั่วไหลข้ามผู้ทำท่า (Zero-Leakage Held-Out Evaluation)</span>
+            <span class="muted-meta">ข้อมูลขอบเขตชุดข้อมูลจริง ผลประเมินแยกผู้ทำท่า และข้อจำกัดอย่างตรงไปตรงมา</span>
           </div>
           <button id="btn-close-model-modal" type="button" class="btn btn-outline btn-sm" aria-label="ปิดหน้าต่าง">
             ปิด
@@ -543,22 +648,22 @@
             <strong class="metric-val">166 คำ + Null</strong>
           </div>
           <div class="metric-tile">
-            <span class="metric-label">Held-Out Top-1 (733)</span>
+            <span class="metric-label">Legacy Held-Out (733)</span>
             <strong class="metric-val">96.0%</strong>
           </div>
           <div class="metric-tile">
-            <span class="metric-label">Top-3 / Macro F1</span>
-            <strong class="metric-val">98.4% / 96.5%</strong>
+            <span class="metric-label">Zero-Shot Unseen (52-cls)</span>
+            <strong class="metric-val">82.6% / 96.0% Top-5</strong>
           </div>
           <div class="metric-tile">
             <span class="metric-label">ONNX CPU Latency</span>
-            <strong class="metric-val">3.3 ms</strong>
+            <strong class="metric-val">1.2 ms</strong>
           </div>
         </div>
 
         <div class="modal-notice">
-          <strong>ขอบเขตและข้อจำกัดอย่างตรงไปตรงมา:</strong>
-          โมเดล <code>tsl51_model.onnx</code> (SE-ResNet-TCN, <code>4.85 MB</code>, อินพุต <code>[1, 24, 128]</code>, เอาต์พุต <code>167</code> คลาส) เป็นโมเดลจำแนก <strong>คำ/วลีเดี่ยวแบบหน้าต่างเลื่อน (Isolated-Clip Sliding Window)</strong> ไม่ใช่ Continuous CSLR แบบ End-to-End ครอบคลุม <strong>166 คำ/วลี + <code>null_act</code></strong> จาก <strong>TSL-51 จุฬาฯ</strong> (51 คำ · CC BY-NC-SA 4.0), <strong>wassidak</strong> (28 ประโยคสนทนา), และ <strong>AruchaK MIT</strong> (87 คำ: พยัญชนะ ก–ฮ 41 ตัว + คำทั่วไป/อาชีพ 37 คำ + บุคคล 9 คำ) การเรียบเรียงประโยคหลักทำงานด้วย <strong>Offline Thai Language Engine</strong> บนเครื่อง 100% ส่วน Gemini Cloud เป็นตัวเลือกเสริมเท่านั้น
+          <strong>ขอบเขตและข้อจำกัดอย่างตรงไปตรงมา (ดูรายงานฉบับเต็มใน <code>ml/reports/DATASET_AUDIT.md</code>):</strong>
+          โมเดล <code>tsl51_model.onnx</code> (SE-ResNet-TCN, <code>4.85 MB</code>, อินพุต <code>[1, 24, 128]</code>, เอาต์พุต <code>167</code> คลาส) เป็นโมเดลจำแนก <strong>คำ/วลีเดี่ยวแบบหน้าต่างเลื่อน (Isolated-Clip Sliding Window)</strong> ไม่ใช่ Continuous CSLR แบบ End-to-End ผลทดสอบ Legacy <code>96.0%</code> มีการปรับโดเมนด้วยคลิป calibration จากผู้ทำท่าเดียวกัน ส่วนผลทดสอบ <strong>Zero-Shot Unseen Signer จริง 100%</strong> บนชุดสะอาด 52 คลาส (<code>ml/artifacts/tsl51_clean_best.onnx</code>) อยู่ที่ <strong>82.6% Top-1 / 96.0% Top-5</strong> โดยยกระดับการจับ <code>null_act</code> จาก 40% เป็น 73.9–78.3% คุณสามารถช่วยขยายชุดข้อมูลแบบยินยอมและไม่ระบุตัวตนได้ในแท็บ <strong>Dataset Studio</strong>
         </div>
 
         <div class="vocab-search-wrap">
