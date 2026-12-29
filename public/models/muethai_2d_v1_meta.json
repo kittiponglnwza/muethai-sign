@@ -1,7 +1,7 @@
 {
-  "model_version": "muethai_2d_v1",
+  "model_version": "muethai_2d_v4_multisigner_oe",
   "operation": "2d",
-  "architecture": "DualStream2DSEResNetTCN",
+  "architecture": "SingleOnnxEnsemble(ZeroBN_GNMultiScaleTCN_OE + ZeroBN_GNTCNBiGRU_OE)",
   "uses_z": false,
   "input_name": "landmarks_2d",
   "output_name": "logits",
@@ -13,17 +13,25 @@
   "num_classes": 52,
   "label_map_url": "/models/label_map_dual_52.json",
   "model_url": "/models/muethai_2d_v1.onnx",
-  "calibrated_temperature": 1.3,
-  "params": 689933,
-  "train_signers": [
-    "expert_02",
-    "expert_01"
+  "calibrated_temperature": 1.15,
+  "params": 1013622,
+  "train_sources": [
+    "tsl51:expert_02",
+    "tsl51:expert_01",
+    "tsl51:primary_collection_01[calib]",
+    "mit:patiphantps_15_mp4",
+    "mit:aruchak_3_invocab_60_oov"
   ],
-  "frozen_test_signer": "primary_collection_01",
+  "unseen_eval_sets": [
+    "tsl51:primary_collection_01[test] (391 clips)",
+    "test_videos_unseen (20 real MP4s)",
+    "mit:aruchak_27cls_blind_oov"
+  ],
+  "left_handed_mirror_aug": true,
   "onnx": {
     "onnx_path": "public/models/muethai_2d_v1.onnx",
-    "size_bytes": 2860018,
-    "size_mb": 2.7275,
+    "size_bytes": 4191799,
+    "size_mb": 3.9976,
     "opset": 17,
     "input_name": "landmarks_2d",
     "output_name": "logits",
@@ -36,9 +44,9 @@
       1,
       52
     ],
-    "pytorch_onnx_max_abs_diff": 8.58306884765625e-06,
+    "pytorch_onnx_max_abs_diff": 1.9073486328125e-06,
     "parity_pass": true,
-    "cpu_latency_ms_mean": 0.9974,
-    "cpu_latency_ms_p95": 1.0753
+    "cpu_latency_ms_mean": 1.371,
+    "cpu_latency_ms_p95": 1.495
   }
 }

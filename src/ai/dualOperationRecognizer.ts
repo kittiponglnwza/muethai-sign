@@ -115,7 +115,7 @@ export const DEFAULT_OPERATION_ENDPOINTS: Record<RecognitionOperationId, Operati
     inputName: 'landmarks_2d',
     seqLen: TSL2D_SEQ_LEN,
     featDim: TSL2D_FEAT_DIM,
-    defaultTemp: 1.30,
+    defaultTemp: 1.15,
   },
   '3d': {
     modelUrl: '/models/muethai_3d_v1.onnx',
@@ -124,7 +124,7 @@ export const DEFAULT_OPERATION_ENDPOINTS: Record<RecognitionOperationId, Operati
     inputName: 'landmarks_3d',
     seqLen: TSL3D_SEQ_LEN,
     featDim: TSL3D_FEAT_DIM,
-    defaultTemp: 1.25,
+    defaultTemp: 1.10,
     normStrategy: 'robust_palm_z',
   },
   'legacy-167': {

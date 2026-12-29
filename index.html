@@ -700,21 +700,21 @@
           </div>
           <div class="metric-tile">
             <span class="metric-label">Unseen Test (2D vs 3D)</span>
-            <strong class="metric-val">83.0% / 83.0%</strong>
+            <strong class="metric-val">97.4% / 96.7%</strong>
           </div>
           <div class="metric-tile">
             <span class="metric-label">ONNX Size (2D / 3D)</span>
-            <strong class="metric-val">2.73 / 2.72 MB</strong>
+            <strong class="metric-val">4.00 / 4.16 MB</strong>
           </div>
           <div class="metric-tile">
-            <span class="metric-label">Legacy Backup</span>
-            <strong class="metric-val">166 คำ (Restorable)</strong>
+            <span class="metric-label">Blind OOV Rej (2D / 3D)</span>
+            <strong class="metric-val">96.8% / 99.6%</strong>
           </div>
         </div>
 
         <div class="modal-notice">
-          <strong>สถาปัตยกรรม Dual 2D/3D และความโปร่งใส (ดูรายละเอียดใน <code>ml/reports/DUAL_MODEL_BENCHMARK.md</code>):</strong>
-          ระบบรองรับ 2 ไปป์ไลน์อิสระที่เทรนใหม่ตั้งแต่ต้นแบบแยกผู้ทำท่า 100% บนชุด TSL-51 สะอาด:
+          <strong>สถาปัตยกรรม Dual 2D/3D v4 Multi-Signer + Zero-BN OE (ดูรายละเอียดใน <code>ml/reports/MULTISIGNER_RETRAIN_REPORT.md</code>):</strong>
+          ระบบรองรับ 2 ไปป์ไลน์อิสระ (Ensemble 2 โมเดล Zero-BatchNorm รวมในไฟล์ ONNX เดียว) เทรนบนหลายผู้ทำท่า + กล้องเว็บแคมจริง + ข้อมูลภายนอกไลเซนส์เปิด (MIT) + สลับมือซ้าย-ขวา (Left-Handed 96.4% / 96.9%) + Outlier Exposure กันทักมั่ว:
           <strong>Operation 2D</strong> (<code>muethai_2d_v1.onnx</code>, อินพุต <code>[1, 24, 86]</code> เฉพาะ X,Y) และ
           <strong>Operation 3D</strong> (<code>muethai_3d_v1.onnx</code>, อินพุต <code>[1, 24, 130]</code> X,Y,Z ประมาณการจากกล้อง RGB พร้อม Depth-Reliability Gate)
           โดยยังคงเก็บโมเดลเดิม <strong>Legacy 167</strong> (<code>tsl51_model.onnx</code>, 166 คำ + Null) ไว้ให้สลับกลับมาใช้ได้ตลอดเวลา และโหลดเฉพาะโมเดลที่กำลังใช้งานเพื่อประหยัดแรมบน iPad/อุปกรณ์หน่วยความจำจำกัด

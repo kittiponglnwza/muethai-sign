@@ -1,0 +1,148 @@
+{
+  "date": "2026-12-30",
+  "device": "cuda",
+  "promoted": {
+    "2d": true,
+    "3d": true
+  },
+  "onnx_2d": {
+    "onnx_path": "ml/artifacts/muethai_2d_v4_multisigner.onnx",
+    "size_bytes": 4191799,
+    "size_mb": 3.9976,
+    "opset": 17,
+    "input_name": "landmarks_2d",
+    "output_name": "logits",
+    "input_shape": [
+      1,
+      24,
+      86
+    ],
+    "output_shape": [
+      1,
+      52
+    ],
+    "pytorch_onnx_max_abs_diff": 1.9073486328125e-06,
+    "parity_pass": true,
+    "cpu_latency_ms_mean": 1.371,
+    "cpu_latency_ms_p95": 1.495
+  },
+  "onnx_3d": {
+    "onnx_path": "ml/artifacts/muethai_3d_v4_multisigner.onnx",
+    "size_bytes": 4362686,
+    "size_mb": 4.1606,
+    "opset": 17,
+    "input_name": "landmarks_3d",
+    "output_name": "logits",
+    "input_shape": [
+      1,
+      24,
+      130
+    ],
+    "output_shape": [
+      1,
+      52
+    ],
+    "pytorch_onnx_max_abs_diff": 9.5367431640625e-07,
+    "parity_pass": true,
+    "cpu_latency_ms_mean": 1.506,
+    "cpu_latency_ms_p95": 1.61
+  },
+  "results": {
+    "2d_v1_old": {
+      "tag": "2D v1 (OLD)",
+      "temp": 1.3,
+      "unseen_391_top1": 0.844,
+      "unseen_391_top3": 0.9258,
+      "unseen_391_macro_f1": 0.8262,
+      "unseen_391_spoken_cov": 0.8194,
+      "unseen_391_spoken_prec": 0.9309,
+      "left_handed_391_top1": 0.2302,
+      "hard_classes_recall": {
+        "ง่วง_var_1": 0.0,
+        "อะไร_var_1": 0.286,
+        "เกิด_var_2": 0.0,
+        "คุณ_var_1": 0.429,
+        "ฉัน_var_2": 0.714
+      },
+      "blind_27cls_oov_false_trigger": 0.1232,
+      "blind_27cls_oov_rejection": 0.8768,
+      "syn_160_oov_rejection": 0.8313,
+      "unseen_20_mp4_top1": "19/20",
+      "unseen_20_mp4_top3": "20/20",
+      "patiphantps_10_in_vocab": "8/10",
+      "patiphantps_5_oov_rej": "3/5"
+    },
+    "2d_v4_new": {
+      "tag": "2D v4 (NEW)",
+      "temp": 1.05,
+      "unseen_391_top1": 0.9744,
+      "unseen_391_top3": 0.9847,
+      "unseen_391_macro_f1": 0.977,
+      "unseen_391_spoken_cov": 0.9919,
+      "unseen_391_spoken_prec": 0.9864,
+      "left_handed_391_top1": 0.9642,
+      "hard_classes_recall": {
+        "ง่วง_var_1": 1.0,
+        "อะไร_var_1": 1.0,
+        "เกิด_var_2": 1.0,
+        "คุณ_var_1": 0.857,
+        "ฉัน_var_2": 1.0
+      },
+      "blind_27cls_oov_false_trigger": 0.0634,
+      "blind_27cls_oov_rejection": 0.9366,
+      "syn_160_oov_rejection": 0.9375,
+      "unseen_20_mp4_top1": "20/20",
+      "unseen_20_mp4_top3": "20/20",
+      "patiphantps_10_in_vocab": "10/10",
+      "patiphantps_5_oov_rej": "5/5"
+    },
+    "3d_v1_old": {
+      "tag": "3D v1 (OLD)",
+      "temp": 1.2,
+      "unseen_391_top1": 0.8261,
+      "unseen_391_top3": 0.954,
+      "unseen_391_macro_f1": 0.8,
+      "unseen_391_spoken_cov": 0.8544,
+      "unseen_391_spoken_prec": 0.8991,
+      "left_handed_391_top1": 0.2379,
+      "hard_classes_recall": {
+        "ง่วง_var_1": 0.0,
+        "อะไร_var_1": 0.0,
+        "เกิด_var_2": 0.0,
+        "คุณ_var_1": 0.0,
+        "ฉัน_var_2": 0.429
+      },
+      "blind_27cls_oov_false_trigger": 0.1092,
+      "blind_27cls_oov_rejection": 0.8908,
+      "syn_160_oov_rejection": 0.7875,
+      "unseen_20_mp4_top1": "20/20",
+      "unseen_20_mp4_top3": "20/20",
+      "patiphantps_10_in_vocab": "8/10",
+      "patiphantps_5_oov_rej": "4/5"
+    },
+    "3d_v4_new": {
+      "tag": "3D v4 (NEW)",
+      "temp": 1.05,
+      "unseen_391_top1": 0.9668,
+      "unseen_391_top3": 0.9898,
+      "unseen_391_macro_f1": 0.9698,
+      "unseen_391_spoken_cov": 0.9838,
+      "unseen_391_spoken_prec": 0.989,
+      "left_handed_391_top1": 0.9693,
+      "hard_classes_recall": {
+        "ง่วง_var_1": 1.0,
+        "อะไร_var_1": 0.857,
+        "เกิด_var_2": 1.0,
+        "คุณ_var_1": 0.857,
+        "ฉัน_var_2": 1.0
+      },
+      "blind_27cls_oov_false_trigger": 0.0211,
+      "blind_27cls_oov_rejection": 0.9789,
+      "syn_160_oov_rejection": 0.9563,
+      "unseen_20_mp4_top1": "20/20",
+      "unseen_20_mp4_top3": "20/20",
+      "patiphantps_10_in_vocab": "10/10",
+      "patiphantps_5_oov_rej": "5/5"
+    }
+  }
+}

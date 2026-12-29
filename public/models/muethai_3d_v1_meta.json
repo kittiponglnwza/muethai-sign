@@ -1,7 +1,7 @@
 {
-  "model_version": "muethai_3d_v1",
+  "model_version": "muethai_3d_v4_multisigner_oe",
   "operation": "3d",
-  "architecture": "DepthGated3DTCNBiGRU",
+  "architecture": "SingleOnnxEnsemble(ZeroBN_GNMultiScaleTCN_OE + ZeroBN_GNTCNBiGRU_OE)",
   "normalization_strategy": "robust_palm_z",
   "uses_z": true,
   "depth_note": "RGB-derived monocular relative depth from MediaPipe (not true sensor depth); gated by per-frame z_valid flags.",
@@ -15,17 +15,25 @@
   "num_classes": 52,
   "label_map_url": "/models/label_map_dual_52.json",
   "model_url": "/models/muethai_3d_v1.onnx",
-  "calibrated_temperature": 1.2,
-  "params": 673973,
-  "train_signers": [
-    "expert_02",
-    "expert_01"
+  "calibrated_temperature": 1.10,
+  "params": 1043534,
+  "train_sources": [
+    "tsl51:expert_02",
+    "tsl51:expert_01",
+    "tsl51:primary_collection_01[calib]",
+    "mit:patiphantps_15_mp4",
+    "mit:aruchak_3_invocab_60_oov"
   ],
-  "frozen_test_signer": "primary_collection_01",
+  "unseen_eval_sets": [
+    "tsl51:primary_collection_01[test] (391 clips)",
+    "test_videos_unseen (20 real MP4s)",
+    "mit:aruchak_27cls_blind_oov"
+  ],
+  "left_handed_mirror_aug": true,
   "onnx": {
     "onnx_path": "public/models/muethai_3d_v1.onnx",
-    "size_bytes": 2848085,
-    "size_mb": 2.7161,
+    "size_bytes": 4362686,
+    "size_mb": 4.1606,
     "opset": 17,
     "input_name": "landmarks_3d",
     "output_name": "logits",
@@ -38,10 +46,9 @@
       1,
       52
     ],
-    "pytorch_onnx_max_abs_diff": 1.239776611328125e-05,
+    "pytorch_onnx_max_abs_diff": 9.5367431640625e-07,
     "parity_pass": true,
-    "missing_depth_finite_pass": true,
-    "cpu_latency_ms_mean": 1.4062,
-    "cpu_latency_ms_p95": 1.7705
+    "cpu_latency_ms_mean": 1.506,
+    "cpu_latency_ms_p95": 1.61
   }
 }
