@@ -1,0 +1,49 @@
+{
+  "schema_version": "muethai.dual_dataset.v1",
+  "license_track": "Track_B_NonCommercial",
+  "source_dataset": "Namonpas/thai-sign-language-tsl51",
+  "source_license": "CC BY-NC-SA 4.0",
+  "depth_provenance_note": "RGB-derived Z coordinates from MediaPipe Holistic are monocular estimated relative depth anchored at wrist (z0=0), NOT true LiDAR/RGB-D sensor depth.",
+  "raw_training_videos_available": false,
+  "excluded_sources": [
+    "expert_scraped.zip (third-party copyright warning & unattributed signers)",
+    "pre-baked augmented CSV copies (is_augmented=True)",
+    "raw_wassidak (unlicensed / all rights reserved, no signer IDs)",
+    "raw_aruchak (MIT, excluded from signer-independent benchmark due to missing signer IDs)"
+  ],
+  "seed": 42,
+  "seq_len": 24,
+  "min_frames": 8,
+  "rest_y_thresh": 1.02,
+  "rest_y_range": 0.15,
+  "coord_clip": 4.0,
+  "palm_z_clip": 3.5,
+  "z_min_std_valid": 0.0001,
+  "z_max_abs_valid_ratio": 3.5,
+  "near_dup_cosine_thresh": 0.992,
+  "feature_specs": {
+    "2d": {
+      "input_dim": 86,
+      "layout": "lh_xy(42) + rh_xy(42) + [lh_present, rh_present](2)",
+      "uses_z": false
+    },
+    "3d": {
+      "input_dim": 130,
+      "layout": "lh_xyz(63) + rh_xyz(63) + [lh_present, rh_present](2) + [lh_z_valid, rh_z_valid](2)",
+      "uses_z": true,
+      "normalization_variants": ["shoulder_z", "palm_z", "robust_palm_z"]
+    }
+  },
+  "signer_splits": {
+    "protocol_1": {
+      "train": ["expert_02"],
+      "val": ["expert_01"],
+      "test": ["primary_collection_01"]
+    },
+    "protocol_2": {
+      "train": ["expert_02", "expert_01"],
+      "val": [],
+      "test": ["primary_collection_01"]
+    }
+  }
+}
