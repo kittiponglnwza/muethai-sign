@@ -1,0 +1,184 @@
+[Phase C — 2D Training] Device: cuda (NVIDIA GeForce RTX 3050 Laptop GPU)
+
+======================================================================================
+[TRAIN 2D] P1_2D_DualStream2DSEResNetTCN | Arch=DualStream2DSEResNetTCN | Params=689,933 | Device=cuda
+  Train=551 clips | Val=481 clips | MaxEpochs=60
+======================================================================================
+  Epoch 01/60 | lr=0.00072 | train_loss=3.2742 train_acc=17.97% | val_loss=3.0597 val_acc=24.12% val_macroF1=16.88% val_nullRec=100.0% *BEST*
+  Epoch 02/60 | lr=0.00108 | train_loss=1.9100 train_acc=52.81% | val_loss=2.1478 val_acc=46.15% val_macroF1=40.80% val_nullRec=100.0% *BEST*
+  Epoch 03/60 | lr=0.00144 | train_loss=1.0809 train_acc=76.59% | val_loss=1.4562 val_acc=60.50% val_macroF1=53.83% val_nullRec=100.0% *BEST*
+  Epoch 04/60 | lr=0.00180 | train_loss=0.6559 train_acc=84.75% | val_loss=2.0096 val_acc=54.26% val_macroF1=49.52% val_nullRec=100.0%
+  Epoch 05/60 | lr=0.00180 | train_loss=0.4816 train_acc=85.48% | val_loss=1.7050 val_acc=52.81% val_macroF1=48.88% val_nullRec=100.0%
+  Epoch 06/60 | lr=0.00180 | train_loss=0.4864 train_acc=86.57% | val_loss=1.6359 val_acc=60.08% val_macroF1=53.53% val_nullRec=100.0%
+  Epoch 07/60 | lr=0.00179 | train_loss=0.4455 train_acc=86.75% | val_loss=1.5365 val_acc=55.93% val_macroF1=51.97% val_nullRec=100.0%
+  Epoch 08/60 | lr=0.00179 | train_loss=0.3460 train_acc=90.56% | val_loss=1.6559 val_acc=57.80% val_macroF1=52.97% val_nullRec=100.0%
+  Epoch 09/60 | lr=0.00178 | train_loss=0.3053 train_acc=90.02% | val_loss=1.3884 val_acc=64.24% val_macroF1=58.78% val_nullRec=100.0% *BEST*
+  Epoch 10/60 | lr=0.00177 | train_loss=0.2868 train_acc=90.74% | val_loss=1.5569 val_acc=58.63% val_macroF1=54.03% val_nullRec=100.0%
+  Epoch 11/60 | lr=0.00175 | train_loss=0.2886 train_acc=91.47% | val_loss=1.2215 val_acc=68.19% val_macroF1=62.25% val_nullRec=100.0% *BEST*
+  Epoch 12/60 | lr=0.00173 | train_loss=0.2202 train_acc=93.28% | val_loss=1.5993 val_acc=59.46% val_macroF1=50.41% val_nullRec=100.0%
+  Epoch 13/60 | lr=0.00171 | train_loss=0.2273 train_acc=92.38% | val_loss=1.0722 val_acc=73.18% val_macroF1=68.31% val_nullRec=100.0% *BEST*
+  Epoch 14/60 | lr=0.00169 | train_loss=0.1973 train_acc=93.83% | val_loss=1.1944 val_acc=70.48% val_macroF1=63.39% val_nullRec=100.0%
+  Epoch 15/60 | lr=0.00166 | train_loss=0.1556 train_acc=96.55% | val_loss=1.0746 val_acc=73.80% val_macroF1=68.25% val_nullRec=100.0%
+  Epoch 16/60 | lr=0.00164 | train_loss=0.2240 train_acc=93.28% | val_loss=1.0059 val_acc=74.22% val_macroF1=69.79% val_nullRec=100.0% *BEST*
+  Epoch 17/60 | lr=0.00161 | train_loss=0.1351 train_acc=96.01% | val_loss=1.1495 val_acc=67.98% val_macroF1=62.93% val_nullRec=100.0%
+  Epoch 18/60 | lr=0.00157 | train_loss=0.1662 train_acc=95.10% | val_loss=1.5366 val_acc=65.70% val_macroF1=57.28% val_nullRec=100.0%
+  Epoch 19/60 | lr=0.00154 | train_loss=0.1965 train_acc=94.01% | val_loss=1.1816 val_acc=69.65% val_macroF1=63.06% val_nullRec=100.0%
+  Epoch 20/60 | lr=0.00150 | train_loss=0.1156 train_acc=96.91% | val_loss=1.2468 val_acc=69.85% val_macroF1=61.93% val_nullRec=100.0%
+  Epoch 21/60 | lr=0.00147 | train_loss=0.1562 train_acc=95.64% | val_loss=1.1791 val_acc=70.69% val_macroF1=65.13% val_nullRec=100.0%
+  Epoch 22/60 | lr=0.00143 | train_loss=0.1300 train_acc=96.19% | val_loss=1.1828 val_acc=71.73% val_macroF1=67.54% val_nullRec=100.0%
+  Epoch 23/60 | lr=0.00139 | train_loss=0.1220 train_acc=96.37% | val_loss=1.3079 val_acc=70.27% val_macroF1=64.46% val_nullRec=100.0%
+  Epoch 24/60 | lr=0.00134 | train_loss=0.0629 train_acc=98.37% | val_loss=1.6445 val_acc=63.41% val_macroF1=58.07% val_nullRec=100.0%
+  Epoch 25/60 | lr=0.00130 | train_loss=0.1008 train_acc=96.73% | val_loss=1.3219 val_acc=69.44% val_macroF1=63.00% val_nullRec=100.0%
+  Epoch 26/60 | lr=0.00126 | train_loss=0.1145 train_acc=97.46% | val_loss=1.0537 val_acc=74.43% val_macroF1=68.66% val_nullRec=100.0%
+  Epoch 27/60 | lr=0.00121 | train_loss=0.1021 train_acc=96.55% | val_loss=0.9638 val_acc=77.34% val_macroF1=73.33% val_nullRec=100.0% *BEST*
+  Epoch 28/60 | lr=0.00116 | train_loss=0.0982 train_acc=97.28% | val_loss=0.9600 val_acc=75.05% val_macroF1=70.51% val_nullRec=100.0%
+  Epoch 29/60 | lr=0.00111 | train_loss=0.0887 train_acc=97.46% | val_loss=1.0664 val_acc=75.68% val_macroF1=70.83% val_nullRec=100.0%
+  Epoch 30/60 | lr=0.00107 | train_loss=0.0810 train_acc=97.82% | val_loss=1.0048 val_acc=76.72% val_macroF1=72.25% val_nullRec=100.0%
+  Epoch 31/60 | lr=0.00102 | train_loss=0.0909 train_acc=98.00% | val_loss=1.1184 val_acc=74.43% val_macroF1=69.45% val_nullRec=100.0%
+  Epoch 32/60 | lr=0.00097 | train_loss=0.0683 train_acc=98.19% | val_loss=0.9507 val_acc=77.55% val_macroF1=72.76% val_nullRec=100.0%
+  Epoch 33/60 | lr=0.00092 | train_loss=0.0839 train_acc=97.82% | val_loss=1.1099 val_acc=72.35% val_macroF1=67.76% val_nullRec=100.0%
+  Epoch 34/60 | lr=0.00087 | train_loss=0.0589 train_acc=98.37% | val_loss=1.2099 val_acc=71.73% val_macroF1=66.93% val_nullRec=100.0%
+  Epoch 35/60 | lr=0.00082 | train_loss=0.0572 train_acc=98.00% | val_loss=1.0787 val_acc=76.09% val_macroF1=70.54% val_nullRec=100.0%
+  Epoch 36/60 | lr=0.00078 | train_loss=0.0840 train_acc=98.19% | val_loss=1.0457 val_acc=79.42% val_macroF1=74.42% val_nullRec=100.0% *BEST*
+  Epoch 37/60 | lr=0.00073 | train_loss=0.0713 train_acc=97.10% | val_loss=1.0815 val_acc=76.09% val_macroF1=70.69% val_nullRec=100.0%
+  Epoch 38/60 | lr=0.00068 | train_loss=0.0565 train_acc=98.00% | val_loss=0.9131 val_acc=78.59% val_macroF1=74.48% val_nullRec=100.0% *BEST*
+  Epoch 39/60 | lr=0.00063 | train_loss=0.0829 train_acc=98.00% | val_loss=1.1405 val_acc=75.26% val_macroF1=70.27% val_nullRec=100.0%
+  Epoch 40/60 | lr=0.00059 | train_loss=0.0549 train_acc=98.73% | val_loss=1.1113 val_acc=74.84% val_macroF1=69.64% val_nullRec=100.0%
+  Epoch 41/60 | lr=0.00055 | train_loss=0.0514 train_acc=98.73% | val_loss=0.9827 val_acc=77.75% val_macroF1=72.64% val_nullRec=100.0%
+  Epoch 42/60 | lr=0.00050 | train_loss=0.0712 train_acc=98.73% | val_loss=0.9649 val_acc=80.25% val_macroF1=76.04% val_nullRec=100.0% *BEST*
+  Epoch 43/60 | lr=0.00046 | train_loss=0.0360 train_acc=99.46% | val_loss=0.9841 val_acc=80.67% val_macroF1=76.47% val_nullRec=100.0% *BEST*
+  Epoch 44/60 | lr=0.00042 | train_loss=0.0534 train_acc=98.73% | val_loss=1.0504 val_acc=79.00% val_macroF1=74.77% val_nullRec=100.0%
+  Epoch 45/60 | lr=0.00039 | train_loss=0.0471 train_acc=98.73% | val_loss=1.0452 val_acc=76.09% val_macroF1=72.72% val_nullRec=100.0%
+  Epoch 46/60 | lr=0.00035 | train_loss=0.0436 train_acc=98.73% | val_loss=0.9429 val_acc=77.75% val_macroF1=75.28% val_nullRec=100.0%
+  Epoch 47/60 | lr=0.00032 | train_loss=0.0318 train_acc=99.46% | val_loss=0.9110 val_acc=79.21% val_macroF1=76.72% val_nullRec=100.0% *BEST*
+  Epoch 48/60 | lr=0.00028 | train_loss=0.0479 train_acc=98.55% | val_loss=1.0377 val_acc=75.05% val_macroF1=71.26% val_nullRec=100.0%
+  Epoch 49/60 | lr=0.00025 | train_loss=0.0556 train_acc=98.73% | val_loss=1.1200 val_acc=75.26% val_macroF1=71.30% val_nullRec=100.0%
+  Epoch 50/60 | lr=0.00023 | train_loss=0.0302 train_acc=99.46% | val_loss=1.1520 val_acc=74.01% val_macroF1=69.45% val_nullRec=100.0%
+  Epoch 51/60 | lr=0.00020 | train_loss=0.0346 train_acc=98.91% | val_loss=1.0348 val_acc=77.55% val_macroF1=73.62% val_nullRec=100.0%
+  Epoch 52/60 | lr=0.00018 | train_loss=0.0284 train_acc=99.27% | val_loss=0.9816 val_acc=76.92% val_macroF1=72.23% val_nullRec=100.0%
+  Epoch 53/60 | lr=0.00016 | train_loss=0.0262 train_acc=99.27% | val_loss=0.9578 val_acc=79.00% val_macroF1=75.27% val_nullRec=100.0%
+  Epoch 54/60 | lr=0.00014 | train_loss=0.0414 train_acc=98.91% | val_loss=0.9571 val_acc=78.38% val_macroF1=74.16% val_nullRec=100.0%
+  Epoch 55/60 | lr=0.00012 | train_loss=0.0244 train_acc=99.46% | val_loss=1.0082 val_acc=78.38% val_macroF1=74.13% val_nullRec=100.0%
+  Epoch 56/60 | lr=0.00011 | train_loss=0.0455 train_acc=98.91% | val_loss=0.9801 val_acc=78.38% val_macroF1=74.23% val_nullRec=100.0%
+  Epoch 57/60 | lr=0.00010 | train_loss=0.0283 train_acc=99.46% | val_loss=0.9733 val_acc=77.55% val_macroF1=72.82% val_nullRec=100.0%
+  Epoch 58/60 | lr=0.00010 | train_loss=0.0290 train_acc=99.27% | val_loss=0.9867 val_acc=77.75% val_macroF1=73.39% val_nullRec=100.0%
+  Epoch 59/60 | lr=0.00009 | train_loss=0.0471 train_acc=98.73% | val_loss=0.9523 val_acc=78.17% val_macroF1=74.00% val_nullRec=100.0%
+  Epoch 60/60 | lr=0.00009 | train_loss=0.0273 train_acc=99.27% | val_loss=0.9391 val_acc=78.79% val_macroF1=74.84% val_nullRec=100.0%
+[DONE 2D] P1_2D_DualStream2DSEResNetTCN | best_epoch=47 | best_score=76.72% | temp=1.300 | time=35.8s
+
+======================================================================================
+[TRAIN 2D] P1_2D_DualStream2DTCNBiGRU | Arch=DualStream2DTCNBiGRU | Params=638,533 | Device=cuda
+  Train=551 clips | Val=481 clips | MaxEpochs=60
+======================================================================================
+  Epoch 01/60 | lr=0.00072 | train_loss=3.4350 train_acc=13.97% | val_loss=3.2778 val_acc=11.85% val_macroF1= 8.05% val_nullRec=100.0% *BEST*
+  Epoch 02/60 | lr=0.00108 | train_loss=2.3087 train_acc=38.84% | val_loss=2.3138 val_acc=39.09% val_macroF1=34.93% val_nullRec=100.0% *BEST*
+  Epoch 03/60 | lr=0.00144 | train_loss=1.1675 train_acc=74.23% | val_loss=2.3309 val_acc=40.33% val_macroF1=36.06% val_nullRec=100.0% *BEST*
+  Epoch 04/60 | lr=0.00180 | train_loss=0.7583 train_acc=80.40% | val_loss=1.9500 val_acc=48.65% val_macroF1=44.07% val_nullRec=100.0% *BEST*
+  Epoch 05/60 | lr=0.00180 | train_loss=0.5865 train_acc=84.03% | val_loss=1.6809 val_acc=55.72% val_macroF1=52.09% val_nullRec=100.0% *BEST*
+  Epoch 06/60 | lr=0.00180 | train_loss=0.4395 train_acc=88.02% | val_loss=1.4966 val_acc=49.27% val_macroF1=45.31% val_nullRec=100.0%
+  Epoch 07/60 | lr=0.00179 | train_loss=0.3838 train_acc=87.66% | val_loss=2.6589 val_acc=39.09% val_macroF1=37.06% val_nullRec=100.0%
+  Epoch 08/60 | lr=0.00179 | train_loss=0.4462 train_acc=88.38% | val_loss=1.6383 val_acc=56.96% val_macroF1=50.33% val_nullRec=100.0%
+  Epoch 09/60 | lr=0.00178 | train_loss=0.3714 train_acc=87.84% | val_loss=1.3707 val_acc=68.61% val_macroF1=60.96% val_nullRec=100.0% *BEST*
+  Epoch 10/60 | lr=0.00177 | train_loss=0.2826 train_acc=92.74% | val_loss=1.4338 val_acc=62.58% val_macroF1=56.69% val_nullRec=100.0%
+  Epoch 11/60 | lr=0.00175 | train_loss=0.2178 train_acc=94.19% | val_loss=1.0964 val_acc=67.78% val_macroF1=61.48% val_nullRec=100.0% *BEST*
+  Epoch 12/60 | lr=0.00173 | train_loss=0.1912 train_acc=94.37% | val_loss=1.3949 val_acc=63.83% val_macroF1=58.93% val_nullRec=100.0%
+  Epoch 13/60 | lr=0.00171 | train_loss=0.1961 train_acc=93.83% | val_loss=1.0761 val_acc=72.35% val_macroF1=67.03% val_nullRec=100.0% *BEST*
+  Epoch 14/60 | lr=0.00169 | train_loss=0.1991 train_acc=94.92% | val_loss=1.5908 val_acc=59.46% val_macroF1=55.03% val_nullRec=100.0%
+  Epoch 15/60 | lr=0.00166 | train_loss=0.2285 train_acc=92.92% | val_loss=1.9848 val_acc=52.60% val_macroF1=45.00% val_nullRec=100.0%
+  Epoch 16/60 | lr=0.00164 | train_loss=0.1836 train_acc=94.01% | val_loss=1.1515 val_acc=69.65% val_macroF1=63.27% val_nullRec=100.0%
+  Epoch 17/60 | lr=0.00161 | train_loss=0.1668 train_acc=95.10% | val_loss=1.7500 val_acc=58.63% val_macroF1=52.37% val_nullRec=100.0%
+  Epoch 18/60 | lr=0.00157 | train_loss=0.1553 train_acc=94.37% | val_loss=1.3854 val_acc=66.53% val_macroF1=60.68% val_nullRec=100.0%
+  Epoch 19/60 | lr=0.00154 | train_loss=0.1060 train_acc=97.10% | val_loss=1.1679 val_acc=74.64% val_macroF1=68.97% val_nullRec=100.0% *BEST*
+  Epoch 20/60 | lr=0.00150 | train_loss=0.1430 train_acc=96.19% | val_loss=1.2683 val_acc=67.98% val_macroF1=62.78% val_nullRec=100.0%
+  Epoch 21/60 | lr=0.00147 | train_loss=0.1169 train_acc=96.73% | val_loss=1.1951 val_acc=71.52% val_macroF1=66.28% val_nullRec=100.0%
+  Epoch 22/60 | lr=0.00143 | train_loss=0.0941 train_acc=97.82% | val_loss=1.2543 val_acc=68.19% val_macroF1=62.19% val_nullRec=100.0%
+  Epoch 23/60 | lr=0.00139 | train_loss=0.0830 train_acc=98.19% | val_loss=1.1625 val_acc=71.10% val_macroF1=64.23% val_nullRec=100.0%
+  Epoch 24/60 | lr=0.00134 | train_loss=0.1040 train_acc=97.10% | val_loss=1.4515 val_acc=66.11% val_macroF1=62.31% val_nullRec=100.0%
+  Epoch 25/60 | lr=0.00130 | train_loss=0.1375 train_acc=96.19% | val_loss=1.0545 val_acc=76.92% val_macroF1=72.06% val_nullRec=100.0% *BEST*
+  Epoch 26/60 | lr=0.00126 | train_loss=0.1156 train_acc=96.73% | val_loss=0.9246 val_acc=77.34% val_macroF1=73.05% val_nullRec=100.0% *BEST*
+  Epoch 27/60 | lr=0.00121 | train_loss=0.0958 train_acc=97.46% | val_loss=1.1199 val_acc=75.47% val_macroF1=70.54% val_nullRec=100.0%
+  Epoch 28/60 | lr=0.00116 | train_loss=0.0673 train_acc=98.00% | val_loss=1.0808 val_acc=74.64% val_macroF1=69.75% val_nullRec=100.0%
+  Epoch 29/60 | lr=0.00111 | train_loss=0.0619 train_acc=98.00% | val_loss=1.0771 val_acc=72.77% val_macroF1=67.08% val_nullRec=100.0%
+  Epoch 30/60 | lr=0.00107 | train_loss=0.0607 train_acc=98.37% | val_loss=1.1084 val_acc=74.22% val_macroF1=69.21% val_nullRec=100.0%
+  Epoch 31/60 | lr=0.00102 | train_loss=0.0614 train_acc=98.73% | val_loss=1.3219 val_acc=68.40% val_macroF1=62.16% val_nullRec=100.0%
+  Epoch 32/60 | lr=0.00097 | train_loss=0.0617 train_acc=98.37% | val_loss=1.1987 val_acc=70.48% val_macroF1=64.65% val_nullRec=100.0%
+  Epoch 33/60 | lr=0.00092 | train_loss=0.0747 train_acc=98.00% | val_loss=1.0835 val_acc=72.97% val_macroF1=68.90% val_nullRec=100.0%
+  Epoch 34/60 | lr=0.00087 | train_loss=0.0737 train_acc=98.00% | val_loss=1.2575 val_acc=71.52% val_macroF1=66.80% val_nullRec=100.0%
+  Epoch 35/60 | lr=0.00082 | train_loss=0.0573 train_acc=98.00% | val_loss=1.5414 val_acc=66.11% val_macroF1=60.28% val_nullRec=100.0%
+  Epoch 36/60 | lr=0.00078 | train_loss=0.0554 train_acc=98.55% | val_loss=1.3546 val_acc=67.98% val_macroF1=61.72% val_nullRec=100.0%
+  Epoch 37/60 | lr=0.00073 | train_loss=0.0522 train_acc=98.55% | val_loss=1.4332 val_acc=67.15% val_macroF1=61.81% val_nullRec=100.0%
+  Epoch 38/60 | lr=0.00068 | train_loss=0.0715 train_acc=98.00% | val_loss=1.2971 val_acc=71.10% val_macroF1=65.13% val_nullRec=100.0%
+  Epoch 39/60 | lr=0.00063 | train_loss=0.0703 train_acc=98.00% | val_loss=1.1795 val_acc=71.31% val_macroF1=65.58% val_nullRec=100.0%
+  Epoch 40/60 | lr=0.00059 | train_loss=0.0530 train_acc=98.55% | val_loss=1.3308 val_acc=70.06% val_macroF1=63.78% val_nullRec=100.0%
+  Epoch 41/60 | lr=0.00055 | train_loss=0.0420 train_acc=98.73% | val_loss=1.3409 val_acc=69.23% val_macroF1=63.87% val_nullRec=100.0%
+  [Early Stopping] No Val Macro-F1 improvement for 15 epochs (best ep=26).
+[DONE 2D] P1_2D_DualStream2DTCNBiGRU | best_epoch=26 | best_score=73.05% | temp=1.200 | time=17.2s
+
+[2D Architecture Winner on Unseen Val `expert_01`] DualStream2DSEResNetTCN (Val Macro-F1 = 76.72%, calibrated T=1.300)
+
+======================================================================================
+[TRAIN 2D] P2_2D_DualStream2DSEResNetTCN | Arch=DualStream2DSEResNetTCN | Params=689,933 | Device=cuda
+  Train=1032 clips | Val=0 clips | MaxEpochs=55
+======================================================================================
+  Epoch 01/55 | lr=0.00072 | aug_loss=2.9539 aug_acc=29.26% | clean_train_acc=62.98% clean_train_F1=55.71% *CKPT*
+  Epoch 02/55 | lr=0.00108 | aug_loss=1.4377 aug_acc=66.86% | clean_train_acc=88.57% clean_train_F1=85.98%
+  Epoch 03/55 | lr=0.00144 | aug_loss=0.7201 aug_acc=81.88% | clean_train_acc=89.53% clean_train_F1=88.33%
+  Epoch 04/55 | lr=0.00180 | aug_loss=0.5615 aug_acc=84.01% | clean_train_acc=93.12% clean_train_F1=92.51%
+  Epoch 05/55 | lr=0.00180 | aug_loss=0.4352 aug_acc=87.50% | clean_train_acc=91.96% clean_train_F1=91.24%
+  Epoch 06/55 | lr=0.00180 | aug_loss=0.4032 aug_acc=86.63% | clean_train_acc=94.19% clean_train_F1=93.92%
+  Epoch 07/55 | lr=0.00179 | aug_loss=0.3176 aug_acc=90.89% | clean_train_acc=95.16% clean_train_F1=95.19%
+  Epoch 08/55 | lr=0.00178 | aug_loss=0.2672 aug_acc=92.64% | clean_train_acc=95.35% clean_train_F1=95.30%
+  Epoch 09/55 | lr=0.00177 | aug_loss=0.2428 aug_acc=93.22% | clean_train_acc=98.26% clean_train_F1=96.99%
+  Epoch 10/55 | lr=0.00176 | aug_loss=0.2014 aug_acc=94.28% | clean_train_acc=98.64% clean_train_F1=98.35%
+  Epoch 11/55 | lr=0.00174 | aug_loss=0.2079 aug_acc=94.28% | clean_train_acc=97.19% clean_train_F1=97.06%
+  Epoch 12/55 | lr=0.00172 | aug_loss=0.1866 aug_acc=94.86% | clean_train_acc=99.22% clean_train_F1=99.34%
+  Epoch 13/55 | lr=0.00169 | aug_loss=0.1160 aug_acc=97.09% | clean_train_acc=98.35% clean_train_F1=98.26%
+  Epoch 14/55 | lr=0.00167 | aug_loss=0.1794 aug_acc=95.93% | clean_train_acc=99.13% clean_train_F1=99.28%
+  Epoch 15/55 | lr=0.00164 | aug_loss=0.1444 aug_acc=96.12% | clean_train_acc=98.84% clean_train_F1=98.91%
+  Epoch 16/55 | lr=0.00160 | aug_loss=0.1627 aug_acc=95.45% | clean_train_acc=99.03% clean_train_F1=99.10%
+  Epoch 17/55 | lr=0.00157 | aug_loss=0.1329 aug_acc=96.22% | clean_train_acc=99.61% clean_train_F1=99.68%
+  Epoch 18/55 | lr=0.00153 | aug_loss=0.1006 aug_acc=96.80% | clean_train_acc=99.03% clean_train_F1=99.05%
+  Epoch 19/55 | lr=0.00149 | aug_loss=0.1096 aug_acc=97.00% | clean_train_acc=99.61% clean_train_F1=99.71%
+  Epoch 20/55 | lr=0.00145 | aug_loss=0.0780 aug_acc=97.97% | clean_train_acc=99.61% clean_train_F1=99.71%
+  Epoch 21/55 | lr=0.00140 | aug_loss=0.0598 aug_acc=98.55% | clean_train_acc=99.61% clean_train_F1=99.64%
+  Epoch 22/55 | lr=0.00136 | aug_loss=0.0622 aug_acc=98.35% | clean_train_acc=99.13% clean_train_F1=99.15%
+  Epoch 23/55 | lr=0.00131 | aug_loss=0.0750 aug_acc=97.97% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 24/55 | lr=0.00126 | aug_loss=0.0665 aug_acc=98.45% | clean_train_acc=99.61% clean_train_F1=99.68%
+  Epoch 25/55 | lr=0.00121 | aug_loss=0.0587 aug_acc=98.26% | clean_train_acc=99.61% clean_train_F1=99.64%
+  Epoch 26/55 | lr=0.00116 | aug_loss=0.0662 aug_acc=98.16% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 27/55 | lr=0.00111 | aug_loss=0.0627 aug_acc=98.06% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 28/55 | lr=0.00105 | aug_loss=0.0520 aug_acc=98.64% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 29/55 | lr=0.00100 | aug_loss=0.0368 aug_acc=98.74% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 30/55 | lr=0.00094 | aug_loss=0.0472 aug_acc=98.93% | clean_train_acc=99.52% clean_train_F1=99.59%
+  Epoch 31/55 | lr=0.00089 | aug_loss=0.0558 aug_acc=98.35% | clean_train_acc=99.61% clean_train_F1=99.64%
+  Epoch 32/55 | lr=0.00084 | aug_loss=0.0341 aug_acc=99.13% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 33/55 | lr=0.00078 | aug_loss=0.0285 aug_acc=99.42% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 34/55 | lr=0.00073 | aug_loss=0.0487 aug_acc=99.03% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 35/55 | lr=0.00068 | aug_loss=0.0314 aug_acc=99.32% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 36/55 | lr=0.00063 | aug_loss=0.0244 aug_acc=99.52% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 37/55 | lr=0.00058 | aug_loss=0.0405 aug_acc=99.03% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 38/55 | lr=0.00053 | aug_loss=0.0333 aug_acc=98.84% | clean_train_acc=99.32% clean_train_F1=99.40%
+  Epoch 39/55 | lr=0.00049 | aug_loss=0.0400 aug_acc=98.84% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 40/55 | lr=0.00044 | aug_loss=0.0240 aug_acc=99.42% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 41/55 | lr=0.00040 | aug_loss=0.0331 aug_acc=99.13% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 42/55 | lr=0.00036 | aug_loss=0.0298 aug_acc=99.32% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 43/55 | lr=0.00032 | aug_loss=0.0287 aug_acc=99.13% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 44/55 | lr=0.00029 | aug_loss=0.0441 aug_acc=99.03% | clean_train_acc=99.71% clean_train_F1=99.78%
+  Epoch 45/55 | lr=0.00025 | aug_loss=0.0256 aug_acc=99.52% | clean_train_acc=99.71% clean_train_F1=99.78% *CKPT*
+  Epoch 46/55 | lr=0.00022 | aug_loss=0.0283 aug_acc=99.42% | clean_train_acc=99.61% clean_train_F1=99.64%
+  Epoch 47/55 | lr=0.00020 | aug_loss=0.0251 aug_acc=99.22% | clean_train_acc=99.71% clean_train_F1=99.78% *CKPT*
+  Epoch 48/55 | lr=0.00017 | aug_loss=0.0176 aug_acc=99.71% | clean_train_acc=99.71% clean_train_F1=99.78% *CKPT*
+  Epoch 49/55 | lr=0.00015 | aug_loss=0.0357 aug_acc=99.13% | clean_train_acc=99.71% clean_train_F1=99.78% *CKPT*
+  Epoch 50/55 | lr=0.00013 | aug_loss=0.0197 aug_acc=99.42% | clean_train_acc=99.71% clean_train_F1=99.78% *CKPT*
+  Epoch 51/55 | lr=0.00012 | aug_loss=0.0372 aug_acc=99.13% | clean_train_acc=99.71% clean_train_F1=99.78% *CKPT*
+  Epoch 52/55 | lr=0.00011 | aug_loss=0.0268 aug_acc=99.32% | clean_train_acc=99.71% clean_train_F1=99.78% *CKPT*
+  Epoch 53/55 | lr=0.00010 | aug_loss=0.0283 aug_acc=99.32% | clean_train_acc=99.71% clean_train_F1=99.78% *CKPT*
+  Epoch 54/55 | lr=0.00009 | aug_loss=0.0479 aug_acc=99.03% | clean_train_acc=99.71% clean_train_F1=99.78% *CKPT*
+  Epoch 55/55 | lr=0.00009 | aug_loss=0.0275 aug_acc=99.32% | clean_train_acc=99.71% clean_train_F1=99.78% *CKPT*
+[DONE 2D] P2_2D_DualStream2DSEResNetTCN | best_epoch=55 | best_score=99.78% | temp=1.150 | time=44.0s
+
+[ONNX 2D VERIFIED] muethai_2d_v1.onnx | size=2.728 MB | max_diff=8.58e-06 (PASS) | CPU latency mean=0.997 ms, p95=1.075 ms
+
+[ONNX 2D VERIFIED] muethai_2d_p1_best.onnx | size=2.728 MB | max_diff=5.72e-06 (PASS) | CPU latency mean=0.905 ms, p95=0.994 ms
+
+[Phase C Complete] Saved public/models/muethai_2d_v1.onnx, public/models/muethai_2d_v1_meta.json, and ml/artifacts/train_2d_summary.json

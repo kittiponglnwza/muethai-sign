@@ -1,0 +1,721 @@
+{
+  "meta_2d": {
+    "model_version": "muethai_2d_v1",
+    "operation": "2d",
+    "architecture": "DualStream2DSEResNetTCN",
+    "uses_z": false,
+    "input_name": "landmarks_2d",
+    "output_name": "logits",
+    "input_shape": [
+      1,
+      24,
+      86
+    ],
+    "num_classes": 52,
+    "label_map_url": "/models/label_map_dual_52.json",
+    "model_url": "/models/muethai_2d_v1.onnx",
+    "calibrated_temperature": 1.3,
+    "params": 689933,
+    "train_signers": [
+      "expert_02",
+      "expert_01"
+    ],
+    "frozen_test_signer": "primary_collection_01",
+    "onnx": {
+      "onnx_path": "public/models/muethai_2d_v1.onnx",
+      "size_bytes": 2860018,
+      "size_mb": 2.7275,
+      "opset": 17,
+      "input_name": "landmarks_2d",
+      "output_name": "logits",
+      "input_shape": [
+        1,
+        24,
+        86
+      ],
+      "output_shape": [
+        1,
+        52
+      ],
+      "pytorch_onnx_max_abs_diff": 8.58306884765625e-06,
+      "parity_pass": true,
+      "cpu_latency_ms_mean": 0.9974,
+      "cpu_latency_ms_p95": 1.0753
+    }
+  },
+  "meta_3d": {
+    "model_version": "muethai_3d_v1",
+    "operation": "3d",
+    "architecture": "DepthGated3DTCNBiGRU",
+    "normalization_strategy": "robust_palm_z",
+    "uses_z": true,
+    "depth_note": "RGB-derived monocular relative depth from MediaPipe (not true sensor depth); gated by per-frame z_valid flags.",
+    "input_name": "landmarks_3d",
+    "output_name": "logits",
+    "input_shape": [
+      1,
+      24,
+      130
+    ],
+    "num_classes": 52,
+    "label_map_url": "/models/label_map_dual_52.json",
+    "model_url": "/models/muethai_3d_v1.onnx",
+    "calibrated_temperature": 1.2,
+    "params": 673973,
+    "train_signers": [
+      "expert_02",
+      "expert_01"
+    ],
+    "frozen_test_signer": "primary_collection_01",
+    "onnx": {
+      "onnx_path": "public/models/muethai_3d_v1.onnx",
+      "size_bytes": 2848085,
+      "size_mb": 2.7161,
+      "opset": 17,
+      "input_name": "landmarks_3d",
+      "output_name": "logits",
+      "input_shape": [
+        1,
+        24,
+        130
+      ],
+      "output_shape": [
+        1,
+        52
+      ],
+      "pytorch_onnx_max_abs_diff": 1.239776611328125e-05,
+      "parity_pass": true,
+      "missing_depth_finite_pass": true,
+      "cpu_latency_ms_mean": 1.4062,
+      "cpu_latency_ms_p95": 1.7705
+    }
+  },
+  "protocol_1_ablation_2d": [
+    {
+      "run_name": "P1_2D_DualStream2DSEResNetTCN",
+      "architecture": "DualStream2DSEResNetTCN",
+      "params": 689933,
+      "best_epoch": 47,
+      "epochs_ran": 60,
+      "best_selection_score": 0.76721,
+      "calibrated_temperature": 1.3,
+      "train_seconds": 35.84,
+      "checkpoint": "ml/artifacts/best_2d_p1_DualStream2DSEResNetTCN.pt"
+    },
+    {
+      "run_name": "P1_2D_DualStream2DTCNBiGRU",
+      "architecture": "DualStream2DTCNBiGRU",
+      "params": 638533,
+      "best_epoch": 26,
+      "epochs_ran": 41,
+      "best_selection_score": 0.73054,
+      "calibrated_temperature": 1.2,
+      "train_seconds": 17.2,
+      "checkpoint": "ml/artifacts/best_2d_p1_DualStream2DTCNBiGRU.pt"
+    }
+  ],
+  "protocol_1_ablation_3d": [
+    {
+      "run_name": "P1_3D_shoulder_z_SEResNetTCN",
+      "normalization": "shoulder_z",
+      "architecture": "DepthGated3DSEResNetTCN",
+      "params": 725373,
+      "best_epoch": 26,
+      "epochs_ran": 41,
+      "best_selection_score": 0.77207,
+      "calibrated_temperature": 1.1,
+      "train_seconds": 21.28,
+      "checkpoint": "ml/artifacts/best_3d_p1_shoulder_z_SEResNetTCN.pt"
+    },
+    {
+      "run_name": "P1_3D_palm_z_SEResNetTCN",
+      "normalization": "palm_z",
+      "architecture": "DepthGated3DSEResNetTCN",
+      "params": 725373,
+      "best_epoch": 56,
+      "epochs_ran": 60,
+      "best_selection_score": 0.78235,
+      "calibrated_temperature": 1.25,
+      "train_seconds": 31.26,
+      "checkpoint": "ml/artifacts/best_3d_p1_palm_z_SEResNetTCN.pt"
+    },
+    {
+      "run_name": "P1_3D_robust_palm_z_SEResNetTCN",
+      "normalization": "robust_palm_z",
+      "architecture": "DepthGated3DSEResNetTCN",
+      "params": 725373,
+      "best_epoch": 44,
+      "epochs_ran": 59,
+      "best_selection_score": 0.81441,
+      "calibrated_temperature": 1.15,
+      "train_seconds": 29.72,
+      "checkpoint": "ml/artifacts/best_3d_p1_robust_palm_z_SEResNetTCN.pt"
+    },
+    {
+      "run_name": "P1_3D_robust_palm_z_TCNBiGRU",
+      "normalization": "robust_palm_z",
+      "architecture": "DepthGated3DTCNBiGRU",
+      "params": 673973,
+      "best_epoch": 27,
+      "epochs_ran": 42,
+      "best_selection_score": 0.81527,
+      "calibrated_temperature": 1.2,
+      "train_seconds": 21.21,
+      "checkpoint": "ml/artifacts/best_3d_p1_robust_palm_z_TCNBiGRU.pt"
+    }
+  ],
+  "metrics": {
+    "p1_expert01_val": {
+      "2d": {
+        "n": 481,
+        "top1": 0.7921,
+        "top5": 0.94802,
+        "macro_f1": 0.76721,
+        "null_prec_raw": 0.36364,
+        "null_rec_raw": 1.0,
+        "null_rec_gated": 1.0,
+        "null_fpr_raw": 0.0,
+        "null_fpr_gated": 0.0
+      },
+      "3d": {
+        "n": 481,
+        "top1": 0.84407,
+        "top5": 0.95842,
+        "macro_f1": 0.81527,
+        "null_prec_raw": 0.64516,
+        "null_rec_raw": 1.0,
+        "null_rec_gated": 1.0,
+        "null_fpr_raw": 0.0,
+        "null_fpr_gated": 0.0
+      }
+    },
+    "p1_frozen_test_547": {
+      "2d": {
+        "n": 547,
+        "top1": 0.70932,
+        "top5": 0.93053,
+        "macro_f1": 0.68485,
+        "null_prec_raw": 0.29688,
+        "null_rec_raw": 0.82609,
+        "null_rec_gated": 0.86957,
+        "null_fpr_raw": 0.17391,
+        "null_fpr_gated": 0.13043
+      },
+      "3d": {
+        "n": 547,
+        "top1": 0.63437,
+        "top5": 0.93967,
+        "macro_f1": 0.59746,
+        "null_prec_raw": 0.52778,
+        "null_rec_raw": 0.82609,
+        "null_rec_gated": 0.91304,
+        "null_fpr_raw": 0.17391,
+        "null_fpr_gated": 0.08696
+      }
+    },
+    "p2_frozen_test_547": {
+      "2d": {
+        "n": 547,
+        "top1": 0.82998,
+        "top5": 0.94881,
+        "macro_f1": 0.81365,
+        "null_prec_raw": 0.52941,
+        "null_rec_raw": 0.78261,
+        "null_rec_gated": 0.95652,
+        "null_fpr_raw": 0.21739,
+        "null_fpr_gated": 0.04348
+      },
+      "3d": {
+        "n": 547,
+        "top1": 0.82998,
+        "top5": 0.97989,
+        "macro_f1": 0.81019,
+        "null_prec_raw": 0.59375,
+        "null_rec_raw": 0.82609,
+        "null_rec_gated": 0.91304,
+        "null_fpr_raw": 0.17391,
+        "null_fpr_gated": 0.08696
+      }
+    },
+    "p2_legacy_slice_391": {
+      "2d": {
+        "n": 391,
+        "top1": 0.84399,
+        "top5": 0.94629,
+        "macro_f1": 0.82617,
+        "null_prec_raw": 0.62963,
+        "null_rec_raw": 0.85,
+        "null_rec_gated": 0.95,
+        "null_fpr_raw": 0.15,
+        "null_fpr_gated": 0.05
+      },
+      "3d": {
+        "n": 391,
+        "top1": 0.82609,
+        "top5": 0.9821,
+        "macro_f1": 0.80005,
+        "null_prec_raw": 0.62069,
+        "null_rec_raw": 0.9,
+        "null_rec_gated": 0.95,
+        "null_fpr_raw": 0.1,
+        "null_fpr_gated": 0.05
+      }
+    },
+    "p2_calib_slice_156": {
+      "2d": {
+        "n": 156,
+        "top1": 0.79487,
+        "top5": 0.95513,
+        "macro_f1": 0.76397,
+        "null_prec_raw": 0.14286,
+        "null_rec_raw": 0.33333,
+        "null_rec_gated": 1.0,
+        "null_fpr_raw": 0.66667,
+        "null_fpr_gated": 0.0
+      },
+      "3d": {
+        "n": 156,
+        "top1": 0.83974,
+        "top5": 0.97436,
+        "macro_f1": 0.81726,
+        "null_prec_raw": 0.33333,
+        "null_rec_raw": 0.33333,
+        "null_rec_gated": 0.66667,
+        "null_fpr_raw": 0.66667,
+        "null_fpr_gated": 0.33333
+      }
+    },
+    "p2_two_signer_47cls": {
+      "2d": {
+        "n": 497,
+        "top1": 0.85312,
+        "top5": 0.96378,
+        "macro_f1": 0.84765,
+        "null_prec_raw": 0.52941,
+        "null_rec_raw": 0.78261,
+        "null_rec_gated": 0.95652,
+        "null_fpr_raw": 0.21739,
+        "null_fpr_gated": 0.04348
+      },
+      "3d": {
+        "n": 497,
+        "top1": 0.85915,
+        "top5": 0.97787,
+        "macro_f1": 0.85081,
+        "null_prec_raw": 0.59375,
+        "null_rec_raw": 0.82609,
+        "null_rec_gated": 0.91304,
+        "null_fpr_raw": 0.17391,
+        "null_fpr_gated": 0.08696
+      }
+    },
+    "p2_single_signer_5cls": {
+      "2d": {
+        "n": 50,
+        "top1": 0.6,
+        "top5": 0.8,
+        "macro_f1": 0.61905,
+        "null_prec_raw": 0.0,
+        "null_rec_raw": 0.0,
+        "null_rec_gated": 0.0,
+        "null_fpr_raw": 0.0,
+        "null_fpr_gated": 0.0
+      },
+      "3d": {
+        "n": 50,
+        "top1": 0.54,
+        "top5": 1.0,
+        "macro_f1": 0.56471,
+        "null_prec_raw": 0.0,
+        "null_rec_raw": 0.0,
+        "null_rec_gated": 0.0,
+        "null_fpr_raw": 0.0,
+        "null_fpr_gated": 0.0
+      }
+    }
+  },
+  "oov_rejection": {
+    "p1_2d": {
+      "n_oov": 160,
+      "oov_rejection_raw": 0.5625,
+      "oov_rejection_gated_050": 0.775,
+      "oov_rejection_gated_056": 0.81875
+    },
+    "p1_3d": {
+      "n_oov": 160,
+      "oov_rejection_raw": 0.54375,
+      "oov_rejection_gated_050": 0.69375,
+      "oov_rejection_gated_056": 0.73125
+    },
+    "p2_2d": {
+      "n_oov": 160,
+      "oov_rejection_raw": 0.6875,
+      "oov_rejection_gated_050": 0.81875,
+      "oov_rejection_gated_056": 0.825
+    },
+    "p2_3d": {
+      "n_oov": 160,
+      "oov_rejection_raw": 0.60625,
+      "oov_rejection_gated_050": 0.775,
+      "oov_rejection_gated_056": 0.80625
+    }
+  },
+  "mcnemar_paired_test": {
+    "both_correct": 427,
+    "both_wrong": 66,
+    "2d_correct_3d_wrong": 27,
+    "3d_correct_2d_wrong": 27,
+    "two_sided_p_value": 1.0
+  },
+  "latency_and_size": {
+    "2d": {
+      "size_bytes": 2860018,
+      "size_mb": 2.7275,
+      "params": 689933,
+      "mean_ms": 0.8132,
+      "p50_ms": 0.762,
+      "p95_ms": 1.2907,
+      "p99_ms": 1.3734
+    },
+    "3d": {
+      "size_bytes": 2848085,
+      "size_mb": 2.7161,
+      "params": 673973,
+      "mean_ms": 1.0639,
+      "p50_ms": 0.9548,
+      "p95_ms": 1.5052,
+      "p99_ms": 1.8289
+    },
+    "legacy_167": {
+      "size_bytes": 5083224,
+      "size_mb": 4.8477,
+      "mean_ms": 1.0418,
+      "p50_ms": 1.0874,
+      "p95_ms": 1.1566,
+      "p99_ms": 1.1822
+    }
+  },
+  "top_confusions": {
+    "2d": [
+      {
+        "true": "อะไร",
+        "pred": "ที่ไหน",
+        "count": 8,
+        "true_id": "อะไร_var_1"
+      },
+      {
+        "true": "ที่ไหน",
+        "pred": "อะไร",
+        "count": 7,
+        "true_id": "ที่ไหน_var_1"
+      },
+      {
+        "true": "เรียก",
+        "pred": "แฟน",
+        "count": 7,
+        "true_id": "เรียก_var_1"
+      },
+      {
+        "true": "ง่วงนอน",
+        "pred": "บ้าน",
+        "count": 6,
+        "true_id": "ง่วง_var_1"
+      },
+      {
+        "true": "เกิด",
+        "pred": "ขอบคุณ",
+        "count": 6,
+        "true_id": "เกิด_var_2"
+      },
+      {
+        "true": "ขอโทษ",
+        "pred": "โรงเรียน",
+        "count": 4,
+        "true_id": "ขอโทษ_อายุเท่ากันหรือน้อยกว่า"
+      },
+      {
+        "true": "คุณ",
+        "pred": "แฟน",
+        "count": 4,
+        "true_id": "คุณ_var_1"
+      },
+      {
+        "true": "ถาม",
+        "pred": "แฟน",
+        "count": 4,
+        "true_id": "ถาม_ทำท่ามือถามไปยังผู้นั้น"
+      },
+      {
+        "true": "เกิด",
+        "pred": "ไม่มีท่า (พักมือ)",
+        "count": 4,
+        "true_id": "เกิด_var_2"
+      },
+      {
+        "true": "กลัว",
+        "pred": "เหนื่อย",
+        "count": 3,
+        "true_id": "กลัว_var_1"
+      }
+    ],
+    "3d": [
+      {
+        "true": "ง่วงนอน",
+        "pred": "บ้าน",
+        "count": 10,
+        "true_id": "ง่วง_var_1"
+      },
+      {
+        "true": "อะไร",
+        "pred": "ที่ไหน",
+        "count": 10,
+        "true_id": "อะไร_var_1"
+      },
+      {
+        "true": "คุณ",
+        "pred": "แฟน",
+        "count": 8,
+        "true_id": "คุณ_var_1"
+      },
+      {
+        "true": "เกิด",
+        "pred": "ขอบคุณ",
+        "count": 7,
+        "true_id": "เกิด_var_2"
+      },
+      {
+        "true": "กลัว",
+        "pred": "เหนื่อย",
+        "count": 5,
+        "true_id": "กลัว_var_1"
+      },
+      {
+        "true": "ขอโทษ",
+        "pred": "โรงเรียน",
+        "count": 5,
+        "true_id": "ขอโทษ_อายุเท่ากันหรือน้อยกว่า"
+      },
+      {
+        "true": "เที่ยว",
+        "pred": "อะไร",
+        "count": 5,
+        "true_id": "เที่ยว_var_1"
+      },
+      {
+        "true": "ที่ไหน",
+        "pred": "อะไร",
+        "count": 4,
+        "true_id": "ที่ไหน_var_1"
+      },
+      {
+        "true": "เรียก",
+        "pred": "น้อง",
+        "count": 4,
+        "true_id": "เรียก_var_1"
+      },
+      {
+        "true": "ฉัน",
+        "pred": "ไม่มีท่า (พักมือ)",
+        "count": 3,
+        "true_id": "ฉัน_var_2"
+      }
+    ]
+  },
+  "stress_robustness": {
+    "clean": {
+      "2d": {
+        "n": 547,
+        "top1": 0.82998,
+        "top5": 0.94881,
+        "macro_f1": 0.81365,
+        "null_prec_raw": 0.52941,
+        "null_rec_raw": 0.78261,
+        "null_rec_gated": 0.95652,
+        "null_fpr_raw": 0.21739,
+        "null_fpr_gated": 0.04348
+      },
+      "3d": {
+        "n": 547,
+        "top1": 0.82998,
+        "top5": 0.97989,
+        "macro_f1": 0.81019,
+        "null_prec_raw": 0.59375,
+        "null_rec_raw": 0.82609,
+        "null_rec_gated": 0.91304,
+        "null_fpr_raw": 0.17391,
+        "null_fpr_gated": 0.08696
+      }
+    },
+    "camera_tilt_15deg": {
+      "2d": {
+        "n": 547,
+        "top1": 0.8117,
+        "top5": 0.9415,
+        "macro_f1": 0.79649,
+        "null_prec_raw": 0.51351,
+        "null_rec_raw": 0.82609,
+        "null_rec_gated": 0.86957,
+        "null_fpr_raw": 0.17391,
+        "null_fpr_gated": 0.13043
+      },
+      "3d": {
+        "n": 547,
+        "top1": 0.8245,
+        "top5": 0.97258,
+        "macro_f1": 0.80753,
+        "null_prec_raw": 0.59375,
+        "null_rec_raw": 0.82609,
+        "null_rec_gated": 0.86957,
+        "null_fpr_raw": 0.17391,
+        "null_fpr_gated": 0.13043
+      }
+    },
+    "camera_scale_shift": {
+      "2d": {
+        "n": 547,
+        "top1": 0.82267,
+        "top5": 0.94698,
+        "macro_f1": 0.80774,
+        "null_prec_raw": 0.48649,
+        "null_rec_raw": 0.78261,
+        "null_rec_gated": 0.91304,
+        "null_fpr_raw": 0.21739,
+        "null_fpr_gated": 0.08696
+      },
+      "3d": {
+        "n": 547,
+        "top1": 0.8245,
+        "top5": 0.97623,
+        "macro_f1": 0.80539,
+        "null_prec_raw": 0.58065,
+        "null_rec_raw": 0.78261,
+        "null_rec_gated": 0.91304,
+        "null_fpr_raw": 0.21739,
+        "null_fpr_gated": 0.08696
+      }
+    },
+    "low_light_tracking_drop_15pct": {
+      "2d": {
+        "n": 547,
+        "top1": 0.80987,
+        "top5": 0.93967,
+        "macro_f1": 0.78864,
+        "null_prec_raw": 0.51515,
+        "null_rec_raw": 0.73913,
+        "null_rec_gated": 0.95652,
+        "null_fpr_raw": 0.26087,
+        "null_fpr_gated": 0.04348
+      },
+      "3d": {
+        "n": 547,
+        "top1": 0.80439,
+        "top5": 0.97623,
+        "macro_f1": 0.78571,
+        "null_prec_raw": 0.94118,
+        "null_rec_raw": 0.69565,
+        "null_rec_gated": 0.91304,
+        "null_fpr_raw": 0.30435,
+        "null_fpr_gated": 0.08696
+      }
+    },
+    "noisy_rgb_depth": {
+      "2d": {
+        "n": 547,
+        "top1": 0.82998,
+        "top5": 0.94881,
+        "macro_f1": 0.81365,
+        "null_prec_raw": 0.52941,
+        "null_rec_raw": 0.78261,
+        "null_rec_gated": 0.95652,
+        "null_fpr_raw": 0.21739,
+        "null_fpr_gated": 0.04348
+      },
+      "3d": {
+        "n": 547,
+        "top1": 0.82084,
+        "top5": 0.97441,
+        "macro_f1": 0.79889,
+        "null_prec_raw": 0.75,
+        "null_rec_raw": 0.78261,
+        "null_rec_gated": 0.86957,
+        "null_fpr_raw": 0.21739,
+        "null_fpr_gated": 0.13043
+      }
+    },
+    "missing_depth_z_zero": {
+      "2d": {
+        "n": 547,
+        "top1": 0.82998,
+        "top5": 0.94881,
+        "macro_f1": 0.81365,
+        "null_prec_raw": 0.52941,
+        "null_rec_raw": 0.78261,
+        "null_rec_gated": 0.95652,
+        "null_fpr_raw": 0.21739,
+        "null_fpr_gated": 0.04348
+      },
+      "3d": {
+        "n": 547,
+        "top1": 0.80256,
+        "top5": 0.96709,
+        "macro_f1": 0.77894,
+        "null_prec_raw": 0.53125,
+        "null_rec_raw": 0.73913,
+        "null_rec_gated": 0.78261,
+        "null_fpr_raw": 0.26087,
+        "null_fpr_gated": 0.21739
+      }
+    }
+  },
+  "real_video_robustness": {
+    "available": true,
+    "n_videos": 20,
+    "conditions": {
+      "original": {
+        "2d_top1": 0.95,
+        "2d_top5": 1.0,
+        "3d_top1": 1.0,
+        "3d_top5": 1.0,
+        "2d_correct": 19,
+        "3d_correct": 20,
+        "mean_hand_det_ratio": 0.6742
+      },
+      "low_light": {
+        "2d_top1": 0.95,
+        "2d_top5": 0.95,
+        "3d_top1": 0.95,
+        "3d_top5": 1.0,
+        "2d_correct": 19,
+        "3d_correct": 19,
+        "mean_hand_det_ratio": 0.6709
+      },
+      "overexposed": {
+        "2d_top1": 0.95,
+        "2d_top5": 0.95,
+        "3d_top1": 0.95,
+        "3d_top5": 1.0,
+        "2d_correct": 19,
+        "3d_correct": 19,
+        "mean_hand_det_ratio": 0.6621
+      },
+      "camera_shift_tilt": {
+        "2d_top1": 0.95,
+        "2d_top5": 0.95,
+        "3d_top1": 1.0,
+        "3d_top5": 1.0,
+        "2d_correct": 19,
+        "3d_correct": 20,
+        "mean_hand_det_ratio": 0.6737
+      }
+    }
+  },
+  "auto_mode_validation": {
+    "validated": true,
+    "recommended_default_when_z_reliable": "2d",
+    "fallback_when_z_unreliable_or_low_memory": "2d",
+    "delta_top1_3d_minus_2d": 0.0,
+    "delta_macro_f1_3d_minus_2d": -0.00346,
+    "mcnemar_p_value": 1.0,
+    "statistically_significant_at_005": false
+  }
+}
