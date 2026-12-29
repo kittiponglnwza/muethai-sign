@@ -1,0 +1,615 @@
+{
+  "round": 6,
+  "tta_removed": true,
+  "unclamped_true_temps": {
+    "t2_oe": 0.55,
+    "t3_oe": 0.65
+  },
+  "aruchak_oov_split": {
+    "train_oe_classes": 52,
+    "calib_oe_classes": 8,
+    "blind_oe_classes": 27,
+    "blind_oe_clips": 284,
+    "overlap_train_vs_blind": 0
+  },
+  "evaluations": {
+    "bar_3d_v2": {
+      "label": "BAR: 3D v2 (std gate)",
+      "e2e_serving": {
+        "n_models": 1,
+        "total_size_mb": 5.7774,
+        "e2e_mean_ms": 1.717,
+        "e2e_p50_ms": 1.6831,
+        "e2e_p95_ms": 2.0922,
+        "files": [
+          "ml/artifacts/muethai_3d_v2_candidate.onnx"
+        ]
+      },
+      "frozen_547": {
+        "n": 547,
+        "top1_raw": 0.85192,
+        "error_raw": 0.14808,
+        "macro_f1_raw": 0.83813,
+        "top1_gated": 0.82267,
+        "macro_f1_gated": 0.82152,
+        "precision_when_spoken": 0.9345,
+        "spoken_coverage_non_null": 0.87214,
+        "null_rejection_gated": 0.95652,
+        "top3": 0.93967,
+        "top5": 0.97806,
+        "n_errors_raw": 81,
+        "null_steals_raw": 21,
+        "mean_ver_prob": 1.0
+      },
+      "two_signer_47": {
+        "n": 497,
+        "top1_raw": 0.87928,
+        "error_raw": 0.12072,
+        "macro_f1_raw": 0.84107,
+        "top1_gated": 0.84708,
+        "macro_f1_gated": 0.83662,
+        "precision_when_spoken": 0.95227,
+        "spoken_coverage_non_null": 0.88186,
+        "null_rejection_gated": 0.95652,
+        "top3": 0.95573,
+        "top5": 0.97586,
+        "n_errors_raw": 60,
+        "null_steals_raw": 17,
+        "mean_ver_prob": 1.0
+      },
+      "blind_27cls_thai_oov": {
+        "n": 284,
+        "oov_false_trigger": 0.17606,
+        "oov_rejection": 0.82394,
+        "n_false_triggered": 50,
+        "mean_ver_prob": 1.0
+      },
+      "synthetic_160_oov": {
+        "n": 160,
+        "oov_false_trigger": 0.21875,
+        "oov_rejection": 0.78125,
+        "n_false_triggered": 35,
+        "mean_ver_prob": 1.0
+      },
+      "patiphantps_in_vocab": {
+        "n": 10,
+        "top1_raw": 0.8,
+        "error_raw": 0.2,
+        "macro_f1_raw": 0.66667,
+        "top1_gated": 0.8,
+        "macro_f1_gated": 0.72727,
+        "precision_when_spoken": 1.0,
+        "spoken_coverage_non_null": 0.8,
+        "null_rejection_gated": 0.0,
+        "top3": 0.8,
+        "top5": 0.8,
+        "n_errors_raw": 2,
+        "null_steals_raw": 0,
+        "mean_ver_prob": 1.0
+      },
+      "patiphantps_true_oov": {
+        "n": 5,
+        "oov_false_trigger": 1.0,
+        "oov_rejection": 0.0,
+        "n_false_triggered": 5,
+        "mean_ver_prob": 1.0
+      }
+    },
+    "bar_3d_v1": {
+      "label": "BAR: 3D v1 (std gate)",
+      "e2e_serving": {
+        "n_models": 1,
+        "total_size_mb": 2.7161,
+        "e2e_mean_ms": 1.108,
+        "e2e_p50_ms": 1.0672,
+        "e2e_p95_ms": 1.3073,
+        "files": [
+          "public/models/muethai_3d_v1.onnx"
+        ]
+      },
+      "frozen_547": {
+        "n": 547,
+        "top1_raw": 0.82998,
+        "error_raw": 0.17002,
+        "macro_f1_raw": 0.81019,
+        "top1_gated": 0.78062,
+        "macro_f1_gated": 0.78257,
+        "precision_when_spoken": 0.89625,
+        "spoken_coverage_non_null": 0.86069,
+        "null_rejection_gated": 0.91304,
+        "top3": 0.95064,
+        "top5": 0.97989,
+        "n_errors_raw": 93,
+        "null_steals_raw": 13,
+        "mean_ver_prob": 1.0
+      },
+      "two_signer_47": {
+        "n": 497,
+        "top1_raw": 0.85915,
+        "error_raw": 0.14085,
+        "macro_f1_raw": 0.81608,
+        "top1_gated": 0.81087,
+        "macro_f1_gated": 0.78654,
+        "precision_when_spoken": 0.92271,
+        "spoken_coverage_non_null": 0.8692,
+        "null_rejection_gated": 0.91304,
+        "top3": 0.95976,
+        "top5": 0.97787,
+        "n_errors_raw": 70,
+        "null_steals_raw": 13,
+        "mean_ver_prob": 1.0
+      },
+      "blind_27cls_thai_oov": {
+        "n": 284,
+        "oov_false_trigger": 0.10915,
+        "oov_rejection": 0.89085,
+        "n_false_triggered": 31,
+        "mean_ver_prob": 1.0
+      },
+      "synthetic_160_oov": {
+        "n": 160,
+        "oov_false_trigger": 0.19375,
+        "oov_rejection": 0.80625,
+        "n_false_triggered": 31,
+        "mean_ver_prob": 1.0
+      },
+      "patiphantps_in_vocab": {
+        "n": 10,
+        "top1_raw": 0.8,
+        "error_raw": 0.2,
+        "macro_f1_raw": 0.66667,
+        "top1_gated": 0.8,
+        "macro_f1_gated": 0.66667,
+        "precision_when_spoken": 0.88889,
+        "spoken_coverage_non_null": 0.9,
+        "null_rejection_gated": 0.0,
+        "top3": 0.8,
+        "top5": 0.8,
+        "n_errors_raw": 2,
+        "null_steals_raw": 0,
+        "mean_ver_prob": 1.0
+      },
+      "patiphantps_true_oov": {
+        "n": 5,
+        "oov_false_trigger": 0.2,
+        "oov_rejection": 0.8,
+        "n_false_triggered": 1,
+        "mean_ver_prob": 1.0
+      }
+    },
+    "cand_r6_2d_opt": {
+      "label": "CAND R6-A: 2D v2 + GN-OE Gate",
+      "gate": {
+        "beta_null": 0.9,
+        "tau_pmax": 0.56,
+        "tau_oe_maxp": 0.35,
+        "tau_ent_oe": 2.5
+      },
+      "t_cls": 1.43,
+      "t_oe": 0.55,
+      "w_oe_in_cls": 0.08,
+      "e2e_serving": {
+        "n_models": 2,
+        "total_size_mb": 7.5365,
+        "e2e_mean_ms": 7.9818,
+        "e2e_p50_ms": 4.8075,
+        "e2e_p95_ms": 25.2218,
+        "files": [
+          "ml/artifacts/muethai_2d_v2_candidate.onnx",
+          "ml/artifacts/muethai_2d_gn_oe_r5.onnx"
+        ]
+      },
+      "frozen_547": {
+        "n": 547,
+        "top1_raw": 0.82998,
+        "error_raw": 0.17002,
+        "macro_f1_raw": 0.80613,
+        "top1_gated": 0.74954,
+        "macro_f1_gated": 0.75956,
+        "precision_when_spoken": 0.89862,
+        "spoken_coverage_non_null": 0.82252,
+        "null_rejection_gated": 0.86957,
+        "top3": 0.93967,
+        "top5": 0.95978,
+        "n_errors_raw": 93,
+        "null_steals_raw": 6,
+        "mean_pmax": 0.8621,
+        "mean_oe_maxp": 0.8332,
+        "mean_ent_oe": 0.5421
+      },
+      "two_signer_47": {
+        "n": 497,
+        "top1_raw": 0.86318,
+        "error_raw": 0.13682,
+        "macro_f1_raw": 0.81924,
+        "top1_gated": 0.79074,
+        "macro_f1_gated": 0.79286,
+        "precision_when_spoken": 0.92786,
+        "spoken_coverage_non_null": 0.84177,
+        "null_rejection_gated": 0.86957,
+        "top3": 0.95976,
+        "top5": 0.97586,
+        "n_errors_raw": 68,
+        "null_steals_raw": 6,
+        "mean_pmax": 0.8693,
+        "mean_oe_maxp": 0.8437,
+        "mean_ent_oe": 0.4987
+      },
+      "blind_27cls_thai_oov": {
+        "n": 284,
+        "oov_false_trigger": 0.0669,
+        "oov_rejection": 0.9331,
+        "n_false_triggered": 19,
+        "mean_pmax": 0.5105,
+        "mean_oe_maxp": 0.1358,
+        "mean_ent_oe": 3.3378
+      },
+      "synthetic_160_oov": {
+        "n": 160,
+        "oov_false_trigger": 0.09375,
+        "oov_rejection": 0.90625,
+        "n_false_triggered": 15,
+        "mean_pmax": 0.6979,
+        "mean_oe_maxp": 0.1338,
+        "mean_ent_oe": 1.8423
+      },
+      "patiphantps_in_vocab": {
+        "n": 10,
+        "top1_raw": 0.8,
+        "error_raw": 0.2,
+        "macro_f1_raw": 0.66667,
+        "top1_gated": 0.8,
+        "macro_f1_gated": 0.72727,
+        "precision_when_spoken": 1.0,
+        "spoken_coverage_non_null": 0.8,
+        "null_rejection_gated": 0.0,
+        "top3": 0.8,
+        "top5": 0.8,
+        "n_errors_raw": 2,
+        "null_steals_raw": 0,
+        "mean_pmax": 0.875,
+        "mean_oe_maxp": 0.9744,
+        "mean_ent_oe": 0.1228
+      },
+      "patiphantps_true_oov": {
+        "n": 5,
+        "oov_false_trigger": 0.4,
+        "oov_rejection": 0.6,
+        "n_false_triggered": 2,
+        "mean_pmax": 0.6946,
+        "mean_oe_maxp": 0.5558,
+        "mean_ent_oe": 1.3476
+      }
+    },
+    "cand_r6_3d_opt": {
+      "label": "CAND R6-B: 3D v2 + GN-OE Gate",
+      "gate": {
+        "beta_null": 0.3,
+        "tau_pmax": 0.46,
+        "tau_oe_maxp": 0.42,
+        "tau_ent_oe": 2.6,
+        "calib_val_cov": 0.79176,
+        "calib_val_gated_top1": 0.72765,
+        "calib_val_spoken_prec": 0.90411,
+        "calib_oe_ft": 0.02381,
+        "calib_nat_ft": 0.1
+      },
+      "t_cls": 1.22,
+      "t_oe": 0.65,
+      "w_oe_in_cls": 0.08,
+      "e2e_serving": {
+        "n_models": 2,
+        "total_size_mb": 8.0993,
+        "e2e_mean_ms": 5.7974,
+        "e2e_p50_ms": 3.8607,
+        "e2e_p95_ms": 27.762,
+        "files": [
+          "ml/artifacts/muethai_3d_v2_candidate.onnx",
+          "ml/artifacts/muethai_3d_gn_oe_r5.onnx"
+        ]
+      },
+      "frozen_547": {
+        "n": 547,
+        "top1_raw": 0.86472,
+        "error_raw": 0.13528,
+        "macro_f1_raw": 0.84735,
+        "top1_gated": 0.73309,
+        "macro_f1_gated": 0.74373,
+        "precision_when_spoken": 0.90692,
+        "spoken_coverage_non_null": 0.7958,
+        "null_rejection_gated": 0.91304,
+        "top3": 0.9415,
+        "top5": 0.97989,
+        "n_errors_raw": 74,
+        "null_steals_raw": 12,
+        "mean_pmax": 0.8692,
+        "mean_oe_maxp": 0.7682,
+        "mean_ent_oe": 0.7866
+      },
+      "two_signer_47": {
+        "n": 497,
+        "top1_raw": 0.89135,
+        "error_raw": 0.10865,
+        "macro_f1_raw": 0.85023,
+        "top1_gated": 0.75654,
+        "macro_f1_gated": 0.74117,
+        "precision_when_spoken": 0.92932,
+        "spoken_coverage_non_null": 0.80169,
+        "null_rejection_gated": 0.91304,
+        "top3": 0.95573,
+        "top5": 0.97787,
+        "n_errors_raw": 54,
+        "null_steals_raw": 12,
+        "mean_pmax": 0.8758,
+        "mean_oe_maxp": 0.7634,
+        "mean_ent_oe": 0.8005
+      },
+      "blind_27cls_thai_oov": {
+        "n": 284,
+        "oov_false_trigger": 0.01056,
+        "oov_rejection": 0.98944,
+        "n_false_triggered": 3,
+        "mean_pmax": 0.6932,
+        "mean_oe_maxp": 0.0439,
+        "mean_ent_oe": 3.5304
+      },
+      "synthetic_160_oov": {
+        "n": 160,
+        "oov_false_trigger": 0.0875,
+        "oov_rejection": 0.9125,
+        "n_false_triggered": 14,
+        "mean_pmax": 0.7642,
+        "mean_oe_maxp": 0.108,
+        "mean_ent_oe": 2.2198
+      },
+      "patiphantps_in_vocab": {
+        "n": 10,
+        "top1_raw": 0.8,
+        "error_raw": 0.2,
+        "macro_f1_raw": 0.66667,
+        "top1_gated": 0.8,
+        "macro_f1_gated": 0.66667,
+        "precision_when_spoken": 0.8,
+        "spoken_coverage_non_null": 1.0,
+        "null_rejection_gated": 0.0,
+        "top3": 0.8,
+        "top5": 0.8,
+        "n_errors_raw": 2,
+        "null_steals_raw": 0,
+        "mean_pmax": 0.9066,
+        "mean_oe_maxp": 0.9676,
+        "mean_ent_oe": 0.1266
+      },
+      "patiphantps_true_oov": {
+        "n": 5,
+        "oov_false_trigger": 0.6,
+        "oov_rejection": 0.4,
+        "n_false_triggered": 3,
+        "mean_pmax": 0.8169,
+        "mean_oe_maxp": 0.5476,
+        "mean_ent_oe": 1.6924
+      }
+    },
+    "cand_r6_dual_3m": {
+      "label": "CAND R6-C: 2D+3D v2 + 3D-GNOE",
+      "gate": {
+        "beta_null": 0.3,
+        "tau_pmax": 0.46,
+        "tau_oe_maxp": 0.26,
+        "tau_ent_oe": 2.1,
+        "calib_val_cov": 0.8026,
+        "calib_val_gated_top1": 0.74428,
+        "calib_val_spoken_prec": 0.91351,
+        "calib_oe_ft": 0.02381,
+        "calib_nat_ft": 0.1125
+      },
+      "t_cls": 1.0,
+      "t_oe": 0.65,
+      "w_oe_in_cls": 0.06,
+      "e2e_serving": {
+        "n_models": 3,
+        "total_size_mb": 13.4221,
+        "e2e_mean_ms": 23.127,
+        "e2e_p50_ms": 10.7207,
+        "e2e_p95_ms": 63.8459,
+        "files": [
+          "ml/artifacts/muethai_2d_v2_candidate.onnx",
+          "ml/artifacts/muethai_3d_v2_candidate.onnx",
+          "ml/artifacts/muethai_3d_gn_oe_r5.onnx"
+        ]
+      },
+      "frozen_547": {
+        "n": 547,
+        "top1_raw": 0.87386,
+        "error_raw": 0.12614,
+        "macro_f1_raw": 0.8548,
+        "top1_gated": 0.74771,
+        "macro_f1_gated": 0.75602,
+        "precision_when_spoken": 0.90421,
+        "spoken_coverage_non_null": 0.81489,
+        "null_rejection_gated": 0.95652,
+        "top3": 0.94516,
+        "top5": 0.97989,
+        "n_errors_raw": 69,
+        "null_steals_raw": 7,
+        "mean_pmax": 0.8693,
+        "mean_oe_maxp": 0.7682,
+        "mean_ent_oe": 0.7866
+      },
+      "two_signer_47": {
+        "n": 497,
+        "top1_raw": 0.90141,
+        "error_raw": 0.09859,
+        "macro_f1_raw": 0.85786,
+        "top1_gated": 0.76861,
+        "macro_f1_gated": 0.75319,
+        "precision_when_spoken": 0.92784,
+        "spoken_coverage_non_null": 0.81646,
+        "null_rejection_gated": 0.95652,
+        "top3": 0.96177,
+        "top5": 0.97787,
+        "n_errors_raw": 49,
+        "null_steals_raw": 7,
+        "mean_pmax": 0.8779,
+        "mean_oe_maxp": 0.7634,
+        "mean_ent_oe": 0.8005
+      },
+      "blind_27cls_thai_oov": {
+        "n": 284,
+        "oov_false_trigger": 0.01056,
+        "oov_rejection": 0.98944,
+        "n_false_triggered": 3,
+        "mean_pmax": 0.6699,
+        "mean_oe_maxp": 0.0439,
+        "mean_ent_oe": 3.5304
+      },
+      "synthetic_160_oov": {
+        "n": 160,
+        "oov_false_trigger": 0.0875,
+        "oov_rejection": 0.9125,
+        "n_false_triggered": 14,
+        "mean_pmax": 0.7624,
+        "mean_oe_maxp": 0.108,
+        "mean_ent_oe": 2.2198
+      },
+      "patiphantps_in_vocab": {
+        "n": 10,
+        "top1_raw": 0.8,
+        "error_raw": 0.2,
+        "macro_f1_raw": 0.66667,
+        "top1_gated": 0.8,
+        "macro_f1_gated": 0.66667,
+        "precision_when_spoken": 0.8,
+        "spoken_coverage_non_null": 1.0,
+        "null_rejection_gated": 0.0,
+        "top3": 0.8,
+        "top5": 0.8,
+        "n_errors_raw": 2,
+        "null_steals_raw": 0,
+        "mean_pmax": 0.9023,
+        "mean_oe_maxp": 0.9676,
+        "mean_ent_oe": 0.1266
+      },
+      "patiphantps_true_oov": {
+        "n": 5,
+        "oov_false_trigger": 0.6,
+        "oov_rejection": 0.4,
+        "n_false_triggered": 3,
+        "mean_pmax": 0.7224,
+        "mean_oe_maxp": 0.5476,
+        "mean_ent_oe": 1.6924
+      }
+    },
+    "cand_r6_dual_4m": {
+      "label": "CAND R6-D: 2D+3D v2 + DualGNOE",
+      "gate": {
+        "beta_null": 0.6,
+        "tau_pmax": 0.46,
+        "tau_oe_maxp": 0.26,
+        "tau_ent_oe": 2.6,
+        "calib_val_cov": 0.8243,
+        "calib_val_gated_top1": 0.75468,
+        "calib_val_spoken_prec": 0.90263,
+        "calib_oe_ft": 0.0119,
+        "calib_nat_ft": 0.1
+      },
+      "t_cls": 1.0,
+      "t_oe": 1.0,
+      "w_oe_in_cls": 0.06,
+      "e2e_serving": {
+        "n_models": 4,
+        "total_size_mb": 15.6357,
+        "e2e_mean_ms": 29.582,
+        "e2e_p50_ms": 9.6432,
+        "e2e_p95_ms": 81.4769,
+        "files": [
+          "ml/artifacts/muethai_2d_v2_candidate.onnx",
+          "ml/artifacts/muethai_3d_v2_candidate.onnx",
+          "ml/artifacts/muethai_2d_gn_oe_r5.onnx",
+          "ml/artifacts/muethai_3d_gn_oe_r5.onnx"
+        ]
+      },
+      "frozen_547": {
+        "n": 547,
+        "top1_raw": 0.87203,
+        "error_raw": 0.12797,
+        "macro_f1_raw": 0.85141,
+        "top1_gated": 0.79707,
+        "macro_f1_gated": 0.80117,
+        "precision_when_spoken": 0.90217,
+        "spoken_coverage_non_null": 0.87405,
+        "null_rejection_gated": 0.91304,
+        "top3": 0.94333,
+        "top5": 0.97989,
+        "n_errors_raw": 70,
+        "null_steals_raw": 7,
+        "mean_pmax": 0.8732,
+        "mean_oe_maxp": 0.8191,
+        "mean_ent_oe": 0.6208
+      },
+      "two_signer_47": {
+        "n": 497,
+        "top1_raw": 0.8994,
+        "error_raw": 0.1006,
+        "macro_f1_raw": 0.85587,
+        "top1_gated": 0.82696,
+        "macro_f1_gated": 0.80616,
+        "precision_when_spoken": 0.92637,
+        "spoken_coverage_non_null": 0.88397,
+        "null_rejection_gated": 0.91304,
+        "top3": 0.95976,
+        "top5": 0.97787,
+        "n_errors_raw": 50,
+        "null_steals_raw": 7,
+        "mean_pmax": 0.8821,
+        "mean_oe_maxp": 0.821,
+        "mean_ent_oe": 0.6065
+      },
+      "blind_27cls_thai_oov": {
+        "n": 284,
+        "oov_false_trigger": 0.0493,
+        "oov_rejection": 0.9507,
+        "n_false_triggered": 14,
+        "mean_pmax": 0.6453,
+        "mean_oe_maxp": 0.0845,
+        "mean_ent_oe": 3.4815
+      },
+      "synthetic_160_oov": {
+        "n": 160,
+        "oov_false_trigger": 0.1125,
+        "oov_rejection": 0.8875,
+        "n_false_triggered": 18,
+        "mean_pmax": 0.7468,
+        "mean_oe_maxp": 0.1256,
+        "mean_ent_oe": 2.0179
+      },
+      "patiphantps_in_vocab": {
+        "n": 10,
+        "top1_raw": 0.8,
+        "error_raw": 0.2,
+        "macro_f1_raw": 0.66667,
+        "top1_gated": 0.8,
+        "macro_f1_gated": 0.66667,
+        "precision_when_spoken": 0.8,
+        "spoken_coverage_non_null": 1.0,
+        "null_rejection_gated": 0.0,
+        "top3": 0.8,
+        "top5": 0.8,
+        "n_errors_raw": 2,
+        "null_steals_raw": 0,
+        "mean_pmax": 0.9032,
+        "mean_oe_maxp": 0.9377,
+        "mean_ent_oe": 0.1825
+      },
+      "patiphantps_true_oov": {
+        "n": 5,
+        "oov_false_trigger": 0.6,
+        "oov_rejection": 0.4,
+        "n_false_triggered": 3,
+        "mean_pmax": 0.7226,
+        "mean_oe_maxp": 0.5531,
+        "mean_ent_oe": 1.6031
+      }
+    }
+  }
+}

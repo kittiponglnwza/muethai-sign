@@ -1,0 +1,611 @@
+{
+  "round": 1,
+  "hyperparams": {
+    "round": 1,
+    "oe_kl": 0.2,
+    "oe_energy": 0.06,
+    "m_in": -10.5,
+    "m_out": -4.5,
+    "null_boost": 1.35,
+    "null_ratio": 0.11,
+    "target_oov_fpr": 0.025
+  },
+  "p1_val_2d": {
+    "top1": 0.59252,
+    "macro_f1": 0.51904,
+    "temp": 1.1
+  },
+  "p1_val_3d": {
+    "top1": 0.65073,
+    "macro_f1": 0.58213,
+    "temp": 1.1
+  },
+  "onnx_2d": {
+    "path": "ml/artifacts/muethai_2d_gauntlet_r1.onnx",
+    "size_mb": 5.3229,
+    "max_abs_diff": 6.318092346191406e-06,
+    "mean_ms": 2.3973,
+    "p50_ms": 2.3705,
+    "p95_ms": 3.5073,
+    "p99_ms": 5.3076
+  },
+  "onnx_3d": {
+    "path": "ml/artifacts/muethai_3d_gauntlet_r1.onnx",
+    "size_mb": 5.7774,
+    "max_abs_diff": 5.4836273193359375e-06,
+    "mean_ms": 2.2876,
+    "p50_ms": 2.2628,
+    "p95_ms": 2.7118,
+    "p99_ms": 6.1444
+  },
+  "aruchak_oov_split": {
+    "train_oe_classes": 52,
+    "calib_oe_classes": 8,
+    "blind_oe_classes": 27,
+    "blind_oe_clips": 284,
+    "overlap_train_vs_blind": 0
+  },
+  "evaluations": {
+    "bar_2d_v2": {
+      "label": "BAR: 2D v2 (std gate)",
+      "use_tta": false,
+      "gate": {
+        "beta_null": 0.0,
+        "tau_energy": 1000000000.0,
+        "tau_prob": 0.56,
+        "tau_margin": 0.0
+      },
+      "frozen_547": {
+        "n": 547,
+        "top1_raw": 0.84095,
+        "error_raw": 0.15905,
+        "macro_f1_raw": 0.8221,
+        "top1_gated": 0.7989,
+        "macro_f1_gated": 0.79677,
+        "precision_when_spoken": 0.91247,
+        "spoken_coverage_non_null": 0.86641,
+        "null_rejection_gated": 0.86957,
+        "top3": 0.92687,
+        "top5": 0.95795,
+        "n_errors_raw": 87,
+        "null_steals_raw": 12,
+        "mean_energy": -10.439
+      },
+      "two_signer_47": {
+        "n": 497,
+        "top1_raw": 0.87324,
+        "error_raw": 0.12676,
+        "macro_f1_raw": 0.8504,
+        "top1_gated": 0.82897,
+        "macro_f1_gated": 0.81928,
+        "precision_when_spoken": 0.94005,
+        "spoken_coverage_non_null": 0.87342,
+        "null_rejection_gated": 0.86957,
+        "top3": 0.9497,
+        "top5": 0.97586,
+        "n_errors_raw": 63,
+        "null_steals_raw": 12,
+        "mean_energy": -10.475
+      },
+      "blind_27cls_thai_oov": {
+        "n": 284,
+        "oov_false_trigger": 0.13732,
+        "oov_rejection": 0.86268,
+        "n_false_triggered": 39,
+        "mean_energy": -8.825
+      },
+      "synthetic_160_oov": {
+        "n": 160,
+        "oov_false_trigger": 0.18125,
+        "oov_rejection": 0.81875,
+        "n_false_triggered": 29,
+        "mean_energy": -10.04
+      },
+      "patiphantps_in_vocab": {
+        "n": 10,
+        "top1_raw": 0.8,
+        "error_raw": 0.2,
+        "macro_f1_raw": 0.66667,
+        "top1_gated": 0.8,
+        "macro_f1_gated": 0.72727,
+        "precision_when_spoken": 1.0,
+        "spoken_coverage_non_null": 0.8,
+        "null_rejection_gated": 0.0,
+        "top3": 0.8,
+        "top5": 0.8,
+        "n_errors_raw": 2,
+        "null_steals_raw": 0,
+        "mean_energy": -11.107
+      },
+      "patiphantps_true_oov": {
+        "n": 5,
+        "oov_false_trigger": 0.6,
+        "oov_rejection": 0.4,
+        "n_false_triggered": 3,
+        "mean_energy": -9.011
+      }
+    },
+    "bar_3d_v2": {
+      "label": "BAR: 3D v2 (std gate)",
+      "use_tta": false,
+      "gate": {
+        "beta_null": 0.0,
+        "tau_energy": 1000000000.0,
+        "tau_prob": 0.56,
+        "tau_margin": 0.0
+      },
+      "frozen_547": {
+        "n": 547,
+        "top1_raw": 0.85192,
+        "error_raw": 0.14808,
+        "macro_f1_raw": 0.83813,
+        "top1_gated": 0.82267,
+        "macro_f1_gated": 0.82152,
+        "precision_when_spoken": 0.9345,
+        "spoken_coverage_non_null": 0.87214,
+        "null_rejection_gated": 0.95652,
+        "top3": 0.93967,
+        "top5": 0.97806,
+        "n_errors_raw": 81,
+        "null_steals_raw": 21,
+        "mean_energy": -10.353
+      },
+      "two_signer_47": {
+        "n": 497,
+        "top1_raw": 0.87928,
+        "error_raw": 0.12072,
+        "macro_f1_raw": 0.84107,
+        "top1_gated": 0.84708,
+        "macro_f1_gated": 0.83662,
+        "precision_when_spoken": 0.95227,
+        "spoken_coverage_non_null": 0.88186,
+        "null_rejection_gated": 0.95652,
+        "top3": 0.95573,
+        "top5": 0.97586,
+        "n_errors_raw": 60,
+        "null_steals_raw": 17,
+        "mean_energy": -10.39
+      },
+      "blind_27cls_thai_oov": {
+        "n": 284,
+        "oov_false_trigger": 0.17606,
+        "oov_rejection": 0.82394,
+        "n_false_triggered": 50,
+        "mean_energy": -8.761
+      },
+      "synthetic_160_oov": {
+        "n": 160,
+        "oov_false_trigger": 0.21875,
+        "oov_rejection": 0.78125,
+        "n_false_triggered": 35,
+        "mean_energy": -9.544
+      },
+      "patiphantps_in_vocab": {
+        "n": 10,
+        "top1_raw": 0.8,
+        "error_raw": 0.2,
+        "macro_f1_raw": 0.66667,
+        "top1_gated": 0.8,
+        "macro_f1_gated": 0.72727,
+        "precision_when_spoken": 1.0,
+        "spoken_coverage_non_null": 0.8,
+        "null_rejection_gated": 0.0,
+        "top3": 0.8,
+        "top5": 0.8,
+        "n_errors_raw": 2,
+        "null_steals_raw": 0,
+        "mean_energy": -11.248
+      },
+      "patiphantps_true_oov": {
+        "n": 5,
+        "oov_false_trigger": 1.0,
+        "oov_rejection": 0.0,
+        "n_false_triggered": 5,
+        "mean_energy": -8.911
+      }
+    },
+    "bar_3d_v1": {
+      "label": "BAR: 3D v1 (std gate)",
+      "use_tta": false,
+      "gate": {
+        "beta_null": 0.0,
+        "tau_energy": 1000000000.0,
+        "tau_prob": 0.56,
+        "tau_margin": 0.0
+      },
+      "frozen_547": {
+        "n": 547,
+        "top1_raw": 0.82998,
+        "error_raw": 0.17002,
+        "macro_f1_raw": 0.81019,
+        "top1_gated": 0.78062,
+        "macro_f1_gated": 0.78257,
+        "precision_when_spoken": 0.89625,
+        "spoken_coverage_non_null": 0.86069,
+        "null_rejection_gated": 0.91304,
+        "top3": 0.95064,
+        "top5": 0.97989,
+        "n_errors_raw": 93,
+        "null_steals_raw": 13,
+        "mean_energy": -10.589
+      },
+      "two_signer_47": {
+        "n": 497,
+        "top1_raw": 0.85915,
+        "error_raw": 0.14085,
+        "macro_f1_raw": 0.81608,
+        "top1_gated": 0.81087,
+        "macro_f1_gated": 0.78654,
+        "precision_when_spoken": 0.92271,
+        "spoken_coverage_non_null": 0.8692,
+        "null_rejection_gated": 0.91304,
+        "top3": 0.95976,
+        "top5": 0.97787,
+        "n_errors_raw": 70,
+        "null_steals_raw": 13,
+        "mean_energy": -10.642
+      },
+      "blind_27cls_thai_oov": {
+        "n": 284,
+        "oov_false_trigger": 0.10915,
+        "oov_rejection": 0.89085,
+        "n_false_triggered": 31,
+        "mean_energy": -8.588
+      },
+      "synthetic_160_oov": {
+        "n": 160,
+        "oov_false_trigger": 0.19375,
+        "oov_rejection": 0.80625,
+        "n_false_triggered": 31,
+        "mean_energy": -9.149
+      },
+      "patiphantps_in_vocab": {
+        "n": 10,
+        "top1_raw": 0.8,
+        "error_raw": 0.2,
+        "macro_f1_raw": 0.66667,
+        "top1_gated": 0.8,
+        "macro_f1_gated": 0.66667,
+        "precision_when_spoken": 0.88889,
+        "spoken_coverage_non_null": 0.9,
+        "null_rejection_gated": 0.0,
+        "top3": 0.8,
+        "top5": 0.8,
+        "n_errors_raw": 2,
+        "null_steals_raw": 0,
+        "mean_energy": -11.867
+      },
+      "patiphantps_true_oov": {
+        "n": 5,
+        "oov_false_trigger": 0.2,
+        "oov_rejection": 0.8,
+        "n_false_triggered": 1,
+        "mean_energy": -8.511
+      }
+    },
+    "cand_2d_oe": {
+      "label": "CAND R1: 2D OE + Gate",
+      "use_tta": false,
+      "gate": {
+        "beta_null": 0.1,
+        "tau_energy": -6.571,
+        "tau_prob": 0.5,
+        "tau_margin": 0.1,
+        "calib_oe_false_trigger": 0.0238,
+        "val_id_accepted_correct": 0.3384
+      },
+      "frozen_547": {
+        "n": 547,
+        "top1_raw": 0.46618,
+        "error_raw": 0.53382,
+        "macro_f1_raw": 0.43598,
+        "top1_gated": 0.04205,
+        "macro_f1_gated": 0.00155,
+        "precision_when_spoken": 0.0,
+        "spoken_coverage_non_null": 0.0,
+        "null_rejection_gated": 1.0,
+        "top3": 0.56673,
+        "top5": 0.59232,
+        "n_errors_raw": 292,
+        "null_steals_raw": 26,
+        "mean_energy": -4.819
+      },
+      "two_signer_47": {
+        "n": 497,
+        "top1_raw": 0.49296,
+        "error_raw": 0.50704,
+        "macro_f1_raw": 0.44546,
+        "top1_gated": 0.04628,
+        "macro_f1_gated": 0.00188,
+        "precision_when_spoken": 0.0,
+        "spoken_coverage_non_null": 0.0,
+        "null_rejection_gated": 1.0,
+        "top3": 0.59759,
+        "top5": 0.62374,
+        "n_errors_raw": 252,
+        "null_steals_raw": 24,
+        "mean_energy": -4.831
+      },
+      "blind_27cls_thai_oov": {
+        "n": 284,
+        "oov_false_trigger": 0.0,
+        "oov_rejection": 1.0,
+        "n_false_triggered": 0,
+        "mean_energy": -4.578
+      },
+      "synthetic_160_oov": {
+        "n": 160,
+        "oov_false_trigger": 0.0,
+        "oov_rejection": 1.0,
+        "n_false_triggered": 0,
+        "mean_energy": -4.7
+      },
+      "patiphantps_in_vocab": {
+        "n": 10,
+        "top1_raw": 0.7,
+        "error_raw": 0.3,
+        "macro_f1_raw": 0.53846,
+        "top1_gated": 0.0,
+        "macro_f1_gated": 0.0,
+        "precision_when_spoken": 0.0,
+        "spoken_coverage_non_null": 0.0,
+        "null_rejection_gated": 0.0,
+        "top3": 0.8,
+        "top5": 0.9,
+        "n_errors_raw": 3,
+        "null_steals_raw": 1,
+        "mean_energy": -4.771
+      },
+      "patiphantps_true_oov": {
+        "n": 5,
+        "oov_false_trigger": 0.0,
+        "oov_rejection": 1.0,
+        "n_false_triggered": 0,
+        "mean_energy": -4.665
+      }
+    },
+    "cand_3d_oe": {
+      "label": "CAND R1: 3D OE + Gate",
+      "use_tta": false,
+      "gate": {
+        "beta_null": 1.5,
+        "tau_energy": -6.934,
+        "tau_prob": 0.5,
+        "tau_margin": 0.1,
+        "calib_oe_false_trigger": 0.0119,
+        "val_id_accepted_correct": 0.1388
+      },
+      "frozen_547": {
+        "n": 547,
+        "top1_raw": 0.56856,
+        "error_raw": 0.43144,
+        "macro_f1_raw": 0.50874,
+        "top1_gated": 0.04205,
+        "macro_f1_gated": 0.00155,
+        "precision_when_spoken": 0.0,
+        "spoken_coverage_non_null": 0.0,
+        "null_rejection_gated": 1.0,
+        "top3": 0.73126,
+        "top5": 0.82084,
+        "n_errors_raw": 236,
+        "null_steals_raw": 0,
+        "mean_energy": -4.147
+      },
+      "two_signer_47": {
+        "n": 497,
+        "top1_raw": 0.58753,
+        "error_raw": 0.41247,
+        "macro_f1_raw": 0.49079,
+        "top1_gated": 0.04628,
+        "macro_f1_gated": 0.00188,
+        "precision_when_spoken": 0.0,
+        "spoken_coverage_non_null": 0.0,
+        "null_rejection_gated": 1.0,
+        "top3": 0.73843,
+        "top5": 0.80885,
+        "n_errors_raw": 205,
+        "null_steals_raw": 0,
+        "mean_energy": -4.167
+      },
+      "blind_27cls_thai_oov": {
+        "n": 284,
+        "oov_false_trigger": 0.0,
+        "oov_rejection": 1.0,
+        "n_false_triggered": 0,
+        "mean_energy": -3.992
+      },
+      "synthetic_160_oov": {
+        "n": 160,
+        "oov_false_trigger": 0.0,
+        "oov_rejection": 1.0,
+        "n_false_triggered": 0,
+        "mean_energy": -4.151
+      },
+      "patiphantps_in_vocab": {
+        "n": 10,
+        "top1_raw": 0.5,
+        "error_raw": 0.5,
+        "macro_f1_raw": 0.34615,
+        "top1_gated": 0.0,
+        "macro_f1_gated": 0.0,
+        "precision_when_spoken": 0.0,
+        "spoken_coverage_non_null": 0.0,
+        "null_rejection_gated": 0.0,
+        "top3": 0.8,
+        "top5": 0.8,
+        "n_errors_raw": 5,
+        "null_steals_raw": 0,
+        "mean_energy": -3.997
+      },
+      "patiphantps_true_oov": {
+        "n": 5,
+        "oov_false_trigger": 0.0,
+        "oov_rejection": 1.0,
+        "n_false_triggered": 0,
+        "mean_energy": -4.12
+      }
+    },
+    "cand_fusion_oe": {
+      "label": "CAND R1: 2D+3D OE Fusion",
+      "use_tta": false,
+      "gate": {
+        "beta_null": 1.2,
+        "tau_energy": -6.007,
+        "tau_prob": 0.5,
+        "tau_margin": 0.1,
+        "calib_oe_false_trigger": 0.0119,
+        "val_id_accepted_correct": 0.1996
+      },
+      "frozen_547": {
+        "n": 547,
+        "top1_raw": 0.63071,
+        "error_raw": 0.36929,
+        "macro_f1_raw": 0.58078,
+        "top1_gated": 0.04205,
+        "macro_f1_gated": 0.00155,
+        "precision_when_spoken": 0.0,
+        "spoken_coverage_non_null": 0.0,
+        "null_rejection_gated": 1.0,
+        "top3": 0.766,
+        "top5": 0.83364,
+        "n_errors_raw": 202,
+        "null_steals_raw": 1,
+        "mean_energy": -3.973
+      },
+      "two_signer_47": {
+        "n": 497,
+        "top1_raw": 0.64789,
+        "error_raw": 0.35211,
+        "macro_f1_raw": 0.5612,
+        "top1_gated": 0.04628,
+        "macro_f1_gated": 0.00188,
+        "precision_when_spoken": 0.0,
+        "spoken_coverage_non_null": 0.0,
+        "null_rejection_gated": 1.0,
+        "top3": 0.78068,
+        "top5": 0.833,
+        "n_errors_raw": 175,
+        "null_steals_raw": 1,
+        "mean_energy": -3.986
+      },
+      "blind_27cls_thai_oov": {
+        "n": 284,
+        "oov_false_trigger": 0.0,
+        "oov_rejection": 1.0,
+        "n_false_triggered": 0,
+        "mean_energy": -3.828
+      },
+      "synthetic_160_oov": {
+        "n": 160,
+        "oov_false_trigger": 0.0,
+        "oov_rejection": 1.0,
+        "n_false_triggered": 0,
+        "mean_energy": -3.945
+      },
+      "patiphantps_in_vocab": {
+        "n": 10,
+        "top1_raw": 0.7,
+        "error_raw": 0.3,
+        "macro_f1_raw": 0.53846,
+        "top1_gated": 0.0,
+        "macro_f1_gated": 0.0,
+        "precision_when_spoken": 0.0,
+        "spoken_coverage_non_null": 0.0,
+        "null_rejection_gated": 0.0,
+        "top3": 0.8,
+        "top5": 0.8,
+        "n_errors_raw": 3,
+        "null_steals_raw": 0,
+        "mean_energy": -3.895
+      },
+      "patiphantps_true_oov": {
+        "n": 5,
+        "oov_false_trigger": 0.0,
+        "oov_rejection": 1.0,
+        "n_false_triggered": 0,
+        "mean_energy": -3.912
+      }
+    },
+    "cand_fusion_oe_tta": {
+      "label": "CAND R1: 2D+3D OE+TTA",
+      "use_tta": true,
+      "gate": {
+        "beta_null": 1.2,
+        "tau_energy": -6.007,
+        "tau_prob": 0.5,
+        "tau_margin": 0.1,
+        "calib_oe_false_trigger": 0.0119,
+        "val_id_accepted_correct": 0.1996
+      },
+      "frozen_547": {
+        "n": 547,
+        "top1_raw": 0.62706,
+        "error_raw": 0.37294,
+        "macro_f1_raw": 0.57634,
+        "top1_gated": 0.04205,
+        "macro_f1_gated": 0.00155,
+        "precision_when_spoken": 0.0,
+        "spoken_coverage_non_null": 0.0,
+        "null_rejection_gated": 1.0,
+        "top3": 0.76965,
+        "top5": 0.82815,
+        "n_errors_raw": 204,
+        "null_steals_raw": 1,
+        "mean_energy": -3.964
+      },
+      "two_signer_47": {
+        "n": 497,
+        "top1_raw": 0.64386,
+        "error_raw": 0.35614,
+        "macro_f1_raw": 0.55643,
+        "top1_gated": 0.04628,
+        "macro_f1_gated": 0.00188,
+        "precision_when_spoken": 0.0,
+        "spoken_coverage_non_null": 0.0,
+        "null_rejection_gated": 1.0,
+        "top3": 0.7827,
+        "top5": 0.83099,
+        "n_errors_raw": 177,
+        "null_steals_raw": 1,
+        "mean_energy": -3.976
+      },
+      "blind_27cls_thai_oov": {
+        "n": 284,
+        "oov_false_trigger": 0.0,
+        "oov_rejection": 1.0,
+        "n_false_triggered": 0,
+        "mean_energy": -3.828
+      },
+      "synthetic_160_oov": {
+        "n": 160,
+        "oov_false_trigger": 0.0,
+        "oov_rejection": 1.0,
+        "n_false_triggered": 0,
+        "mean_energy": -3.939
+      },
+      "patiphantps_in_vocab": {
+        "n": 10,
+        "top1_raw": 0.8,
+        "error_raw": 0.2,
+        "macro_f1_raw": 0.66667,
+        "top1_gated": 0.0,
+        "macro_f1_gated": 0.0,
+        "precision_when_spoken": 0.0,
+        "spoken_coverage_non_null": 0.0,
+        "null_rejection_gated": 0.0,
+        "top3": 0.8,
+        "top5": 0.8,
+        "n_errors_raw": 2,
+        "null_steals_raw": 0,
+        "mean_energy": -3.895
+      },
+      "patiphantps_true_oov": {
+        "n": 5,
+        "oov_false_trigger": 0.0,
+        "oov_rejection": 1.0,
+        "n_false_triggered": 0,
+        "mean_energy": -3.894
+      }
+    }
+  }
+}
