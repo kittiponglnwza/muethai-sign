@@ -1,0 +1,36 @@
+{
+  "dataset_id": "ban_khor_and_indigenous_sign_archives",
+  "name": "Ban Khor Sign Language (`bfk`) & Historical Bangkok/Chiang Mai Sign Surveys (SIL / LangArchive-TH / ELAR)",
+  "url": "https://www.sil.org/resources/archives/42828",
+  "secondary_urls": [
+    "https://www.langarchive-th.org"
+  ],
+  "organization": "Angela M. Nonaka, James C. Woodward, SIL International, Mahidol LangArchive-TH / ELAR",
+  "category_targets": [
+    "I_Linguistic_ELAN_Gloss",
+    "J_Permission_Required"
+  ],
+  "samples": "Linguistic survey wordlists, SignWriting transcriptions, and restricted field archives",
+  "classes_or_glosses": "Comparative linguistic wordlists (NOT Modern Standard TSL ML corpus)",
+  "signers": "Endangered village & elderly urban signers",
+  "geographic_coverage": "Isan (Ban Khor, Nakhon Ratchasima / Nakhon Phanom villages), Chiang Mai (Northern), Old Bangkok",
+  "demographics": "Deaf & hearing shared-signing villagers (Ban Khor); elderly historical signers",
+  "data_format": "Survey PDFs, SignWriting transcriptions, restricted anthropological archives",
+  "annotations": [
+    "Comparative lexicostatistics",
+    "sociolinguistic documentation"
+  ],
+  "license": "Academic Survey / Restricted Community Field Archive",
+  "commercial_use": false,
+  "redistribution": "Restricted",
+  "model_training_allowed": "NO — and LINGUISTICALLY DISTINCT from Modern Standard TSL (`tsq`)",
+  "access_requires_permission": true,
+  "download_size": "Survey documents only",
+  "audit_classification": "REJECTED",
+  "license_track": "Track_X_Excluded",
+  "acquisition_status": "LINGUISTIC_REFERENCE_ONLY — NEVER MERGE WITH MODERN TSL",
+  "known_limitations": [
+    "Ban Khor Sign Language (ISO 639-3: bfk) is an independent village language isolate, NOT a dialect of TSL (tsq)",
+    "Old Chiang Mai & Old Bangkok Sign Languages are historical/moribund varieties, distinct from Modern Standard TSL"
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "dataset_id": "muethai_dataset_studio",
+  "name": "MueThai Sign First-Party Consented Dataset Studio (In-App)",
+  "url": "local://src/studio/datasetStudio.ts",
+  "organization": "MueThai Sign Project (First-Party)",
+  "category_targets": [
+    "B_2D_Landmarks",
+    "C_3D_Est_Landmarks",
+    "D_Continuous_Sentences",
+    "F_TSL_Vocabulary",
+    "G_Face_NMM_6pt"
+  ],
+  "samples": {
+    "collected_to_date": 0,
+    "ready_for_collection": true
+  },
+  "classes_or_glosses": "52 core TSL + custom regional/everyday glosses",
+  "signers": "Designed for 15-50+ consented multi-regional Thai signers with pseudonymous signer_id",
+  "geographic_coverage": "Target: All 7 Thai regions (Northern, Northeastern, Central, Southern, Eastern, Western, Bangkok)",
+  "demographics": "Optional anonymized handedness, lighting, camera angle, region, proficiency metadata",
+  "data_format": "Schema `muethai.dataset.v2` JSONL (MediaPipe Tasks 21 LH + 21 RH + 6 Pose + consented 6 Face NMM)",
+  "annotations": [
+    "sign_id",
+    "normalized_gloss",
+    "thai_text",
+    "expert_verification_status",
+    "consent_record"
+  ],
+  "license": "First-Party Consented Commercial-Safe License",
+  "commercial_use": true,
+  "redistribution": "Controlled per consent terms",
+  "model_training_allowed": "Yes (Track A Commercial-Safe)",
+  "access_requires_permission": false,
+  "download_size": "On-device local JSONL export",
+  "audit_classification": "APPROVED",
+  "license_track": "Track_A_CommercialSafe",
+  "acquisition_status": "DEPLOYED_IN_APP (ready for nationwide collection campaign)",
+  "known_limitations": [
+    "0 clips collected so far — requires structured multi-regional collection with Thai Deaf partners"
+  ]
+}

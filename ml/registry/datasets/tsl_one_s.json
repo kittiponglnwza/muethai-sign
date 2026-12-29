@@ -1,0 +1,41 @@
+{
+  "dataset_id": "tsl_one_s",
+  "name": "TSL-ONE-S: Real-World Thai Sign Language Dataset (IEEE Access 2026)",
+  "url": "https://tsl-one.github.io",
+  "code_url": "https://github.com/JChaloton/tsl-one-s-v2",
+  "paper_doi": "10.1109/ACCESS.2026.3670970",
+  "organization": "Jirapong Chalotonpised, Wen-Hui Chen, Wuttichai Vijitkunsawat, Yu-Chen Lin (IEEE Access Vol. 14, 2026)",
+  "category_targets": [
+    "A_Raw_RGB_Videos",
+    "B_2D_Landmarks",
+    "C_3D_Est_Landmarks",
+    "F_TSL_Vocabulary",
+    "J_Permission_Required"
+  ],
+  "samples": {
+    "videos": 4152
+  },
+  "classes_or_glosses": 184,
+  "signers": 29,
+  "geographic_coverage": "4 regions of Thailand across 9 schools for the deaf (highest geographic diversity found nationwide)",
+  "demographics": "Diverse age groups and genders reported in IEEE Access 2026; exact per-signer breakdown behind access gate",
+  "data_format": "Original RGB MP4 videos + MediaPipe .npy pose/hand landmarks",
+  "annotations": [
+    "184 word-level glosses across 8 thematic categories",
+    "official signer-independent split protocol"
+  ],
+  "license": "Non-Commercial Research Upon Request (code repo tsl-one-s-v2 is MIT; video/landmark dataset requires approval)",
+  "commercial_use": false,
+  "redistribution": "Prohibited without author permission",
+  "model_training_allowed": "Yes for non-commercial research ONLY after request approval",
+  "access_requires_permission": true,
+  "download_size": "Not publicly listed (gated)",
+  "audit_classification": "PERMISSION_REQUIRED",
+  "license_track": "Track_B_NonCommercial",
+  "acquisition_status": "PENDING_HUMAN_REQUEST (submit official form at https://tsl-one.github.io)",
+  "known_limitations": [
+    "Gated behind Formspree approval (never bypassed)",
+    "Non-commercial research only",
+    "Word-level isolated signs (no continuous sentence glosses)"
+  ]
+}

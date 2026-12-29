@@ -1,0 +1,34 @@
+{
+  "dataset_id": "tsl51_expert_scraped",
+  "name": "TSL-51 Web-Scraped Subset (`expert_scraped.zip`)",
+  "url": "https://huggingface.co/datasets/Namonpas/thai-sign-language-tsl51",
+  "organization": "Scraped from NADT, Royal Society, TTRS (bundled inside TSL-51 repo)",
+  "category_targets": [
+    "B_2D_Landmarks",
+    "C_3D_Est_Landmarks"
+  ],
+  "samples": {
+    "unique_originals": 122,
+    "augmented_rows": 12078
+  },
+  "classes_or_glosses": 47,
+  "signers": "Unknown (`signer_name` blank)",
+  "geographic_coverage": "Unknown",
+  "demographics": "Unknown",
+  "data_format": "MediaPipe Holistic 176-col CSVs",
+  "annotations": [
+    "sign_id (no signer attribution)"
+  ],
+  "license": "Third-party copyright warning explicitly noted in TSL-51 README",
+  "commercial_use": false,
+  "redistribution": "Prohibited",
+  "model_training_allowed": "NO (copyright warning + unattributed signers)",
+  "access_requires_permission": true,
+  "download_size": "631.5 MB zip (present locally but quarantined)",
+  "audit_classification": "REJECTED",
+  "license_track": "Track_X_Excluded",
+  "acquisition_status": "QUARANTINED_EXCLUDED",
+  "known_limitations": [
+    "Explicit copyright warning in upstream README; unattributed signers"
+  ]
+}

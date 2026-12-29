@@ -1,0 +1,53 @@
+{
+  "dataset_id": "tsl51_primary_and_user",
+  "name": "TSL-51 (Primary Expert + User Sign & Sentence Subsets)",
+  "url": "https://huggingface.co/datasets/Namonpas/thai-sign-language-tsl51",
+  "organization": "Chulalongkorn University (M.S. Thesis, Namonpas Viriyaroj)",
+  "category_targets": [
+    "B_2D_Landmarks",
+    "C_3D_Est_Landmarks",
+    "D_Continuous_Sentences",
+    "F_TSL_Vocabulary",
+    "G_Face_NMM_6pt"
+  ],
+  "samples": {
+    "isolated_unique_original": 1580,
+    "isolated_valid_qa": 1579,
+    "continuous_sentences": 252,
+    "pre_augmented_rows_excluded": 32014
+  },
+  "classes_or_glosses": 52,
+  "signers": 3,
+  "signer_ids": [
+    "expert_01",
+    "expert_02",
+    "primary_collection_01"
+  ],
+  "geographic_coverage": "Bangkok / Central Thailand (Chulalongkorn Univ. studio + researcher webcam; exact provinces of expert signers not published)",
+  "demographics": "Not published (age/gender undisclosed); all 3 signers observed right-hand dominant (0% LH-only in experts, 1% in user_sign)",
+  "data_format": "MediaPipe Holistic 176-column CSV landmarks (21 LH + 21 RH + 6 upper-body pose + 6 face NMM, X/Y/Z) + MP4 videos for user_sign/user_sentence only",
+  "annotations": [
+    "sign_id",
+    "thai_gloss",
+    "is_augmented",
+    "signer_name/source",
+    "subset",
+    "continuous_sentence_gloss_and_thai_translation"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "commercial_use": false,
+  "redistribution": "Permitted under CC BY-NC-SA 4.0 (Non-Commercial, ShareAlike, Attribution)",
+  "model_training_allowed": "Yes — Non-Commercial research & educational models only",
+  "access_requires_permission": false,
+  "download_size": "~1.8 GB (including pre-augmented zips; clean dual tensors ~18.8 MB)",
+  "audit_classification": "CONDITIONAL",
+  "license_track": "Track_B_NonCommercial",
+  "acquisition_status": "ACQUIRED_LOCALLY (ml/data/raw_tsl51/)",
+  "known_limitations": [
+    "Only 3 unique verified signers (expert_01 missing 5 of 52 classes)",
+    "Raw expert RGB videos not published on Hugging Face (CSV landmarks only)",
+    "Non-commercial CC BY-NC-SA 4.0 prohibits commercial deployment",
+    "Zero left-hand dominant training signers",
+    "1 corrupt 1-frame clip in expert_02 and 91 orphan CSVs in user_sign"
+  ]
+}

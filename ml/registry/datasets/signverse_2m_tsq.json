@@ -1,0 +1,44 @@
+{
+  "dataset_id": "signverse_2m_tsq",
+  "name": "SignVerse-2M (Thai Sign Language `tsq` Subset)",
+  "url": "https://huggingface.co/datasets/SignerX/SignVerse-2M",
+  "paper_url": "https://arxiv.org/abs/2605.01720",
+  "organization": "SignerX Research Collective (May 2026)",
+  "category_targets": [
+    "B_2D_Landmarks",
+    "D_Continuous_Sentences",
+    "G_Face_NMM_DWPose"
+  ],
+  "samples": {
+    "thai_tsq_videos_verified_from_metadata": 106,
+    "split_breakdown": {
+      "train": 96,
+      "val": 5,
+      "test": 5
+    },
+    "total_multilingual_videos": 39197
+  },
+  "classes_or_glosses": "Open-vocabulary subtitle-aligned continuous signing",
+  "signers": "Unknown (derived from public YouTube videos; signer IDs not annotated)",
+  "geographic_coverage": "Unknown (online Thai sign channels)",
+  "demographics": "Not published",
+  "data_format": "DWPose whole-body keypoints (body + hands + face) + subtitle metadata (NO raw RGB videos redistributed)",
+  "annotations": [
+    "weak subtitle-level text alignment (no isolated gloss boundaries)"
+  ],
+  "license": "CC BY-NC 4.0 (applies to derived DWPose keypoints & metadata; source videos remain under creator rights)",
+  "commercial_use": false,
+  "redistribution": "Derived keypoints under CC BY-NC 4.0; raw videos not redistributed",
+  "model_training_allowed": "Non-commercial research only",
+  "access_requires_permission": false,
+  "download_size": "Multi-GB full multilingual archive (micro_dataset.zip = 70.8 MB)",
+  "audit_classification": "CONDITIONAL",
+  "license_track": "Track_B_NonCommercial",
+  "acquisition_status": "CATALOGUED_FOR_FUTURE_CSLR (106 tsq videos; requires DWPose->MediaPipe mapping)",
+  "known_limitations": [
+    "Only 106 Thai (`tsq`) videos out of 39,197 total multilingual videos",
+    "DWPose skeleton topology differs from browser MediaPipe Tasks topology",
+    "Weak subtitle alignment (no word-level gloss timestamps)",
+    "Non-commercial CC BY-NC 4.0"
+  ]
+}

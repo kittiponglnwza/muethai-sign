@@ -1,0 +1,34 @@
+{
+  "dataset_id": "ratchasuda_mahidol_deaf_studies",
+  "name": "Ratchasuda Institute (Mahidol University) TSL Linguistic & NMM Discourse Studies",
+  "url": "https://rs.mahidol.ac.th",
+  "organization": "Ratchasuda Institute, Faculty of Medicine Ramathibodi Hospital, Mahidol University",
+  "category_targets": [
+    "G_Face_NMM",
+    "I_Linguistic_ELAN_Gloss",
+    "J_Permission_Required"
+  ],
+  "samples": "Academic theses & classroom/discourse ELAN annotations (not publicly downloadable)",
+  "classes_or_glosses": "Discourse-level TSL grammar & non-manual markers",
+  "signers": "Thai Deaf educators & Deaf students (institutional IRB protected)",
+  "geographic_coverage": "Nakhon Pathom / Central Thailand + nationwide Deaf student body",
+  "demographics": "IRB-protected institutional cohorts",
+  "data_format": "ELAN (.eaf) + video (internal research archives)",
+  "annotations": [
+    "Manual glosses",
+    "eyebrow/mouthing/head-tilt NMM tiers",
+    "syntactic boundaries"
+  ],
+  "license": "Institutional Academic / IRB Restricted",
+  "commercial_use": false,
+  "redistribution": "Prohibited",
+  "model_training_allowed": "Only via formal IRB-approved research collaboration with Mahidol University",
+  "access_requires_permission": true,
+  "download_size": "Not public",
+  "audit_classification": "PERMISSION_REQUIRED",
+  "license_track": "Track_B_NonCommercial",
+  "acquisition_status": "PENDING_ACADEMIC_COLLABORATION",
+  "known_limitations": [
+    "Not publicly hosted; critical partner for linguistically validated gloss-to-Thai grammar and NMM tiers"
+  ]
+}

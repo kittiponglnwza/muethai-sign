@@ -1,0 +1,35 @@
+{
+  "dataset_id": "wassidak_thai_sign_translator",
+  "name": "wassidak/Thai-sign-language-translator",
+  "url": "https://github.com/wassidak/Thai-sign-language-translator",
+  "organization": "GitHub user `wassidak`",
+  "category_targets": [
+    "B_2D_Landmarks",
+    "C_3D_Est_Landmarks",
+    "F_TSL_Vocabulary"
+  ],
+  "samples": {
+    "sequences_local": 930
+  },
+  "classes_or_glosses": 31,
+  "signers": "Unknown (no signer_id metadata)",
+  "geographic_coverage": "Unknown",
+  "demographics": "Not published",
+  "data_format": "MediaPipe Holistic 1662-dim .npy",
+  "annotations": [
+    "31 Thai phrase/word folder labels"
+  ],
+  "license": "None (UNLICENSED — All Rights Reserved by default; verified via GitHub API `license: null`)",
+  "commercial_use": false,
+  "redistribution": "Prohibited without author license",
+  "model_training_allowed": "NO — unlicensed repository",
+  "access_requires_permission": true,
+  "download_size": "431.3 MB",
+  "audit_classification": "REJECTED",
+  "license_track": "Track_X_Excluded",
+  "acquisition_status": "QUARANTINED_EXCLUDED (legacy local copy untouched, excluded from clean training)",
+  "known_limitations": [
+    "No open-source license",
+    "No signer IDs"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "dataset_id": "nadt_thsl_database",
+  "name": "NADT Thai Sign Language Database (ฐานข้อมูลภาษามือไทย สมาคมคนหูหนวกแห่งประเทศไทย)",
+  "url": "https://www.th-sl.com",
+  "secondary_urls": [
+    "https://www.nadt.or.th"
+  ],
+  "organization": "National Association of the Deaf in Thailand (NADT) & Fund for Empowerment of Persons with Disabilities",
+  "category_targets": [
+    "H_Public_Dictionaries",
+    "J_Permission_Required"
+  ],
+  "samples": {
+    "dictionary_entries": ">9,000 video entries"
+  },
+  "classes_or_glosses": ">9,000 Thai vocabulary entries",
+  "signers": "Multiple certified Thai Deaf signers (exact count undisclosed)",
+  "geographic_coverage": "National standard Thai Sign Language (with selected regional vocabulary notes)",
+  "demographics": "Native/fluent Thai Deaf demonstrators",
+  "data_format": "Web-hosted educational reference videos",
+  "annotations": [
+    "Thai word",
+    "category",
+    "video demonstration"
+  ],
+  "license": "Copyrighted Institutional Educational Resource (All Rights Reserved — NO ML scraping license)",
+  "commercial_use": false,
+  "redistribution": "Prohibited",
+  "model_training_allowed": "NO without explicit written partnership & license from NADT",
+  "access_requires_permission": true,
+  "download_size": "Not downloadable (web dictionary only)",
+  "audit_classification": "PERMISSION_REQUIRED",
+  "license_track": "Track_X_Excluded",
+  "acquisition_status": "NEVER_SCRAPED — Contact NADT for official partnership",
+  "known_limitations": [
+    "Single demonstration video per word (insufficient multi-signer variance alone)",
+    "Strictly copyrighted — scraping prohibited"
+  ]
+}

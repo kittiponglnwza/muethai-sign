@@ -1,0 +1,37 @@
+{
+  "dataset_id": "one_stage_tfs_mendeley",
+  "name": "One-Stage-TFS: Thai One-Stage Fingerspelling Dataset",
+  "url": "https://data.mendeley.com/datasets/rknd3wbz42/1",
+  "paper_url": "https://arxiv.org/abs/2411.02768",
+  "organization": "Rajabhat Maha Sarakham University (S. Lata & O. Surinta)",
+  "category_targets": [
+    "E_Fingerspelling_Alphabet",
+    "J_Permission_Required"
+  ],
+  "samples": {
+    "static_images": 7200
+  },
+  "classes_or_glosses": 15,
+  "signers": 54,
+  "geographic_coverage": "Northeastern Thailand (Maha Sarakham — 14 Special Ed students + 40 general contributors)",
+  "demographics": "14 experienced Special Education students + 40 non-signers (age/gender details in Data-in-Brief)",
+  "data_format": "Static DSLR JPG images + XML hand bounding boxes",
+  "annotations": [
+    "15 static one-stage Thai fingerspelling consonants",
+    "XML hand bboxes"
+  ],
+  "license": "CC BY-NC-ND 4.0 (reported in paper; Mendeley API 404 requires author confirmation)",
+  "commercial_use": false,
+  "redistribution": "No Derivatives (ND) clause restricts derivative model/landmark redistribution",
+  "model_training_allowed": "Requires written license clarification from authors due to ND clause",
+  "access_requires_permission": true,
+  "download_size": "Not verified via API (404)",
+  "audit_classification": "CONDITIONAL",
+  "license_track": "Track_X_Excluded",
+  "acquisition_status": "HELD_PENDING_ND_LICENSE_CLARIFICATION",
+  "known_limitations": [
+    "CC BY-NC-ND 4.0 No-Derivatives clause creates legal risk for distributing derived landmark models",
+    "Static 1-frame consonants only (15 of 44 Thai consonants; no dynamic words)",
+    "40 of 54 contributors are non-signers; no L/R hand metadata"
+  ]
+}

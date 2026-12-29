@@ -1,0 +1,41 @@
+{
+  "dataset_id": "poh_vr_1k_kaggle",
+  "name": "poh_vr_1k (Point-on-Hand Thai Finger Spelling Dataset)",
+  "url": "https://www.kaggle.com/datasets/s0ngkran/poh-vr-1k",
+  "organization": "MIWAI / Thai Computer Vision Researchers (Kaggle: s0ngkran)",
+  "category_targets": [
+    "B_2D_Landmarks",
+    "E_Fingerspelling_Alphabet"
+  ],
+  "samples": {
+    "static_images": 1000,
+    "splits": {
+      "train": 698,
+      "val": 153,
+      "test": 149
+    }
+  },
+  "classes_or_glosses": 11,
+  "signers": "Unknown (not documented publicly)",
+  "geographic_coverage": "Unknown (Thailand)",
+  "demographics": "Not published",
+  "data_format": "1,000 static 720x720 RGB images + 19 hand keypoints",
+  "annotations": [
+    "11 Point-on-Hand TFS classes (0..10)",
+    "19 keypoints"
+  ],
+  "license": "Kaggle dataset page requires authenticated inspection to verify exact SPDX license",
+  "commercial_use": false,
+  "redistribution": "Unverified",
+  "model_training_allowed": "Requires license verification before download/training",
+  "access_requires_permission": true,
+  "download_size": "Unverified (Kaggle auth required)",
+  "audit_classification": "CONDITIONAL",
+  "license_track": "Track_X_Excluded",
+  "acquisition_status": "DEFERRED_MODALITY_AND_LICENSE_CHECK (static 11-class PoH fingerspelling only)",
+  "known_limitations": [
+    "Static single-frame Point-on-Hand subset (11 classes only)",
+    "19 keypoints (differs from 21-point MediaPipe schema)",
+    "No signer IDs or verified commercial license"
+  ]
+}

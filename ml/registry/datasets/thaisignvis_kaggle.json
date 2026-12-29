@@ -1,0 +1,36 @@
+{
+  "dataset_id": "thaisignvis_kaggle",
+  "name": "ThaiSignVis (Kaggle — TPchannel Parliamentary TV Broadcasts)",
+  "url": "https://www.kaggle.com/datasets/thanawuttimpitak/thaisignvis",
+  "organization": "Thanawut Timpitak (Kaggle)",
+  "category_targets": [
+    "A_Raw_RGB_Videos",
+    "D_Continuous_Sentences"
+  ],
+  "samples": {
+    "long_broadcast_videos": 153,
+    "approx_hours": 1000
+  },
+  "classes_or_glosses": "Open-vocabulary parliamentary speech (auto-ASR captions)",
+  "signers": "Broadcast TV interpreters (unattributed, no consent metadata)",
+  "geographic_coverage": "National parliamentary TV (Bangkok)",
+  "demographics": "Not published",
+  "data_format": "Broadcast video + bounding boxes (`detection_results.csv`) + auto-ASR `transcript.json`",
+  "annotations": [
+    "Noisy YouTube auto-generated Thai captions (not gloss-aligned)"
+  ],
+  "license": "Unverified third-party TV broadcast copyright (TPchannel)",
+  "commercial_use": false,
+  "redistribution": "Prohibited / unclear broadcast rights",
+  "model_training_allowed": "NO — unverified third-party broadcast copyright & missing interpreter consent",
+  "access_requires_permission": true,
+  "download_size": "Multi-GB (Kaggle auth required)",
+  "audit_classification": "REJECTED",
+  "license_track": "Track_X_Excluded",
+  "acquisition_status": "NOT_DOWNLOADED (rejected on copyright & consent audit)",
+  "known_limitations": [
+    "Third-party broadcast copyright",
+    "Noisy unaligned ASR transcripts",
+    "No signer consent"
+  ]
+}

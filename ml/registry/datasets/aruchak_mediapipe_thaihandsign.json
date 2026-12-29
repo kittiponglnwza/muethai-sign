@@ -1,0 +1,38 @@
+{
+  "dataset_id": "aruchak_mediapipe_thaihandsign",
+  "name": "AruchaK Mediapipe_ThaiHandSign",
+  "url": "https://github.com/AruchaK/Mediapipe_ThaiHandSign",
+  "organization": "Independent / University Student Project (GitHub: AruchaK)",
+  "category_targets": [
+    "B_2D_Landmarks",
+    "C_3D_Est_Landmarks",
+    "E_Fingerspelling_Alphabet",
+    "F_TSL_Vocabulary"
+  ],
+  "samples": {
+    "clips_verified_local": 946
+  },
+  "classes_or_glosses": 90,
+  "signers": "Unknown (no signer_id metadata; internal duplicate analysis indicates 1-3 student signers)",
+  "geographic_coverage": "Unknown (Thailand, region undisclosed)",
+  "demographics": "Not published",
+  "data_format": "MediaPipe Holistic 1662-dim NumPy arrays (.npz/.npy, 15 frames/clip)",
+  "annotations": [
+    "class_folder_label (41 Thai consonants + 49 words/careers/political names)"
+  ],
+  "license": "MIT",
+  "commercial_use": true,
+  "redistribution": "Permitted under MIT License with copyright notice",
+  "model_training_allowed": "Yes (commercial and non-commercial)",
+  "access_requires_permission": false,
+  "download_size": "40.9 MB repo + ~80 MB local .npz",
+  "audit_classification": "APPROVED",
+  "license_track": "Track_A_CommercialSafe",
+  "acquisition_status": "ACQUIRED_LOCALLY (ml/data/raw_aruchak/)",
+  "known_limitations": [
+    "Zero signer_id metadata — cannot be used for signer-independent test splits",
+    "High internal repetition: 10,635 clip pairs >= 0.992 cosine similarity (950 pairs >= 0.998) across 940 non-empty clips",
+    "Short 15-frame clips; unverified native-Deaf linguistic validation",
+    "3 vocabulary overlaps with TSL-51 (hello/สวัสดี, today/วันนี้, อะไร)"
+  ]
+}

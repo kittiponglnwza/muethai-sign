@@ -1,0 +1,41 @@
+{
+  "dataset_id": "nectec_ait_tsl_multitier",
+  "name": "NECTEC / AIT / Mahidol / ThaiPBS Thai Sign Language Multi-tier Corpus",
+  "url": "https://ait.ac.th/project/development-of-sign-language-intelligence-and-its-applications/",
+  "secondary_urls": [
+    "https://www.nectec.or.th",
+    "https://aiforthai.in.th"
+  ],
+  "organization": "NECTEC (NSTDA), Asian Institute of Technology (AIT), Mahidol University (Ratchasuda College), ThaiPBS, NII Japan",
+  "category_targets": [
+    "A_Raw_RGB_Videos",
+    "D_Continuous_Sentences",
+    "G_Face_NMM",
+    "I_Linguistic_ELAN_Gloss",
+    "J_Permission_Required"
+  ],
+  "samples": "Not publicly disclosed",
+  "classes_or_glosses": "Continuous broadcast & multi-tier linguistically annotated TSL",
+  "signers": "Not publicly disclosed (includes professional ThaiPBS interpreters & Deaf consultants)",
+  "geographic_coverage": "National broadcast standard (Central / Bangkok standard TSL)",
+  "demographics": "Not publicly disclosed",
+  "data_format": "Video + ELAN (.eaf) multi-tier linguistic annotations (glosses, NMM, translations)",
+  "annotations": [
+    "ELAN multi-tier glosses",
+    "non-manual markers",
+    "Thai sentence translations"
+  ],
+  "license": "Institutional / Restricted (no public open-source archive on AI for Thai or GitHub as of Dec 2026)",
+  "commercial_use": false,
+  "redistribution": "Prohibited without institutional MoU",
+  "model_training_allowed": "Only under formal MoU / institutional research agreement",
+  "access_requires_permission": true,
+  "download_size": "Not publicly available",
+  "audit_classification": "PERMISSION_REQUIRED",
+  "license_track": "Track_B_NonCommercial",
+  "acquisition_status": "PENDING_INSTITUTIONAL_MOU (contact NECTEC LST / AIT / Mahidol Ratchasuda)",
+  "known_limitations": [
+    "No direct public download portal",
+    "Requires formal academic/accessibility institutional partnership"
+  ]
+}

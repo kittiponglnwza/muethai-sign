@@ -1,0 +1,37 @@
+{
+  "dataset_id": "ttrs_dictionary_and_fingerspelling",
+  "name": "TTRS Thai Sign Language & Fingerspelling Video Library (ศูนย์บริการถ่ายทอดการสื่อสารแห่งประเทศไทย)",
+  "url": "https://ttrs.or.th",
+  "secondary_urls": [
+    "https://apidic.ttrs.or.th"
+  ],
+  "organization": "Thai Telecommunication Relay Service (TTRS) / Universal Foundation for Persons with Disabilities",
+  "category_targets": [
+    "E_Fingerspelling_Alphabet",
+    "H_Public_Dictionaries",
+    "J_Permission_Required"
+  ],
+  "samples": "Hundreds to thousands of categorized vocabulary & ก-ฮ fingerspelling videos",
+  "classes_or_glosses": "Categorized everyday vocabulary + Thai alphabet fingerspelling",
+  "signers": "Professional TTRS Deaf/interpreter demonstrators",
+  "geographic_coverage": "National Standard TSL (Thailand)",
+  "demographics": "Not published",
+  "data_format": "Web-hosted reference videos",
+  "annotations": [
+    "Thai gloss",
+    "category",
+    "fingerspelling letter"
+  ],
+  "license": "Copyrighted Educational Service (NO open ML license)",
+  "commercial_use": false,
+  "redistribution": "Prohibited",
+  "model_training_allowed": "NO without written TTRS permission",
+  "access_requires_permission": true,
+  "download_size": "Not downloadable",
+  "audit_classification": "PERMISSION_REQUIRED",
+  "license_track": "Track_X_Excluded",
+  "acquisition_status": "NEVER_SCRAPED — Contact TTRS for official API/research permission",
+  "known_limitations": [
+    "Copyrighted reference videos; TSL-51 expert_scraped already flagged copyright warnings"
+  ]
+}

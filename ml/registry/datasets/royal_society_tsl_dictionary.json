@@ -1,0 +1,31 @@
+{
+  "dataset_id": "royal_society_tsl_dictionary",
+  "name": "Royal Society of Thailand TSL Dictionary (พจนานุกรมภาษามือไทย ฉบับราชบัณฑิตยสภา)",
+  "url": "https://www.orst.go.th",
+  "organization": "Office of the Royal Society of Thailand (สำนักงานราชบัณฑิตยสภา) & Foundation for the Deaf",
+  "category_targets": [
+    "H_Public_Dictionaries",
+    "J_Permission_Required"
+  ],
+  "samples": "Standardized reference books & video entries",
+  "classes_or_glosses": "Standardized everyday Thai Sign Language vocabulary",
+  "signers": "Official standardized demonstrators",
+  "geographic_coverage": "National Standard TSL",
+  "demographics": "Not published",
+  "data_format": "Reference text/illustrations/web videos",
+  "annotations": [
+    "Official Thai gloss definitions & handshape descriptions"
+  ],
+  "license": "Government / Institutional Copyright (NO open ML scraping license)",
+  "commercial_use": false,
+  "redistribution": "Prohibited",
+  "model_training_allowed": "NO without written Royal Society permission",
+  "access_requires_permission": true,
+  "download_size": "N/A",
+  "audit_classification": "PERMISSION_REQUIRED",
+  "license_track": "Track_X_Excluded",
+  "acquisition_status": "LEXICAL_REFERENCE_ONLY (never scraped)",
+  "known_limitations": [
+    "Not an ML multi-signer corpus; valuable as authoritative gloss standardization reference"
+  ]
+}
