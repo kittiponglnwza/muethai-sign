@@ -1,0 +1,399 @@
+/* ================================================================
+   STUDIO CAMERA STAGE (LEFT COLUMN)
+   ================================================================ */
+.stage-card {
+  padding: 20px 22px 18px;
+}
+
+.stage-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stage-header-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stage-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.stage-primary-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-subtle);
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.status-chip::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  opacity: 0.6;
+}
+
+.status-chip.live {
+  background: var(--jade-soft);
+  border-color: var(--jade-border);
+  color: var(--jade-dark);
+}
+
+.status-chip.live::before {
+  background: var(--jade);
+  opacity: 1;
+  box-shadow: 0 0 0 3px rgba(43, 94, 77, 0.16);
+}
+
+/* Camera Viewport Frame */
+.camera-stage {
+  position: relative;
+  width: min(100%, calc(64vh * var(--cam-ar, 1.3333)));
+  width: min(100%, calc(64dvh * var(--cam-ar, 1.3333)));
+  max-height: 66vh;
+  max-height: 66dvh;
+  margin: 0 auto;
+  aspect-ratio: var(--cam-ar, 16 / 10);
+  background: var(--obsidian);
+  border: 1px solid rgba(23, 22, 20, 0.18);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.camera-stage video,
+.camera-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+.camera-stage video.mirrored {
+  transform: scaleX(-1);
+}
+
+/* Refined Dark Atelier Camera Placeholder */
+.camera-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 32px 28px;
+  background:
+    radial-gradient(75% 70% at 50% 24%, rgba(200, 174, 132, 0.12), transparent 72%),
+    linear-gradient(180deg, #1d1b18 0%, #131210 100%);
+  color: #f7f4ee;
+  z-index: 3;
+}
+
+/* Minimal Architectural Viewfinder Corners */
+.camera-placeholder::before,
+.camera-placeholder::after {
+  content: '';
+  position: absolute;
+  inset: 16px;
+  pointer-events: none;
+  border-radius: 8px;
+}
+
+.camera-placeholder::before {
+  background:
+    linear-gradient(to right, rgba(200, 174, 132, 0.45) 14px, transparent 14px) 0 0 / 100% 1px no-repeat,
+    linear-gradient(to bottom, rgba(200, 174, 132, 0.45) 14px, transparent 14px) 0 0 / 1px 100% no-repeat,
+    linear-gradient(to left, rgba(200, 174, 132, 0.45) 14px, transparent 14px) 100% 0 / 100% 1px no-repeat,
+    linear-gradient(to bottom, rgba(200, 174, 132, 0.45) 14px, transparent 14px) 100% 0 / 1px 100% no-repeat,
+    linear-gradient(to right, rgba(200, 174, 132, 0.45) 14px, transparent 14px) 0 100% / 100% 1px no-repeat,
+    linear-gradient(to top, rgba(200, 174, 132, 0.45) 14px, transparent 14px) 0 100% / 1px 100% no-repeat,
+    linear-gradient(to left, rgba(200, 174, 132, 0.45) 14px, transparent 14px) 100% 100% / 100% 1px no-repeat,
+    linear-gradient(to top, rgba(200, 174, 132, 0.45) 14px, transparent 14px) 100% 100% / 1px 100% no-repeat;
+}
+
+.placeholder-glyph {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: rgba(200, 174, 132, 0.1);
+  border: 1px solid rgba(200, 174, 132, 0.32);
+  color: var(--bronze-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.placeholder-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  color: var(--bronze-light);
+  margin-bottom: 8px;
+}
+
+.camera-placeholder h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #faf7f2;
+  max-width: 420px;
+  line-height: 1.4;
+}
+
+.camera-placeholder p {
+  margin: 0 0 24px;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: rgba(247, 244, 238, 0.66);
+  max-width: 390px;
+  line-height: 1.6;
+}
+
+.placeholder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Camera Loading & Error States */
+.camera-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  background: rgba(200, 174, 132, 0.14);
+  border: 1px solid rgba(200, 174, 132, 0.36);
+  color: #f5efe4;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--bronze-light);
+  animation: spin 0.85s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.camera-error-box {
+  max-width: 420px;
+  margin-bottom: 18px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: rgba(168, 66, 59, 0.18);
+  border: 1px solid rgba(217, 130, 123, 0.42);
+  color: #faeae8;
+  text-align: left;
+  font-size: 12.5px;
+}
+
+.camera-error-box strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.camera-error-box p {
+  margin: 0;
+  color: rgba(250, 234, 232, 0.85);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Frosted Live Camera HUD */
+.live-hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hud-tag {
+  font-size: 11.5px;
+  font-weight: 500;
+  background: rgba(23, 22, 20, 0.76);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 252, 245, 0.16);
+  color: #f7f4ee;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+}
+
+.hud-face {
+  border-color: rgba(200, 174, 132, 0.42);
+  color: #f2e4cc;
+}
+
+.hud-rec {
+  background: rgba(168, 66, 59, 0.9);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #ffffff;
+}
+
+/* On-Camera Coach Feedback Bar */
+.camera-coach-bar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 16px;
+  background: rgba(253, 252, 250, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  color: var(--text-strong);
+  box-shadow: 0 10px 26px -10px rgba(23, 22, 20, 0.25);
+  pointer-events: none;
+  z-index: 2;
+  transition: background-color 220ms var(--ease-luxury), border-color 220ms var(--ease-luxury);
+}
+
+.camera-coach-bar.passed {
+  background: rgba(43, 94, 77, 0.95);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.cam-coach-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cam-coach-hint {
+  flex: 1;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.camera-coach-bar.passed .cam-coach-hint {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.cam-coach-score {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bronze-soft);
+  color: var(--bronze-dark);
+}
+
+.camera-coach-bar.passed .cam-coach-score {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.stage-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.hand-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dot-face {
+  background: var(--jade);
+}
+
+.dot-left {
+  background: var(--slate);
+}
+
+.dot-right {
+  background: var(--bronze);
+}

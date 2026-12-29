@@ -9,6 +9,7 @@ import {
   HandednessDominance,
   StudioClipRecord,
 } from './datasetStudio';
+import { createStudioStorage, StudioClipPersistence } from './studioStorage';
 
 const STORAGE_SIGNER_ID = 'muethai_studio_signer_id_v1';
 
@@ -46,12 +47,15 @@ export interface DatasetStudioControllerDeps {
   getVideoDimensions: () => { width: number; height: number };
   recognizer: SignRecognizerEngine;
   showToast: (msg: string) => void;
+  storage?: StudioClipPersistence;
 }
 
 export class DatasetStudioController {
   readonly manager = new DatasetStudioManager();
+  private readonly storage: StudioClipPersistence;
   private readonly deps: DatasetStudioControllerDeps;
   private labels: Tsl51LabelInfo[] = [];
+  private hydrated = false;
 
   private consentRecordingEl: HTMLInputElement;
   private consentFaceEl: HTMLInputElement;
@@ -74,6 +78,7 @@ export class DatasetStudioController {
 
   constructor(deps: DatasetStudioControllerDeps) {
     this.deps = deps;
+    this.storage = deps.storage ?? createStudioStorage();
     this.consentRecordingEl = $<HTMLInputElement>('studio-consent-recording');
     this.consentFaceEl = $<HTMLInputElement>('studio-consent-face');
     this.signerIdEl = $<HTMLInputElement>('studio-signer-id');
@@ -96,6 +101,21 @@ export class DatasetStudioController {
     this.initIdentifiers();
     this.populateSignOptions([]);
     this.bindEvents();
+    void this.hydrateFromStorage();
+  }
+
+  async hydrateFromStorage(): Promise<void> {
+    if (this.hydrated) return;
+    this.hydrated = true;
+    try {
+      const saved = await this.storage.loadAll();
+      if (saved.length > 0) {
+        this.manager.hydrateClips(saved);
+        this.renderClips();
+      }
+    } catch {
+      // ignore IndexedDB errors cleanly
+    }
   }
 
   private initIdentifiers(): void {
@@ -213,6 +233,7 @@ export class DatasetStudioController {
 
     this.btnClearEl.addEventListener('click', () => {
       this.manager.clearAll();
+      void this.storage.clear();
       this.sessionIdEl.value = generateSessionId();
       this.renderClips();
       this.deps.showToast('ล้างคลิปในเซสชัน Dataset Studio แล้ว');
@@ -303,8 +324,9 @@ export class DatasetStudioController {
     this.btnRecordEl.classList.remove('btn-danger');
     this.btnRecordEl.classList.add('btn-green');
     if (clip) {
+      void this.storage.put(clip);
       const qaText = clip.quality.passed ? 'ผ่าน QA' : 'ไม่ผ่าน QA';
-      this.recordStatusEl.textContent = `บันทึก ${clip.clip_id} (${clip.video_metadata.frame_count} เฟรม · ${qaText})`;
+      this.recordStatusEl.textContent = `บันทึก ${clip.clip_id} (${clip.video_metadata.frame_count} เฟรม · ${qaText} · เซฟลงเครื่องแล้ว)`;
       this.renderClips();
     } else {
       this.recordStatusEl.textContent = 'พร้อมบันทึก';
@@ -391,22 +413,27 @@ export class DatasetStudioController {
         btn.addEventListener('click', () => {
           const action = btn.dataset.action;
           if (action === 'approve') {
-            this.manager.updateAnnotation(clipId, { annotation_status: 'approved' });
+            const updated = this.manager.updateAnnotation(clipId, { annotation_status: 'approved' });
+            if (updated) void this.storage.put(updated);
           } else if (action === 'verify') {
-            this.manager.updateAnnotation(clipId, { verified_by_expert: true });
+            const updated = this.manager.updateAnnotation(clipId, { verified_by_expert: true });
+            if (updated) void this.storage.put(updated);
           } else if (action === 'relabel') {
             const existing = this.manager.getClips().find((c) => c.clip_id === clipId);
             const nextThai = window.prompt('ระบุชื่อคำศัพท์ภาษาไทยที่ถูกต้อง:', existing?.label.thai ?? '');
             if (nextThai && nextThai.trim()) {
               const t = nextThai.trim();
-              this.manager.updateAnnotation(clipId, {
+              const updated = this.manager.updateAnnotation(clipId, {
                 thai: t,
                 sign_id: `custom_${t.replace(/\s+/g, '_')}`,
                 is_null: t === 'null_act',
               });
+              if (updated) void this.storage.put(updated);
             }
           } else if (action === 'delete') {
-            this.manager.deleteClip(clipId);
+            if (this.manager.deleteClip(clipId)) {
+              void this.storage.remove(clipId);
+            }
           }
           this.renderClips();
         });

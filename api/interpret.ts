@@ -1,4 +1,11 @@
 import { GoogleGenAI } from '@google/genai';
+import {
+  checkApiToken,
+  checkRequestOrigin,
+  extractClientIp,
+  HeaderMap,
+  SlidingWindowRateLimiter,
+} from './_lib/guardrails';
 
 interface InterpretRequestBody {
   frames?: string[];
@@ -15,12 +22,23 @@ interface InterpretRequestBody {
 interface VercelReqLike {
   method?: string;
   body?: InterpretRequestBody | string;
+  headers?: HeaderMap;
+  socket?: { remoteAddress?: string };
 }
 
 interface VercelResLike {
   status(code: number): VercelResLike;
   json(payload: unknown): void;
+  end?(): void;
   setHeader(name: string, value: string): void;
+}
+
+const DEFAULT_RATE_LIMIT_MAX = 20;
+const DEFAULT_RATE_LIMIT_WINDOW_MS = 60_000;
+const rateLimiter = new SlidingWindowRateLimiter();
+
+export function resetRateLimiterForTests(): void {
+  rateLimiter.clear();
 }
 
 const MODELS = [
@@ -175,9 +193,65 @@ function parseModelJson(raw: string): Record<string, unknown> {
 
 export default async function handler(req: VercelReqLike, res: VercelResLike): Promise<void> {
   res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+
+  const envVars = (
+    globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }
+  ).process?.env;
+
+  const originCheck = checkRequestOrigin(req.headers, envVars?.ALLOWED_ORIGINS);
+  if (!originCheck.allowed) {
+    res.status(403).json({ error: 'Forbidden origin' });
+    return;
+  }
+  if (originCheck.origin) {
+    res.setHeader('Access-Control-Allow-Origin', originCheck.origin);
+    res.setHeader('Vary', 'Origin');
+  }
+
+  if (req.method === 'OPTIONS') {
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-App-Token, Authorization');
+    const r204 = res.status(204);
+    if (r204.end) {
+      r204.end();
+    } else {
+      r204.json({});
+    }
+    return;
+  }
 
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
+
+  if (!checkApiToken(req.headers, envVars?.INTERPRET_API_TOKEN)) {
+    res.status(401).json({ error: 'Unauthorized request' });
+    return;
+  }
+
+  const parsedLimit = Number(envVars?.INTERPRET_RATE_LIMIT_MAX);
+  const maxRequests =
+    Number.isFinite(parsedLimit) && parsedLimit > 0
+      ? Math.floor(parsedLimit)
+      : DEFAULT_RATE_LIMIT_MAX;
+  const parsedWindow = Number(envVars?.INTERPRET_RATE_LIMIT_WINDOW_MS);
+  const windowMs =
+    Number.isFinite(parsedWindow) && parsedWindow >= 1000
+      ? Math.floor(parsedWindow)
+      : DEFAULT_RATE_LIMIT_WINDOW_MS;
+
+  const clientIp = extractClientIp(req.headers, req.socket?.remoteAddress);
+  const rate = rateLimiter.check(clientIp, maxRequests, windowMs);
+  res.setHeader('X-RateLimit-Limit', String(maxRequests));
+  res.setHeader('X-RateLimit-Remaining', String(rate.remaining));
+  if (!rate.allowed) {
+    res.setHeader('Retry-After', String(rate.retryAfterSec));
+    res.status(429).json({
+      error: `ส่งคำขอถี่เกินไปชั่วคราว กรุณารอสัก ${rate.retryAfterSec} วินาที — โหมดออฟไลน์ยังคงทำงานได้ปกติ`,
+    });
     return;
   }
 
@@ -229,9 +303,6 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
     }
   }
 
-  const envVars = (
-    globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }
-  ).process?.env;
   const apiKey = (envVars?.GEMINI_API_KEY || '').trim();
 
   if (!apiKey) {

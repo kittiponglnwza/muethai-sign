@@ -11,19 +11,21 @@ The core interpretation pipeline works **without Gemini API, without an API key,
 ### Core Local Interpretation Pipeline (Default — Zero Cloud AI Dependency)
 
 ```text
-Camera / Video Input
+Camera (Front/Rear Switchable) / Uploaded Video Input
   ↓
-MediaPipe Landmarker (2 Hands + Upper-Body Pose + Face Blendshapes)
+MediaPipe Landmarker (2 Hands + Upper-Body Pose + Face Blendshapes — Local-First + PWA Cached)
   ↓
-Tsl51OnnxRecognizer (implements SignRecognizerEngine)
-  • Isotropic shoulder-anchored (1, 24, 128) normalization
-  • Local ONNX Runtime WASM inference (public/models/tsl51_model.onnx)
+DualOperationRecognizer (implements SignRecognizerEngine)
+  • Operation 2D (muethai_2d_v1.onnx, [1, 24, 86] pure X,Y)
+  • Operation 3D (muethai_3d_v1.onnx, [1, 24, 130] RGB X,Y,Z + depth reliability gate)
+  • Auto Mode (prefers 3D when RGB depth is reliable; falls back to 2D on low-memory/iPad or flat depth)
+  • Legacy 167 (tsl51_model.onnx, [1, 24, 128], 166 signs/phrases + null_act restorable anytime)
   • Temperature calibration + EMA + temporal voting + 4-tier confidence
   ↓
 ContinuousSignSegmenter (Sign Sequence Decoder)
   • Rest-boundary duplicate suppression + manual edit/delete/repeat
   ↓
-OfflineThaiLanguageEngine (Modular Rule/Strategy Architecture)
+OfflineThaiLanguageEngine (tslLexicon + nmmEvaluator + RuleBasedTslStrategy)
   • Gloss normalization + 166-sign lexicon role tagging
   • Fingerspelling letter grouping + multi-clause splitting
   • TSL SOV/OSV/Topic-Comment → Natural Thai SVO reordering
@@ -104,34 +106,42 @@ npm run dev
 
 No `GEMINI_API_KEY` or `.env` file is required to run MueThai Sign in Offline-First mode.
 
-### Optional: Full Air-Gapped MediaPipe Self-Hosting
-To run without any initial MediaPipe CDN download, copy the local MediaPipe WASM files and download the 3 `.task` models into `public/models/mediapipe/`:
+### Optional: Full Air-Gapped MediaPipe Self-Hosting & Offline PWA
+The app ships with a **PWA Service Worker** (`public/sw.js` + `public/manifest.webmanifest`) that automatically caches ONNX models, WASM runtimes, videos, and MediaPipe assets after first load. To pre-populate MediaPipe locally into `public/models/mediapipe/` for 100% air-gapped first launch (without bloating git):
 
 ```bash
-mkdir -p public/models/mediapipe/wasm
-cp node_modules/@mediapipe/tasks-vision/wasm/* public/models/mediapipe/wasm/
-# Place hand_landmarker.task, pose_landmarker_lite.task, and face_landmarker.task
-# into public/models/mediapipe/ — HandTracker detects them automatically!
+npm run setup:offline-assets
 ```
 
-### Optional: Enabling Server-Side Gemini Cloud Enhancement
-Set `GEMINI_API_KEY` in your Vercel Environment Variables (or server environment for `/api/interpret`). Users can then opt in using the **เสริมด้วย Cloud AI (Gemini)** toggle inside the Translator tab.
+### Optional: Enabling & Securing Server-Side Gemini Cloud Enhancement
+Set `GEMINI_API_KEY` in your Vercel Environment Variables (or server environment for `/api/interpret`). Production guardrails in `api/_lib/guardrails.ts` enforce same-host / `ALLOWED_ORIGINS` validation, per-IP sliding-window rate limiting (`INTERPRET_RATE_LIMIT_MAX`), and optional `INTERPRET_API_TOKEN` auth. Static caching, WASM MIME types, and security headers are configured in [`vercel.json`](vercel.json). Users opt in via the **เสริมด้วย Cloud AI (Gemini)** toggle inside the Translator tab.
 
 ---
 
-## 5. Module Overview
+## 5. Modular Component & Directory Overview
 
-- `src/ai/signRecognizer.ts` — Model-agnostic `SignRecognizerEngine` interface & 4-tier `ConfidenceTier`
-- `src/ai/tsl51Onnx.ts` — Local-WASM ONNX implementation of `SignRecognizerEngine`
-- `src/ai/tsl51Pipeline.ts` — Calibration, entropy, motion gating, `TemporalVoteSmoother`, `ContinuousSignSegmenter`
-- `src/ai/offlineThaiEngine.ts` — Modular `OfflineThaiLanguageEngine` with pluggable `OfflineTranslationStrategy`, 166-sign lexicon, fingerspelling grouping, and conservative NMM evaluation
-- `src/ai/tslSentenceComposer.ts` — Backward-compatible facade over `OfflineThaiLanguageEngine`
-- `src/ai/liveDraft.ts` — Adaptive pause detection (`decideAdaptivePause`), consent-aware routing (`pickInterpreterRoute`), and `NmmSegmentAccumulator`
-- `src/ai/streamingInterpreter.ts` — `TwoPassStreamingCoordinator` (Live Draft → Offline Final → optional non-blocking Cloud Enhancement)
-- `src/ai/cloudProvider.ts` — Optional `CloudEnhancementProvider` interface, `GeminiCloudProvider`, and persisted privacy consent settings
-- `src/ai/geminiInterpreter.ts` & `api/interpret.ts` — Server-proxied optional Gemini client & Vercel serverless handler (server-side API key only)
-- `src/vision/handTracker.ts` & `src/vision/faceExpression.ts` — MediaPipe Hand/Pose/Face tracking, local-first asset loader, facial NMM & upper-body posture analysis
-- `src/speech/voiceBridge.ts` — On-device Thai Web Speech TTS bridge
+- **Composition & App Utilities (`src/app/`, `src/main.ts`):**
+  - `src/main.ts` — Thin composition root wiring engines, controllers, tabs, and PWA
+  - `src/app/dom.ts` — Typed DOM helpers, HTML escaping, and toast notifier
+  - `src/app/storage.ts` — Persisted settings (recognition mode, video speed, completed lessons)
+  - `src/app/pwa.ts` — Service Worker registration & offline/online status hooks
+- **UI Feature Components (`src/components/`, `src/styles/`):**
+  - `src/components/CameraStageController.ts` — Webcam lifecycle, front/rear camera switching, MP4 video testing, MediaPipe frame loop & HUD
+  - `src/components/PracticeAcademyController.ts` — 20-lesson Academy, Quiz mode, XP/progress, live motion & ONNX verification
+  - `src/components/TranslatorController.ts` & `src/components/translator/` (`TeleprompterView`, `DualOperationPanel`, `SegmentedQueuePanel`) — Two-Pass Teleprompter, Dual 2D/3D/Auto/Legacy-167 controls, Parallel Compare, NMM bar, editable queue & history
+  - `src/components/ModelInfoModal.ts` — Model transparency metrics & dynamically synced vocabulary search modal
+  - `src/styles/*.css` — Modular stylesheets (`tokens`, `layout`, `camera`, `practice`, `translator`, `buttons`, `modal`, `responsive`, `studio`)
+- **AI & Recognition Pipeline (`src/ai/`):**
+  - `src/ai/dualOperationRecognizer.ts` — Dual 2D/3D/Auto/Legacy-167 ONNX engine with low-memory unloading & parallel comparison
+  - `src/ai/tsl2dPreprocess.ts` & `src/ai/tsl3dPreprocess.ts` — Independent 2D `[24, 86]` & 3D `[24, 130]` preprocessing + depth quality stats
+  - `src/ai/tsl51Onnx.ts`, `src/ai/tsl51Pipeline.ts`, `src/ai/signRecognizer.ts` — Legacy-167 engine, calibration, entropy/motion gating, smoother & segmenter
+  - `src/ai/offlineThaiEngine.ts`, `src/ai/tslLexicon.ts`, `src/ai/nmmEvaluator.ts` — Modular offline Thai grammar engine, 166-sign lexicon & conservative NMM evaluator
+  - `src/ai/liveDraft.ts`, `src/ai/streamingInterpreter.ts`, `src/ai/cloudProvider.ts`, `src/ai/geminiInterpreter.ts` — Adaptive pause, Two-Pass coordinator & optional server-proxied Gemini client
+- **Vision, Studio, UI Data & Serverless (`src/vision/`, `src/studio/`, `src/ui/`, `api/`):**
+  - `src/vision/handTracker.ts`, `overlayRenderer.ts`, `kinematicsSummary.ts`, `cameraManager.ts`, `faceExpression.ts` — MediaPipe tracking, overlay rendering, kinematics telemetry, camera switching & facial NMM
+  - `src/studio/datasetStudio.ts`, `datasetStudioController.ts`, `studioStorage.ts` — First-party consented Dataset Studio with automatic **IndexedDB** persistence (`MueThaiStudioDB`)
+  - `src/ui/lessonsData.ts`, `referenceArt.ts`, `icons.ts` — 20-lesson TSL curriculum metadata, animated SVG/video renderer & icons
+  - `api/interpret.ts` & `api/_lib/guardrails.ts` — Hardened Vercel serverless Gemini proxy (origin check, per-IP rate limit, optional token auth)
 
 ---
 

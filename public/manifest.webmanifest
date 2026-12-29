@@ -1,0 +1,27 @@
+{
+  "name": "SIGNLINK — ล่ามภาษามือไทยออฟไลน์ (MueThai Sign)",
+  "short_name": "SIGNLINK",
+  "description": "แพลตฟอร์มเรียนภาษามือไทย (TSL) และล่ามภาษามือ AI ออฟไลน์ 100% บนเครื่อง พร้อมตรวจจับใบหน้า ร่างกาย และมือ 2 ข้าง",
+  "lang": "th",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F6F4F0",
+  "theme_color": "#171614",
+  "categories": ["education", "accessibility", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

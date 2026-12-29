@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "setup:offline-assets": "node scripts/setup-offline-assets.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",

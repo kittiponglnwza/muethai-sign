@@ -173,5 +173,5 @@ All 6 candidate algorithm families were trained from scratch on `expert_02` (`55
 3. **Canary Promotion Steps (Only After User Approval):**
    - Copy `ml/artifacts/muethai_2d_v2_candidate.onnx` → `public/models/muethai_2d_v2.onnx` and `ml/artifacts/muethai_3d_v2_candidate.onnx` → `public/models/muethai_3d_v2.onnx` (keeping `v1` files in place).
    - Update `public/models/muethai_2d_v2_meta.json` (`temperature: 1.43`) and `public/models/muethai_3d_v2_meta.json` (`temperature: 1.22` recommended for OOV gating).
-   - Validate in browser live webcam + Parallel Mode vs v1 before switching default URLs in `src/lib/dualOperationConfig.ts`.
-4. **Instant 1-Line Rollback:** Revert `modelPath` in `src/lib/dualOperationConfig.ts` back to `/models/muethai_2d_v1.onnx` and `/models/muethai_3d_v1.onnx` (never deleted).
+   - Validate in browser live webcam + Parallel Mode vs v1 before switching default URLs in `src/ai/dualOperationRecognizer.ts` (`DEFAULT_OPERATION_ENDPOINTS`).
+4. **Instant 1-Line Rollback:** Revert `modelUrl` in `src/ai/dualOperationRecognizer.ts` (`DEFAULT_OPERATION_ENDPOINTS`) back to `/models/muethai_2d_v1.onnx` and `/models/muethai_3d_v1.onnx` (never deleted).

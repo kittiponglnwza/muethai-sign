@@ -294,4 +294,32 @@ describe('DualOperationRecognizer real ONNX models (2D, 3D, Legacy-167, Low-Memo
 
     await rec.dispose();
   });
+
+  it('Auto Mode routes to 3D when RGB depth is reliable and falls back to 2D on flat depth or low-memory devices', async () => {
+    const rec = await createLocalDual('auto', { lowMemoryDevice: false });
+    expect(await rec.init()).toBe(true);
+    expect(rec.getActiveOperation()).toBe('3d');
+
+    // Reliable RGB depth -> stays on 3D
+    pushSyntheticFrames(rec, -0.045);
+    const pred3d = await rec.predictLatest(800);
+    expect(pred3d).not.toBeNull();
+    expect(pred3d!.operationUsed).toBe('3d');
+
+    // Flat/missing depth (z=0) -> dynamically falls back to 2D
+    rec.clear();
+    pushSyntheticFrames(rec, 0.0);
+    const predFallback2d = await rec.predictLatest(1600);
+    expect(predFallback2d).not.toBeNull();
+    expect(predFallback2d!.operationUsed).toBe('2d');
+    expect(rec.getActiveOperation()).toBe('2d');
+
+    await rec.dispose();
+
+    // Low-memory / iPad device -> prefers lighter 2D in Auto Mode
+    const lowMemRec = await createLocalDual('auto', { lowMemoryDevice: true });
+    expect(await lowMemRec.init()).toBe(true);
+    expect(lowMemRec.getActiveOperation()).toBe('2d');
+    await lowMemRec.dispose();
+  });
 });

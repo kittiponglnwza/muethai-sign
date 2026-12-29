@@ -1,0 +1,161 @@
+/* ================================================================
+   SVG GUIDE ANIMATIONS & ACCESSIBILITY
+   ================================================================ */
+.anim-wave {
+  transform-box: view-box;
+  transform-origin: 95px 158px;
+  animation: signWave var(--demo-dur, 1.8s) ease-in-out infinite;
+}
+
+.anim-bob {
+  animation: signBob var(--demo-dur, 1.8s) ease-in-out infinite;
+}
+
+.anim-bob-rev {
+  animation: signBob var(--demo-dur, 1.8s) ease-in-out infinite reverse;
+}
+
+.anim-nudge-left {
+  animation: signNudgeLeft var(--demo-dur, 1.8s) ease-in-out infinite;
+}
+
+@keyframes signWave {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes signBob {
+  0%,
+  100% {
+    transform: translateY(4px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes signNudgeLeft {
+  0%,
+  100% {
+    transform: translateX(5px);
+  }
+  50% {
+    transform: translateX(-5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-wave,
+  .anim-bob,
+  .anim-bob-rev,
+  .anim-nudge-left,
+  .speaking-wave span,
+  .live-spoken-thai.draft::after,
+  .spinner {
+    animation: none !important;
+  }
+}
+
+/* ================================================================
+   RESPONSIVE BREAKPOINTS & TOUCH TARGETS
+   ================================================================ */
+@media (max-width: 1120px) {
+  .topbar {
+    grid-template-columns: 1fr auto;
+  }
+
+  .mode-tabs {
+    grid-column: 1 / -1;
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .mode-tabs .tab {
+    flex: 1;
+    text-align: center;
+  }
+
+  .workspace,
+  .workspace.chat-mode {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace .stage-column,
+  .workspace.chat-mode .stage-column {
+    position: static;
+  }
+}
+
+@media (max-width: 680px) {
+  .app-shell {
+    padding: max(14px, env(safe-area-inset-top)) 14px max(32px, env(safe-area-inset-bottom));
+  }
+
+  .topbar {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .duo-stats {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .cloud-privacy-note {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .reference-top {
+    grid-template-columns: 1fr;
+  }
+
+  .reference-plate {
+    max-width: 240px;
+    margin: 0 auto;
+  }
+
+  .interpreter-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stage-meter-row {
+    grid-template-columns: 114px 1fr 38px;
+  }
+
+  .live-spoken-thai {
+    font-size: 21px;
+  }
+
+  .duo-stats .stat-fps {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .btn,
+  .btn-sm,
+  .tab {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .lesson-pill {
+    min-height: 48px;
+    touch-action: manipulation;
+  }
+}

@@ -10,5 +10,7 @@ Thumbs.db
 ml/.venv/
 ml/data/
 ml/artifacts/*.pt
+ml/artifacts/*.log
 ml/**/__pycache__/
+public/models/mediapipe/
 test_videos_unseen/

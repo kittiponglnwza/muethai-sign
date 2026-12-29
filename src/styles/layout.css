@@ -1,0 +1,269 @@
+/* ================================================================
+   APPLICATION SHELL & BALANCED HEADER
+   ================================================================ */
+.app-shell {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right))
+    max(44px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
+}
+
+.topbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  justify-self: start;
+}
+
+.brand-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--obsidian);
+  border: 1px solid rgba(200, 174, 132, 0.35);
+  color: var(--bronze-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px -6px rgba(23, 22, 20, 0.35);
+  flex-shrink: 0;
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  color: var(--text-strong);
+}
+
+.brand-sub {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Centered Segmented Mode Switcher */
+.mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  justify-self: center;
+}
+
+.tab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 8px 22px;
+  border-radius: var(--radius-pill);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color 180ms var(--ease-luxury),
+    background-color 180ms var(--ease-luxury),
+    box-shadow 180ms var(--ease-luxury),
+    border-color 180ms var(--ease-luxury);
+}
+
+.tab:hover:not(.active) {
+  color: var(--text-strong);
+}
+
+.tab.active {
+  background: var(--surface-elevated);
+  border-color: var(--border);
+  color: var(--text-strong);
+  font-weight: 600;
+  box-shadow: 0 2px 8px -2px rgba(23, 22, 20, 0.08);
+}
+
+/* Right Header Utility Cluster */
+.duo-stats {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 8px;
+}
+
+.stat-pill {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.stat-xp {
+  background: var(--bronze-soft);
+  border-color: var(--bronze-border);
+  color: var(--bronze-dark);
+  font-weight: 600;
+}
+
+.stat-fps {
+  color: var(--text-muted);
+}
+
+/* Slim Architectural Course Progress Ribbon */
+.course-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.course-track {
+  flex: 1;
+  height: 4px;
+  background: rgba(23, 22, 20, 0.08);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.course-fill {
+  height: 100%;
+  width: 0%;
+  min-width: 0;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--bronze) 0%, var(--jade) 100%);
+  transition: width 420ms var(--ease-luxury);
+}
+
+.course-label {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ================================================================
+   BALANCED 2-COLUMN WORKSPACE GRID
+   ================================================================ */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 26px;
+  align-items: start;
+}
+
+.workspace .stage-column {
+  position: sticky;
+  top: 20px;
+}
+
+.workspace.chat-mode {
+  grid-template-columns: minmax(450px, 1fr) minmax(0, 1.12fr);
+}
+
+.workspace.camera-expanded {
+  grid-template-columns: 1fr;
+}
+
+.workspace.camera-expanded .stage-column {
+  position: static;
+}
+
+.workspace.camera-expanded .camera-stage {
+  width: min(100%, calc(78dvh * var(--cam-ar, 1.7778)));
+  max-height: 78dvh;
+}
+
+.stage-column,
+.side-column,
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ================================================================
+   ARCHITECTURAL CARDS & TYPOGRAPHY PRIMITIVES
+   ================================================================ */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 22px 24px;
+  box-shadow: var(--shadow-card);
+}
+
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--text-strong);
+  line-height: 1.35;
+}
+
+.muted-meta {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.mono-stat {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.mono-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

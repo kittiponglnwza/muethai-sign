@@ -397,6 +397,31 @@ export class DatasetStudioManager {
     return [...this.clips];
   }
 
+  /**
+   * Restores previously persisted clips (e.g., from IndexedDB) without duplicates
+   * and advances `clipSeq` past the highest restored suffix so new IDs never collide.
+   */
+  hydrateClips(records: readonly StudioClipRecord[]): void {
+    const byId = new Map<string, StudioClipRecord>();
+    for (const existing of this.clips) {
+      byId.set(existing.clip_id, existing);
+    }
+    for (const rec of records) {
+      if (!rec?.clip_id || byId.has(rec.clip_id)) continue;
+      byId.set(rec.clip_id, rec);
+      const match = /_(\d+)$/.exec(rec.clip_id);
+      if (match) {
+        const seq = Number(match[1]);
+        if (Number.isFinite(seq) && seq > this.clipSeq) {
+          this.clipSeq = seq;
+        }
+      }
+    }
+    this.clips = Array.from(byId.values()).sort((a, b) =>
+      (b.recorded_at_iso ?? '').localeCompare(a.recorded_at_iso ?? ''),
+    );
+  }
+
   startRecording(options: StudioRecordingOptions, nowMs: number = performance.now()): void {
     if (!options.consent.recording_consented) {
       throw new Error('Explicit recording consent is required before capturing landmarks.');

@@ -1,0 +1,144 @@
+:root {
+  /* ================================================================
+     SIGNLINK — Minimal Luxury Editorial Design System
+     Curated Tonal Palette: Warm Alabaster, Obsidian, Champagne Bronze & Deep Jade
+     ================================================================ */
+
+  /* Surfaces (Warm Architectural Neutrals with Subtle Tactile Depth) */
+  --bg: #f5f2ec;
+  --bg-accent: #eeeae1;
+  --surface: #fdfcfa;
+  --surface-elevated: #ffffff;
+  --surface-soft: #f2efe8;
+  --surface-hover: #ebe6dc;
+
+  /* Dark Studio Surfaces (Camera Stage & Primary Obsidian CTAs) */
+  --obsidian: #171614;
+  --obsidian-hover: #272522;
+  --obsidian-soft: #22201d;
+  --obsidian-border: rgba(255, 252, 245, 0.12);
+
+  /* Ink Hierarchy (WCAG AAA / AA Legibility) */
+  --text-strong: #171614;
+  --text: #322f2b;
+  --text-secondary: #5e5952;
+  --text-muted: #8a837a;
+
+  /* Hairline Borders */
+  --border: rgba(23, 22, 20, 0.085);
+  --border-strong: rgba(23, 22, 20, 0.15);
+  --border-subtle: rgba(23, 22, 20, 0.055);
+
+  /* Accent 1: Burnished Champagne Bronze (Signature Luxury Accent) */
+  --bronze: #96784c;
+  --bronze-dark: #745a35;
+  --bronze-light: #c8ae84;
+  --bronze-soft: #f5efe4;
+  --bronze-border: rgba(150, 120, 76, 0.28);
+
+  /* Accent 2: Deep Heritage Jade (Success, Verified TSL, Active Live State) */
+  --jade: #2b5e4d;
+  --jade-dark: #1f473a;
+  --jade-light: #72b09a;
+  --jade-soft: #eaf1ee;
+  --jade-border: rgba(43, 94, 77, 0.26);
+
+  /* Semantic Muted Support Tones (Harmonized, Desaturated) */
+  --slate: #4c6278;
+  --slate-dark: #384a5c;
+  --slate-light: #89a6c2;
+  --slate-soft: #eef2f5;
+  --slate-border: rgba(76, 98, 120, 0.24);
+
+  --crimson: #a8423b;
+  --crimson-dark: #87322c;
+  --crimson-light: #d9827b;
+  --crimson-soft: #f8eceb;
+  --crimson-border: rgba(168, 66, 59, 0.28);
+
+  /* Elevation & Radii */
+  --shadow-card:
+    0 1px 2px rgba(23, 22, 20, 0.03),
+    0 12px 32px -14px rgba(23, 22, 20, 0.08);
+  --shadow-subtle: 0 1px 3px rgba(23, 22, 20, 0.04);
+  --shadow-float: 0 18px 46px -14px rgba(23, 22, 20, 0.22);
+
+  --radius-card: 18px;
+  --radius-control: 11px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+
+  /* Typography */
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1200px 600px at 14% -8%, rgba(200, 174, 132, 0.14), transparent 60%),
+    radial-gradient(900px 540px at 88% 0%, rgba(43, 94, 77, 0.055), transparent 58%);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 1.6;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Custom Refined Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(23, 22, 20, 0.16);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(23, 22, 20, 0.28);
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--bronze);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.hidden {
+  display: none !important;
+}
