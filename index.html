@@ -438,14 +438,61 @@
                 </span>
               </div>
 
-              <!-- HERO 2: LOCAL SIGN RECOGNIZER + NMM + EDITABLE SIGN SEQUENCE QUEUE -->
+              <!-- HERO 2: LOCAL SIGN RECOGNIZER + DUAL 2D/3D OPERATION SELECTOR + NMM + EDITABLE QUEUE -->
               <div class="onnx-live-strip" id="onnx-live-strip" aria-live="polite">
                 <div class="onnx-strip-top">
                   <div class="inline-actions">
                     <span class="onnx-tag">โมเดลบนเครื่อง (Local ONNX)</span>
+                    <span id="active-op-badge" class="op-active-badge op-2d">Operation 2D</span>
                     <span id="onnx-decision-pill" class="decision-pill state-idle">พักมือ (Idle)</span>
                   </div>
                   <span id="onnx-model-status" class="muted-meta">กำลังโหลดโมเดล…</span>
+                </div>
+
+                <!-- Dual Operation Mode Selector (2D / 3D / Auto / Legacy 167) + Optional Parallel Compare -->
+                <div class="dual-op-bar" id="dual-op-bar">
+                  <div class="dual-op-segmented" role="group" aria-label="เลือกโหมดโมเดลภาษามือ">
+                    <button type="button" class="op-mode-btn" data-op-mode="2d" aria-pressed="false" title="Operation 2D: X,Y เท่านั้น (เบาและเร็ว)">
+                      2D Mode
+                    </button>
+                    <button type="button" class="op-mode-btn" data-op-mode="3d" aria-pressed="false" title="Operation 3D: X,Y,Z จากกล้อง RGB + Depth Gate">
+                      3D Mode
+                    </button>
+                    <button type="button" class="op-mode-btn active" data-op-mode="auto" aria-pressed="true" title="Auto Mode: เลือก 2D/3D อัตโนมัติตามความเสถียรของค่าความลึกและหน่วยความจำเครื่อง">
+                      Auto
+                    </button>
+                    <button type="button" class="op-mode-btn" data-op-mode="legacy-167" aria-pressed="false" title="Legacy Production Model: คลังคำเดิม 166 คำ (tsl51_model.onnx)">
+                      Legacy 167
+                    </button>
+                  </div>
+                  <label class="inline-toggle parallel-toggle" title="โหมดทดลอง: ส่งหน้าต่างท่าเดียวกันให้ทั้งโมเดล 2D และ 3D เปรียบเทียบแบบไม่หน่วงเวลาจริง">
+                    <input id="toggle-parallel-compare" type="checkbox" />
+                    <span>เทียบ 2D/3D สด (Experimental)</span>
+                  </label>
+                </div>
+
+                <div id="dual-op-note" class="dual-op-note muted-meta">
+                  Auto Mode: เลือกโหมดอัตโนมัติ (ค่า Z ของ 3D เป็นความลึกประมาณการจากกล้อง RGB ไม่ใช่เซ็นเซอร์ความลึกจริง)
+                </div>
+
+                <!-- Optional Non-Blocking Parallel Comparison Panel -->
+                <div id="parallel-compare-panel" class="parallel-compare-panel hidden" aria-live="polite">
+                  <div class="parallel-head">
+                    <span class="parallel-title">Parallel Comparison (2D vs 3D · Non-Blocking)</span>
+                    <span id="parallel-agree-badge" class="parallel-agree-badge">รอผลเทียบ…</span>
+                  </div>
+                  <div class="parallel-grid">
+                    <div class="parallel-col">
+                      <span class="parallel-col-tag">Operation 2D (X,Y)</span>
+                      <strong id="parallel-2d-pred" class="parallel-pred">—</strong>
+                      <span id="parallel-2d-meta" class="mono-meta">0% · 0.0 ms</span>
+                    </div>
+                    <div class="parallel-col">
+                      <span class="parallel-col-tag">Operation 3D (X,Y,Z)</span>
+                      <strong id="parallel-3d-pred" class="parallel-pred">—</strong>
+                      <span id="parallel-3d-meta" class="mono-meta">0% · 0.0 ms · Z=—</span>
+                    </div>
+                  </div>
                 </div>
 
                 <!-- Live Facial Expression NMM Bar -->
@@ -470,7 +517,7 @@
                 </div>
 
                 <div class="onnx-telemetry-row">
-                  <span id="onnx-calib-meta" class="mono-meta">T=1.05 · Margin: — · Entropy: —</span>
+                  <span id="onnx-calib-meta" class="mono-meta">T=1.10 · Margin: — · Entropy: —</span>
                   <span id="onnx-motion-meta" class="mono-meta">Motion: 0.000</span>
                 </div>
 
@@ -644,26 +691,29 @@
 
         <div class="modal-metrics-grid">
           <div class="metric-tile">
-            <span class="metric-label">คลังคำ/ประโยคออฟไลน์</span>
-            <strong class="metric-val">166 คำ + Null</strong>
+            <span class="metric-label">Dual Clean 2D / 3D</span>
+            <strong class="metric-val">51 คำ + Null</strong>
           </div>
           <div class="metric-tile">
-            <span class="metric-label">Legacy Held-Out (733)</span>
-            <strong class="metric-val">96.0%</strong>
+            <span class="metric-label">Unseen Test (2D vs 3D)</span>
+            <strong class="metric-val">83.0% / 83.0%</strong>
           </div>
           <div class="metric-tile">
-            <span class="metric-label">Zero-Shot Unseen (52-cls)</span>
-            <strong class="metric-val">82.6% / 96.0% Top-5</strong>
+            <span class="metric-label">ONNX Size (2D / 3D)</span>
+            <strong class="metric-val">2.73 / 2.72 MB</strong>
           </div>
           <div class="metric-tile">
-            <span class="metric-label">ONNX CPU Latency</span>
-            <strong class="metric-val">1.2 ms</strong>
+            <span class="metric-label">Legacy Backup</span>
+            <strong class="metric-val">166 คำ (Restorable)</strong>
           </div>
         </div>
 
         <div class="modal-notice">
-          <strong>ขอบเขตและข้อจำกัดอย่างตรงไปตรงมา (ดูรายงานฉบับเต็มใน <code>ml/reports/DATASET_AUDIT.md</code>):</strong>
-          โมเดล <code>tsl51_model.onnx</code> (SE-ResNet-TCN, <code>4.85 MB</code>, อินพุต <code>[1, 24, 128]</code>, เอาต์พุต <code>167</code> คลาส) เป็นโมเดลจำแนก <strong>คำ/วลีเดี่ยวแบบหน้าต่างเลื่อน (Isolated-Clip Sliding Window)</strong> ไม่ใช่ Continuous CSLR แบบ End-to-End ผลทดสอบ Legacy <code>96.0%</code> มีการปรับโดเมนด้วยคลิป calibration จากผู้ทำท่าเดียวกัน ส่วนผลทดสอบ <strong>Zero-Shot Unseen Signer จริง 100%</strong> บนชุดสะอาด 52 คลาส (<code>ml/artifacts/tsl51_clean_best.onnx</code>) อยู่ที่ <strong>82.6% Top-1 / 96.0% Top-5</strong> โดยยกระดับการจับ <code>null_act</code> จาก 40% เป็น 73.9–78.3% คุณสามารถช่วยขยายชุดข้อมูลแบบยินยอมและไม่ระบุตัวตนได้ในแท็บ <strong>Dataset Studio</strong>
+          <strong>สถาปัตยกรรม Dual 2D/3D และความโปร่งใส (ดูรายละเอียดใน <code>ml/reports/DUAL_MODEL_BENCHMARK.md</code>):</strong>
+          ระบบรองรับ 2 ไปป์ไลน์อิสระที่เทรนใหม่ตั้งแต่ต้นแบบแยกผู้ทำท่า 100% บนชุด TSL-51 สะอาด:
+          <strong>Operation 2D</strong> (<code>muethai_2d_v1.onnx</code>, อินพุต <code>[1, 24, 86]</code> เฉพาะ X,Y) และ
+          <strong>Operation 3D</strong> (<code>muethai_3d_v1.onnx</code>, อินพุต <code>[1, 24, 130]</code> X,Y,Z ประมาณการจากกล้อง RGB พร้อม Depth-Reliability Gate)
+          โดยยังคงเก็บโมเดลเดิม <strong>Legacy 167</strong> (<code>tsl51_model.onnx</code>, 166 คำ + Null) ไว้ให้สลับกลับมาใช้ได้ตลอดเวลา และโหลดเฉพาะโมเดลที่กำลังใช้งานเพื่อประหยัดแรมบน iPad/อุปกรณ์หน่วยความจำจำกัด
         </div>
 
         <div class="vocab-search-wrap">

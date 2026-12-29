@@ -774,6 +774,7 @@ export class ContinuousSignSegmenter {
 export class InferenceCadenceScheduler {
   private readonly strideMs: number;
   private nextGridTsMs: number;
+  private lastGridTsMs = -Infinity;
   private lastLiveTsMs = -Infinity;
 
   constructor(strideMs = 160) {
@@ -783,6 +784,7 @@ export class InferenceCadenceScheduler {
 
   reset(): void {
     this.nextGridTsMs = this.strideMs;
+    this.lastGridTsMs = -Infinity;
     this.lastLiveTsMs = -Infinity;
   }
 
@@ -790,10 +792,12 @@ export class InferenceCadenceScheduler {
     if (!Number.isFinite(timestampMs)) return false;
 
     if (useFixedGrid) {
-      // Handle backward seek / replay gracefully
-      if (timestampMs + this.strideMs < this.nextGridTsMs - this.strideMs) {
-        this.nextGridTsMs = this.strideMs;
+      // Handle ANY backward seek / replay cleanly (even short seeks < 2*strideMs)
+      if (timestampMs < this.lastGridTsMs) {
+        this.nextGridTsMs =
+          Math.floor(Math.max(0, timestampMs) / this.strideMs) * this.strideMs + this.strideMs;
       }
+      this.lastGridTsMs = timestampMs;
       if (timestampMs < this.nextGridTsMs) {
         return false;
       }
@@ -803,6 +807,9 @@ export class InferenceCadenceScheduler {
       return true;
     }
 
+    if (timestampMs < this.lastLiveTsMs) {
+      this.lastLiveTsMs = -Infinity;
+    }
     if (timestampMs - this.lastLiveTsMs < this.strideMs) {
       return false;
     }

@@ -88,6 +88,8 @@ export interface FinalizeOptions {
   cloudTimeoutMs?: number;
 }
 
+const MAX_COORDINATOR_HISTORY = 200;
+
 export class TwoPassStreamingCoordinator {
   private readonly engine: OfflineThaiLanguageEngine;
   private cloudProvider: CloudEnhancementProvider | null;
@@ -124,7 +126,7 @@ export class TwoPassStreamingCoordinator {
       allowCameraFrames: next.enabled && next.allowCameraFrames,
     };
     if (!this.cloudSettings.enabled) {
-      this.abortInFlightCloud();
+      this.abortInFlightCloud(false);
       this.hooks.onCloudStatus?.({
         state: 'off',
         messageTh: 'โหมดออฟไลน์เท่านั้น (Local Only)',
@@ -145,12 +147,19 @@ export class TwoPassStreamingCoordinator {
   }
 
   /** Cancels any pending background cloud enhancement (e.g., mode switch or camera stop). */
-  abortInFlightCloud(): void {
+  abortInFlightCloud(emitCancelledStatus = true): void {
+    const wasInFlight = this.inFlightAbort !== null || this.inFlightSentenceId > 0;
     if (this.inFlightAbort) {
       this.inFlightAbort.abort();
       this.inFlightAbort = null;
     }
     this.inFlightSentenceId = 0;
+    if (wasInFlight && emitCancelledStatus) {
+      this.hooks.onCloudStatus?.({
+        state: 'off',
+        messageTh: 'ยกเลิกคำขอ Cloud AI แล้ว',
+      });
+    }
   }
 
   resetSession(): void {
@@ -238,6 +247,13 @@ export class TwoPassStreamingCoordinator {
     };
 
     this.historyById.set(sentenceId, entry);
+    if (this.historyById.size > MAX_COORDINATOR_HISTORY) {
+      const oldestKey = this.historyById.keys().next().value;
+      if (oldestKey !== undefined) {
+        this.historyById.delete(oldestKey);
+        this.spokenSentenceIds.delete(oldestKey);
+      }
+    }
     this.hooks.onFinalize?.(entry);
 
     // Exactly-once TTS playback per sentenceId.

@@ -12,6 +12,7 @@ import {
   interpretSignFrames,
 } from './ai/geminiInterpreter';
 import {
+  computeHandMotionAnchor,
   decideAdaptivePause,
   faceCueLabelTh,
   faceCuePromptHint,
@@ -19,12 +20,22 @@ import {
   PAUSE_HANDS_GONE_MS,
   PAUSE_IDLE_IN_FRAME_MS,
   pickInterpreterRoute,
+  shouldRefreshAutoActivity,
 } from './ai/liveDraft';
 import {
   defaultOfflineThaiEngine,
   NmmEvidence,
 } from './ai/offlineThaiEngine';
-import type { ConfidenceTier, SignRecognizerEngine } from './ai/signRecognizer';
+import type {
+  ConfidenceTier,
+  RecognitionModeSetting,
+  RecognitionOperationId,
+  SignRecognizerEngine,
+} from './ai/signRecognizer';
+import {
+  DualOperationRecognizer,
+  ParallelComparisonResult,
+} from './ai/dualOperationRecognizer';
 import {
   CloudStatusEvent,
   FinalizedSentenceEntry,
@@ -32,13 +43,9 @@ import {
 } from './ai/streamingInterpreter';
 import {
   Tsl51LabelInfo,
-  Tsl51OnnxRecognizer,
   Tsl51Prediction,
 } from './ai/tsl51Onnx';
-import {
-  DEFAULT_CALIBRATION_CONFIG,
-  InferenceCadenceScheduler,
-} from './ai/tsl51Pipeline';
+import { InferenceCadenceScheduler } from './ai/tsl51Pipeline';
 import {
   FingerFeedback,
   FingerState,
@@ -77,6 +84,7 @@ const $ = <T extends HTMLElement>(id: string): T => {
 
 const STORAGE_COMPLETED_LESSONS = 'signlink_completed_lessons_v3';
 const STORAGE_VIDEO_SPEED = 'signlink_video_speed_v1';
+const STORAGE_OP_MODE = 'signlink_recognition_op_mode_v1';
 const STATIC_HOLD_MS = 700;
 const PASS_LATCH_MS = 1800;
 const XP_PER_LESSON = 20;
@@ -90,13 +98,43 @@ const GEMINI_COMPOSE_TIMEOUT_MS = 4800;
 const AUTO_MAX_DRAFT_TOKENS = 24;
 const MANUAL_SAMPLE_INTERVAL_MS = 650;
 const MANUAL_MAX_FRAMES = 12;
+const MAX_SPOKEN_HISTORY = 200;
 
 type OutputSourceKind = 'cloud-vision' | 'cloud-enhanced' | 'offline-final';
 
-// Core engines (100% offline-first; cloud provider is optional & disabled by default)
+function loadSavedOpMode(): RecognitionModeSetting {
+  try {
+    const raw = localStorage.getItem(STORAGE_OP_MODE);
+    if (raw === '2d' || raw === '3d' || raw === 'auto' || raw === 'legacy-167') {
+      return raw;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'auto';
+}
+
+function saveOpMode(nextMode: RecognitionModeSetting): void {
+  try {
+    localStorage.setItem(STORAGE_OP_MODE, nextMode);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+// Core engines (100% offline-first Dual 2D/3D + Legacy-167; cloud provider optional & off by default)
 const tracker = new HandTracker();
 const motionEngine = new MotionSignEngine(2000);
-const tsl51Onnx: SignRecognizerEngine = new Tsl51OnnxRecognizer(1350);
+const dualRecognizer = new DualOperationRecognizer(1350, undefined, {
+  initialMode: loadSavedOpMode(),
+  autoPreferredOperation: '2d',
+  onParallelCompare: (result) => renderParallelComparisonUI(result),
+  onOperationChange: (info) => {
+    cachedVocabLabels = dualRecognizer.getLabels().filter((l) => !l.is_null);
+    syncDualOperationUI(info.reason);
+  },
+});
+const tsl51Onnx: SignRecognizerEngine = dualRecognizer;
 const onnxCadence = new InferenceCadenceScheduler(160);
 const cloudProvider = new GeminiCloudProvider();
 let cloudSettings: CloudEnhancementSettings = loadCloudSettings();
@@ -124,6 +162,12 @@ let latestFrame: TrackingFrame = { hands: [], pose: null };
 let videoTestMode = false;
 let uploadedVideoUrl: string | null = null;
 let uploadedVideoName = '';
+let mediaSessionSeq = 0;
+let videoPlaybackSeq = 0;
+let mediaStarting = false;
+let modeSwitchSeq = 0;
+let activeVideoSeekingHandler: (() => void) | null = null;
+let consecutiveLoopErrors = 0;
 
 // Academy video/diagram state
 let playbackSpeed = loadVideoSpeed();
@@ -331,6 +375,16 @@ const vadStatusLabelEl = $<HTMLSpanElement>('vad-status-label');
 const vadProgressBarEl = $<HTMLDivElement>('vad-progress-bar');
 
 const onnxDecisionPillEl = $<HTMLSpanElement>('onnx-decision-pill');
+const activeOpBadgeEl = $<HTMLSpanElement>('active-op-badge');
+const dualOpNoteEl = $<HTMLDivElement>('dual-op-note');
+const toggleParallelCompare = $<HTMLInputElement>('toggle-parallel-compare');
+const parallelComparePanelEl = $<HTMLDivElement>('parallel-compare-panel');
+const parallelAgreeBadgeEl = $<HTMLSpanElement>('parallel-agree-badge');
+const parallel2dPredEl = $<HTMLElement>('parallel-2d-pred');
+const parallel2dMetaEl = $<HTMLSpanElement>('parallel-2d-meta');
+const parallel3dPredEl = $<HTMLElement>('parallel-3d-pred');
+const parallel3dMetaEl = $<HTMLSpanElement>('parallel-3d-meta');
+const opModeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.op-mode-btn'));
 const onnxModelStatusEl = $<HTMLSpanElement>('onnx-model-status');
 const onnxTopPredEl = $<HTMLSpanElement>('onnx-top-pred');
 const onnxRejectNoteEl = $<HTMLSpanElement>('onnx-reject-note');
@@ -418,7 +472,9 @@ function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function showToast(message: string): void {
@@ -507,6 +563,37 @@ function syncCloudModeUI(): void {
       ? 'อัดคลิปส่ง Cloud Vision (สูงสุด 10 วิ)'
       : 'อัดคลิปส่ง Cloud Vision (ต้องเปิดสิทธิ์)';
   renderSegmentedQueue();
+}
+
+function describeMediaInitError(
+  err: unknown,
+  stage: 'mediapipe' | 'camera',
+): { title: string; detail: string } {
+  if (stage === 'mediapipe') {
+    const raw = err instanceof Error ? err.message : String(err);
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    return {
+      title: 'โหลดโมเดล MediaPipe Vision ไม่สำเร็จ',
+      detail: offline
+        ? 'อุปกรณ์กำลังออฟไลน์และยังไม่มีไฟล์ /models/mediapipe/* ในเครื่อง กรุณาเชื่อมต่ออินเทอร์เน็ตครั้งแรกหรือวางไฟล์ MediaPipe ใน public/models/mediapipe/ ตาม README ครับ'
+        : `ไม่สามารถโหลดไฟล์ WASM/โมเดล MediaPipe ได้ (${raw.slice(0, 160)}) — กรุณาตรวจสอบอินเทอร์เน็ตหรือกดลองใหม่อีกครั้ง`,
+    };
+  }
+  return describeCameraError(err);
+}
+
+function setMediaButtonsDisabled(disabled: boolean): void {
+  btnToggleCam.disabled = disabled;
+  btnStartCamHero.disabled = disabled;
+  btnUploadVideo.disabled = disabled;
+  btnUploadVideoHero.disabled = disabled;
+}
+
+function appendSpokenHistory(item: SpokenTranscriptItem): void {
+  spokenHistory.push(item);
+  if (spokenHistory.length > MAX_SPOKEN_HISTORY) {
+    spokenHistory.splice(0, spokenHistory.length - MAX_SPOKEN_HISTORY);
+  }
 }
 
 function describeCameraError(err: unknown): { title: string; detail: string } {
@@ -746,6 +833,7 @@ function resetPracticeTransientState(): void {
   cancelPendingGeminiRequests();
   motionEngine.clear();
   tsl51Onnx.clear();
+  lastOnnxInferAt = 0;
   staticHoldStartMs = null;
   passLatchedUntilMs = 0;
   passLatchedLessonId = null;
@@ -1212,7 +1300,7 @@ function displayInterpretedOutput(
     confidenceTier: tier,
   });
 
-  spokenHistory.push({
+  appendSpokenHistory({
     sentenceId,
     thai: result.thai,
     english: result.english,
@@ -1256,7 +1344,7 @@ function applyFinalizedOfflineEntry(entry: FinalizedSentenceEntry): void {
     confidenceTier: entry.confidenceTier,
   });
 
-  spokenHistory.push({
+  appendSpokenHistory({
     sentenceId: entry.sentenceId,
     thai: entry.thai,
     english: entry.english,
@@ -1426,6 +1514,7 @@ async function submitInterpreterSequence(
 
 function setMode(nextMode: 'practice' | 'translate' | 'studio'): void {
   mode = nextMode;
+  modeSwitchSeq++;
   tabPractice.classList.toggle('active', mode === 'practice');
   tabPractice.setAttribute('aria-selected', String(mode === 'practice'));
   tabTranslate.classList.toggle('active', mode === 'translate');
@@ -1460,6 +1549,8 @@ function setMode(nextMode: 'practice' | 'translate' | 'studio'): void {
   renderSegmentedQueue();
   if (mode !== 'translate') {
     clearLiveDraftUI();
+  } else if (tsl51Onnx.getSegmentedTokens().length > 0) {
+    renderLiveDraft();
   }
 }
 
@@ -1471,22 +1562,29 @@ function syncCameraAspectRatio(): void {
 }
 
 async function startCamera(): Promise<void> {
-  if (cameraActive) return;
+  if (cameraActive || mediaStarting) return;
 
-  btnToggleCam.disabled = true;
-  btnStartCamHero.disabled = true;
+  const sessionSeq = ++mediaSessionSeq;
+  mediaStarting = true;
+  setMediaButtonsDisabled(true);
   cameraErrorBoxEl.classList.add('hidden');
   cameraLoadingEl.classList.remove('hidden');
   cameraLoadingTextEl.textContent = 'กำลังโหลดโมเดล MediaPipe Pose + 2 Hands…';
   modelStatusEl.textContent = 'กำลังโหลดโมเดลจับร่างกาย + 2 มือ…';
 
+  let initStage: 'mediapipe' | 'camera' = 'mediapipe';
+  let acquiredStream: MediaStream | null = null;
+
   try {
     await tracker.init();
+    if (sessionSeq !== mediaSessionSeq) return;
+
+    initStage = 'camera';
     cameraLoadingTextEl.textContent = 'กำลังขอสิทธิ์และเชื่อมต่อกล้องเว็บแคม…';
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new DOMException('MediaDevices unavailable', 'SecurityError');
     }
-    mediaStream = await navigator.mediaDevices.getUserMedia({
+    acquiredStream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: 'user',
         width: { ideal: 640 },
@@ -1495,24 +1593,41 @@ async function startCamera(): Promise<void> {
       },
       audio: false,
     });
+    if (sessionSeq !== mediaSessionSeq) {
+      for (const track of acquiredStream.getTracks()) track.stop();
+      acquiredStream = null;
+      return;
+    }
 
+    mediaStream = acquiredStream;
     videoEl.srcObject = mediaStream;
     videoEl.removeAttribute('src');
     videoEl.onended = null;
+    if (activeVideoSeekingHandler) {
+      videoEl.removeEventListener('seeking', activeVideoSeekingHandler);
+      activeVideoSeekingHandler = null;
+    }
+    videoEl.playsInline = true;
+    videoEl.setAttribute('webkit-playsinline', 'true');
     videoTestMode = false;
     btnReplayVideo.classList.add('hidden');
-  btnVideoSpeed.classList.add('hidden');
+    btnVideoSpeed.classList.add('hidden');
     mirrored = true;
     videoEl.classList.toggle('mirrored', mirrored);
     btnMirror.textContent = 'กลับด้าน';
     btnMirror.setAttribute('aria-pressed', 'true');
     await videoEl.play();
+    if (sessionSeq !== mediaSessionSeq) {
+      stopCamera(false);
+      return;
+    }
 
     canvasEl.width = videoEl.videoWidth || 640;
     canvasEl.height = videoEl.videoHeight || 480;
     syncCameraAspectRatio();
 
     cameraActive = true;
+    consecutiveLoopErrors = 0;
     cameraLoadingEl.classList.add('hidden');
     placeholderEl.classList.add('hidden');
     liveHudEl.classList.remove('hidden');
@@ -1531,7 +1646,11 @@ async function startCamera(): Promise<void> {
     renderActiveLesson();
     loop();
   } catch (err) {
-    const friendly = describeCameraError(err);
+    if (acquiredStream && acquiredStream !== mediaStream) {
+      for (const track of acquiredStream.getTracks()) track.stop();
+    }
+    if (sessionSeq !== mediaSessionSeq) return;
+    const friendly = describeMediaInitError(err, initStage);
     cameraLoadingEl.classList.add('hidden');
     cameraErrorTitleEl.textContent = friendly.title;
     cameraErrorDetailEl.textContent = friendly.detail;
@@ -1540,16 +1659,24 @@ async function startCamera(): Promise<void> {
     showToast(friendly.title);
     stopCamera(false);
   } finally {
-    btnToggleCam.disabled = false;
-    btnStartCamHero.disabled = false;
+    if (sessionSeq === mediaSessionSeq) {
+      mediaStarting = false;
+      setMediaButtonsDisabled(false);
+    }
   }
 }
 
 function stopCamera(clearError = true): void {
+  mediaSessionSeq++;
+  mediaStarting = false;
   cameraActive = false;
   autoInterpreterEnabled = false;
+  consecutiveLoopErrors = 0;
   btnAutoInterpreter.setAttribute('aria-pressed', 'false');
-  btnAutoInterpreter.textContent = 'เปิดล่ามสดอัตโนมัติ (ยกมือทำท่าได้เลย)';
+  btnAutoInterpreter.textContent = 'เปิดล่ามสดอัตโนมัติ (ออฟไลน์)';
+  if (datasetStudio.manager.isRecording()) {
+    datasetStudio.stopCurrentRecording();
+  }
   cancelPendingGeminiRequests();
 
   if (rafId !== null) {
@@ -1571,11 +1698,15 @@ function stopCamera(clearError = true): void {
   videoEl.pause();
   videoEl.srcObject = null;
   videoEl.onended = null;
+  if (activeVideoSeekingHandler) {
+    videoEl.removeEventListener('seeking', activeVideoSeekingHandler);
+    activeVideoSeekingHandler = null;
+  }
   if (uploadedVideoUrl) {
     URL.revokeObjectURL(uploadedVideoUrl);
     uploadedVideoUrl = null;
   }
-  if (videoTestMode) {
+  if (videoTestMode || videoEl.hasAttribute('src')) {
     videoEl.removeAttribute('src');
     videoEl.load();
     videoTestMode = false;
@@ -1596,6 +1727,7 @@ function stopCamera(clearError = true): void {
   btnToggleCam.textContent = 'เปิดกล้อง';
   btnToggleCam.classList.remove('btn-danger');
   btnToggleCam.classList.add('btn-green');
+  setMediaButtonsDisabled(false);
   badgeFpsEl.textContent = '0 fps';
   badgeInferEl.textContent = '0.00 ms';
   latestFrame = { hands: [], pose: null };
@@ -1607,31 +1739,36 @@ function stopCamera(clearError = true): void {
 }
 
 async function startVideoFileTest(file: File): Promise<void> {
-  if (cameraActive) stopCamera(true);
+  if (cameraActive || mediaStarting) stopCamera(true);
 
   // Switch to Live Translator tab automatically when testing a video file
   if (mode !== 'translate') {
     setMode('translate');
   }
 
-  btnToggleCam.disabled = true;
-  btnStartCamHero.disabled = true;
-  btnUploadVideo.disabled = true;
+  const sessionSeq = ++mediaSessionSeq;
+  mediaStarting = true;
+  setMediaButtonsDisabled(true);
   cameraErrorBoxEl.classList.add('hidden');
   cameraLoadingEl.classList.remove('hidden');
   cameraLoadingTextEl.textContent = 'กำลังโหลด MediaPipe + โมเดล TSL-166 เพื่อตรวจวิดีโอ…';
   modelStatusEl.textContent = `กำลังเตรียมเทสวิดีโอ: ${file.name}`;
 
+  let localObjectUrl: string | null = null;
+
   try {
     await Promise.all([tracker.init(), tsl51Onnx.init()]);
+    if (sessionSeq !== mediaSessionSeq) return;
 
-    uploadedVideoUrl = URL.createObjectURL(file);
+    localObjectUrl = URL.createObjectURL(file);
+    uploadedVideoUrl = localObjectUrl;
     uploadedVideoName = file.name;
     videoEl.srcObject = null;
-    videoEl.src = uploadedVideoUrl;
+    videoEl.src = localObjectUrl;
     videoEl.loop = false;
     videoEl.muted = true;
     videoEl.playsInline = true;
+    videoEl.setAttribute('webkit-playsinline', 'true');
 
     await new Promise<void>((resolve, reject) => {
       const onReady = () => {
@@ -1648,6 +1785,12 @@ async function startVideoFileTest(file: File): Promise<void> {
       videoEl.addEventListener('error', onErr);
       videoEl.load();
     });
+    if (sessionSeq !== mediaSessionSeq) {
+      if (localObjectUrl && localObjectUrl !== uploadedVideoUrl) {
+        URL.revokeObjectURL(localObjectUrl);
+      }
+      return;
+    }
 
     // Recorded videos are NOT selfie-mirrored -> disable mirror so skeleton matches hands 1:1
     mirrored = false;
@@ -1661,9 +1804,11 @@ async function startVideoFileTest(file: File): Promise<void> {
 
     videoTestMode = true;
     cameraActive = true;
+    consecutiveLoopErrors = 0;
     tracker.resetTrackingState();
     tsl51Onnx.resetAll();
     onnxCadence.reset();
+    streamingCoordinator.clearDuplicateGuard();
     resetAutoBuffer();
     resetSegmentFaceCues();
     setDraftCountdown(0);
@@ -1684,13 +1829,34 @@ async function startVideoFileTest(file: File): Promise<void> {
     btnVideoSpeed.textContent = `ความเร็ว: ${videoTestSpeed}x`;
     modelStatusEl.textContent = `โหมดเทสวิดีโอ: ${uploadedVideoName} (MediaPipe + TSL-166 ONNX สด)`;
 
+    if (activeVideoSeekingHandler) {
+      videoEl.removeEventListener('seeking', activeVideoSeekingHandler);
+    }
+    activeVideoSeekingHandler = () => {
+      if (sessionSeq !== mediaSessionSeq || !videoTestMode) return;
+      tracker.resetTrackingState();
+      tsl51Onnx.clear();
+      onnxCadence.reset();
+      lastVideoTime = -1;
+    };
+    videoEl.addEventListener('seeking', activeVideoSeekingHandler);
+
     videoEl.onended = () => {
-      if (!videoTestMode || !cameraActive) return;
+      if (sessionSeq !== mediaSessionSeq || !videoTestMode || !cameraActive) return;
+      const playbackSeq = videoPlaybackSeq;
       // Wait for all scheduled video-timeline inferences to complete without running an
       // extra out-of-grid inference on lowered end-of-clip hands, then auto-compose.
       const finalizeVideo = async (): Promise<void> => {
         if (tsl51Onnx.flushPending) {
           await tsl51Onnx.flushPending();
+        }
+        if (
+          sessionSeq !== mediaSessionSeq ||
+          playbackSeq !== videoPlaybackSeq ||
+          !videoTestMode ||
+          !cameraActive
+        ) {
+          return;
         }
         const queued = tsl51Onnx.getSegmentedTokens();
         if (queued.length > 0 && mode === 'translate' && !interpreterBusy) {
@@ -1705,9 +1871,17 @@ async function startVideoFileTest(file: File): Promise<void> {
     fpsWindowStart = performance.now();
     lastVideoTime = -1;
     await videoEl.play();
+    if (sessionSeq !== mediaSessionSeq) {
+      stopCamera(false);
+      return;
+    }
     showToast(`กำลังเทสวิดีโอ: ${uploadedVideoName}`);
     loop();
   } catch (err) {
+    if (localObjectUrl && localObjectUrl !== uploadedVideoUrl) {
+      URL.revokeObjectURL(localObjectUrl);
+    }
+    if (sessionSeq !== mediaSessionSeq) return;
     const msg = err instanceof Error ? err.message : 'เปิดไฟล์วิดีโอไม่สำเร็จ';
     cameraLoadingEl.classList.add('hidden');
     cameraErrorTitleEl.textContent = 'ไม่สามารถเล่นไฟล์วิดีโอนี้ได้';
@@ -1716,9 +1890,10 @@ async function startVideoFileTest(file: File): Promise<void> {
     showToast(msg);
     stopCamera(false);
   } finally {
-    btnToggleCam.disabled = false;
-    btnStartCamHero.disabled = false;
-    btnUploadVideo.disabled = false;
+    if (sessionSeq === mediaSessionSeq) {
+      mediaStarting = false;
+      setMediaButtonsDisabled(false);
+    }
   }
 }
 
@@ -1776,11 +1951,69 @@ function updateTrackingHud(frame: TrackingFrame): void {
   hudHandsCountEl.textContent = `จับ ${sideTh} อยู่`;
 }
 
+function formatOperationLabel(op: RecognitionOperationId): string {
+  if (op === '2d') return 'Operation 2D';
+  if (op === '3d') return 'Operation 3D';
+  return 'Legacy 167';
+}
+
+function syncDualOperationUI(reason?: string): void {
+  const modeSetting = dualRecognizer.getMode();
+  const activeOp = dualRecognizer.getActiveOperation();
+  const caps = dualRecognizer.getCapabilities();
+
+  activeOpBadgeEl.textContent = formatOperationLabel(activeOp);
+  activeOpBadgeEl.className = `op-active-badge op-${activeOp}`;
+
+  for (const btn of opModeButtons) {
+    const btnMode = btn.dataset.opMode;
+    const isSelected = btnMode === modeSetting;
+    btn.classList.toggle('active', isSelected);
+    btn.setAttribute('aria-pressed', String(isSelected));
+  }
+
+  btnModelInfo.textContent = `${formatOperationLabel(activeOp)} · ${caps.vocabSize} คำ`;
+
+  if (dualRecognizer.isReady()) {
+    onnxModelStatusEl.textContent = `พร้อมใช้ (${formatOperationLabel(activeOp)} · ${caps.vocabSize} คำ · ออฟไลน์)`;
+  }
+
+  const lowMemNote = dualRecognizer.isLowMemoryDevice() ? ' · โหมดประหยัดแรม (โหลดทีละโมเดล)' : '';
+  if (modeSetting === 'auto') {
+    dualOpNoteEl.textContent = `Auto Mode → กำลังใช้ ${formatOperationLabel(activeOp)}${reason ? ` (${reason})` : ''}${lowMemNote}`;
+  } else if (activeOp === '3d') {
+    dualOpNoteEl.textContent = `3D Mode: ใช้พิกัด X,Y,Z ประมาณการจากกล้อง RGB + Depth Gate (ไม่ใช่เซ็นเซอร์ความลึกจริง)${lowMemNote}`;
+  } else if (activeOp === '2d') {
+    dualOpNoteEl.textContent = `2D Mode: ใช้พิกัด X,Y ล้วน ไม่พึ่งพาค่าความลึก Z · เร็วและเบา${lowMemNote}`;
+  } else {
+    dualOpNoteEl.textContent = `Legacy 167 Mode: โมเดลเดิม 166 คำ (tsl51_model.onnx)${lowMemNote}`;
+  }
+}
+
+function renderParallelComparisonUI(res: ParallelComparisonResult): void {
+  if (!dualRecognizer.isParallelCompareEnabled()) return;
+  parallelComparePanelEl.classList.remove('hidden');
+
+  parallelAgreeBadgeEl.textContent = res.agree ? 'ตรงกัน (Agree)' : 'ต่างกัน (Disagree)';
+  parallelAgreeBadgeEl.className = `parallel-agree-badge ${res.agree ? 'agree' : 'disagree'}`;
+
+  parallel2dPredEl.textContent = `${res.op2d.top1Thai} (${Math.round(res.op2d.confidence * 100)}%)`;
+  parallel2dMetaEl.textContent = `${res.op2d.status} · ${res.op2d.latencyMs.toFixed(1)} ms`;
+
+  parallel3dPredEl.textContent = `${res.op3d.top1Thai} (${Math.round(res.op3d.confidence * 100)}%)`;
+  parallel3dMetaEl.textContent = `${res.op3d.status} · ${res.op3d.latencyMs.toFixed(1)} ms · Z=${Math.round(res.depthValidRatio * 100)}%`;
+}
+
 function updateOnnxDecisionUI(pred: Tsl51Prediction): void {
   const d = pred.decision;
-  const vocabCount = cachedVocabLabels.length || 166;
-  onnxModelStatusEl.textContent = `${vocabCount} คำ/วลี TSL · ${pred.latencyMs.toFixed(1)} ms`;
-  onnxCalibMetaEl.textContent = `T=${DEFAULT_CALIBRATION_CONFIG.temperature.toFixed(2)} · Margin: ${(d.margin * 100).toFixed(0)}% · Entropy: ${d.entropy.toFixed(2)}`;
+  const opTag = formatOperationLabel(pred.operationUsed ?? dualRecognizer.getActiveOperation());
+  const vocabCount = dualRecognizer.getCapabilities().vocabSize;
+  const zNote =
+    pred.operationUsed === '3d' && typeof pred.depthValidRatio === 'number'
+      ? ` · Z=${Math.round(pred.depthValidRatio * 100)}%`
+      : '';
+  onnxModelStatusEl.textContent = `${opTag} · ${vocabCount} คำ · ${pred.latencyMs.toFixed(1)} ms${zNote}`;
+  onnxCalibMetaEl.textContent = `${opTag} · Margin: ${(d.margin * 100).toFixed(0)}% · Entropy: ${d.entropy.toFixed(2)}`;
   onnxMotionMetaEl.textContent = `Motion: ${d.motionEnergy.toFixed(3)}`;
 
   const statusLabels: Record<typeof d.status, string> = {
@@ -1843,10 +2076,20 @@ function updateLiveInterpreterFrame(
   const cadenceTs = videoTestMode ? sampleTsMs : now;
   if (tsl51Onnx.isReady() && onnxCadence.shouldInfer(cadenceTs, videoTestMode)) {
     lastOnnxInferAt = now;
+    const reqSession = mediaSessionSeq;
+    const reqModeSeq = modeSwitchSeq;
     void tsl51Onnx
-      .predictLatest(sampleTsMs, { queueIfBusy: videoTestMode })
+      .predictLatest(sampleTsMs, { queueIfBusy: videoTestMode, commitToSegmenter: true })
       .then((pred) => {
-        if (!pred || mode !== 'translate') return;
+        if (
+          !pred ||
+          !cameraActive ||
+          mode !== 'translate' ||
+          reqSession !== mediaSessionSeq ||
+          reqModeSeq !== modeSwitchSeq
+        ) {
+          return;
+        }
         latestOnnxPred = pred;
         updateOnnxDecisionUI(pred);
 
@@ -1930,15 +2173,15 @@ function updateLiveInterpreterFrame(
   const allowVisionCapture = cloudSettings.enabled && cloudSettings.allowCameraFrames;
   const hasHands = frame.hands.length > 0;
   let handMoved = false;
-  if (hasHands) {
-    const anchor = frame.hands[0].landmarks[9];
+  const anchor = computeHandMotionAnchor(frame.hands);
+  if (anchor) {
     if (prevHandAnchor) {
       const delta = Math.hypot(anchor.x - prevHandAnchor.x, anchor.y - prevHandAnchor.y);
       handMoved = delta > 0.014;
     } else {
       handMoved = true;
     }
-    prevHandAnchor = { x: anchor.x, y: anchor.y };
+    prevHandAnchor = anchor;
   } else {
     prevHandAnchor = null;
   }
@@ -1985,7 +2228,13 @@ function updateLiveInterpreterFrame(
   const elapsedSec = (now - autoStartAt) / 1000;
   if (hasHands) {
     autoLastHandsSeenAt = now;
-    if (handMoved || autoFrames.length < 2) {
+    if (
+      shouldRefreshAutoActivity({
+        handMoved,
+        allowVisionCapture,
+        capturedFrameCount: autoFrames.length,
+      })
+    ) {
       autoLastActivityAt = now;
       if (handMoved) {
         autoMotionSamples++;
@@ -2143,6 +2392,18 @@ function processCurrentVideoFrame(now: number, videoMediaTimeMs?: number): void 
   }
 }
 
+function runGuardedFrame(now: number, videoMediaTimeMs?: number): void {
+  try {
+    processCurrentVideoFrame(now, videoMediaTimeMs);
+    consecutiveLoopErrors = 0;
+  } catch (err) {
+    consecutiveLoopErrors++;
+    if (consecutiveLoopErrors <= 3) {
+      console.warn('Frame processing error (recovered):', err);
+    }
+  }
+}
+
 function loop(): void {
   if (!cameraActive) return;
 
@@ -2160,7 +2421,7 @@ function loop(): void {
         videoTestMode && typeof metadata?.mediaTime === 'number'
           ? metadata.mediaTime * 1000
           : undefined;
-      processCurrentVideoFrame(now, mediaTimeMs);
+      runGuardedFrame(now, mediaTimeMs);
       if (cameraActive) {
         videoFrameCbId = vWithCb.requestVideoFrameCallback(onVideoFrame);
       }
@@ -2169,8 +2430,10 @@ function loop(): void {
     return;
   }
 
-  processCurrentVideoFrame(performance.now());
-  rafId = requestAnimationFrame(loop);
+  runGuardedFrame(performance.now());
+  if (cameraActive) {
+    rafId = requestAnimationFrame(loop);
+  }
 }
 
 function triggerLessonPass(lesson: AnimatedLessonMeta, now: number): void {
@@ -2241,8 +2504,21 @@ function updatePracticeFrame(frame: TrackingFrame, now: number): void {
       lastOnnxInferAt = now;
       const targetId = lesson.tsl51SignId;
       const expectedLessonId = lesson.id;
-      void tsl51Onnx.predictLatest(now).then((pred) => {
-        if (!pred || mode !== 'practice' || activeLesson().id !== expectedLessonId) return;
+      const reqSession = mediaSessionSeq;
+      const reqModeSeq = modeSwitchSeq;
+      void tsl51Onnx
+        .predictLatest(now, { commitToSegmenter: false })
+        .then((pred) => {
+          if (
+            !pred ||
+            !cameraActive ||
+            mode !== 'practice' ||
+            reqSession !== mediaSessionSeq ||
+            reqModeSeq !== modeSwitchSeq ||
+            activeLesson().id !== expectedLessonId
+          ) {
+            return;
+          }
         practiceOnnxBadgeEl.classList.remove('hidden');
         const matched =
           pred.decision.status === 'recognized' &&
@@ -2358,6 +2634,8 @@ async function runGeminiPracticeCoach(): Promise<void> {
     reqSeq !== geminiRequestSeq ||
     !cameraActive ||
     mode !== 'practice' ||
+    !cloudSettings.enabled ||
+    !cloudSettings.allowCameraFrames ||
     activeLesson().id !== capturedLesson.id;
 
   btnAiCoach.disabled = true;
@@ -2521,7 +2799,10 @@ videoFileInput.addEventListener('change', () => {
 });
 btnReplayVideo.addEventListener('click', () => {
   if (!videoTestMode || !cameraActive) return;
+  videoPlaybackSeq++;
   videoEl.pause();
+  cancelPendingGeminiRequests();
+  streamingCoordinator.clearDuplicateGuard();
   tracker.resetTrackingState();
   tsl51Onnx.resetAll();
   onnxCadence.reset();
@@ -2536,7 +2817,10 @@ btnReplayVideo.addEventListener('click', () => {
   videoEl.currentTime = 0;
   videoEl.playbackRate = videoTestSpeed;
   modelStatusEl.textContent = `กำลังเล่นซ้ำ: ${uploadedVideoName}`;
-  void videoEl.play();
+  void videoEl.play().catch((err) => {
+    const msg = err instanceof Error ? err.message : 'ไม่สามารถเล่นวิดีโอซ้ำได้';
+    showToast(msg);
+  });
   if (videoFrameCbId === null && rafId === null) loop();
 });
 
@@ -2712,6 +2996,9 @@ toggleCloudEnhance.addEventListener('change', () => {
   };
   saveCloudSettings(cloudSettings);
   streamingCoordinator.setCloudSettings(cloudSettings);
+  if (!enabled) {
+    cancelPendingGeminiRequests();
+  }
   syncCloudModeUI();
   showToast(
     enabled
@@ -2727,6 +3014,9 @@ toggleCloudFrames.addEventListener('change', () => {
   };
   saveCloudSettings(cloudSettings);
   streamingCoordinator.setCloudSettings(cloudSettings);
+  if (!cloudSettings.allowCameraFrames) {
+    cancelPendingGeminiRequests();
+  }
   syncCloudModeUI();
   if (cloudSettings.allowCameraFrames) {
     showToast('อนุญาตส่งภาพกล้องให้ Cloud Vision แล้ว (ส่งเฉพาะเมื่อใช้งานฟีเจอร์ Vision)');
@@ -2859,17 +3149,68 @@ $('btn-copy').addEventListener('click', async () => {
   }
 });
 
+// Dual 2D/3D Operation Mode Selector & Parallel Comparison listeners
+for (const btn of opModeButtons) {
+  btn.addEventListener('click', () => {
+    const targetMode = btn.dataset.opMode as RecognitionModeSetting | undefined;
+    if (!targetMode || targetMode === dualRecognizer.getMode()) return;
+    for (const b of opModeButtons) b.disabled = true;
+    onnxModelStatusEl.textContent = `กำลังสลับไปยังโหมด ${targetMode.toUpperCase()}…`;
+    void dualRecognizer
+      .setMode(targetMode)
+      .then((ok) => {
+        if (ok) {
+          saveOpMode(targetMode);
+          cachedVocabLabels = dualRecognizer.getLabels().filter((l) => !l.is_null);
+          syncDualOperationUI();
+          showToast(`สลับเป็น ${formatOperationLabel(dualRecognizer.getActiveOperation())} เรียบร้อย`);
+        } else {
+          const err = dualRecognizer.getLastError() ?? 'ไม่สามารถโหลดไฟล์โมเดลได้';
+          syncDualOperationUI();
+          showToast(`โหลดโหมด ${targetMode.toUpperCase()} ไม่สำเร็จ: ${err}`);
+        }
+      })
+      .finally(() => {
+        for (const b of opModeButtons) b.disabled = false;
+      });
+  });
+}
+
+toggleParallelCompare.addEventListener('change', () => {
+  const wantOn = toggleParallelCompare.checked;
+  toggleParallelCompare.disabled = true;
+  if (!wantOn) {
+    parallelComparePanelEl.classList.add('hidden');
+  }
+  void dualRecognizer
+    .setParallelCompareEnabled(wantOn)
+    .then((res) => {
+      if (!res.ok) {
+        toggleParallelCompare.checked = false;
+        parallelComparePanelEl.classList.add('hidden');
+        showToast(`เปิดโหมดเทียบ 2D/3D ไม่สำเร็จ: ${res.error ?? 'โหลดโมเดลไม่สำเร็จ'}`);
+      } else if (wantOn) {
+        parallelComparePanelEl.classList.remove('hidden');
+        parallelAgreeBadgeEl.textContent = 'พร้อมเทียบสด…';
+        parallelAgreeBadgeEl.className = 'parallel-agree-badge';
+        showToast('เปิดโหมดเทียบ 2D vs 3D สดแล้ว (ทำงานแบบไม่หน่วงเวลาจริง)');
+      }
+    })
+    .finally(() => {
+      toggleParallelCompare.disabled = false;
+    });
+});
+
 // Initial render & background local ONNX model preload
 syncCloudModeUI();
+syncDualOperationUI();
 renderTranscriptFeed();
 renderSegmentedQueue();
 renderActiveLesson();
 void tsl51Onnx.init().then((ok) => {
   if (ok) {
     cachedVocabLabels = tsl51Onnx.getLabels().filter((l) => !l.is_null);
-    const caps = tsl51Onnx.getCapabilities();
-    onnxModelStatusEl.textContent = `พร้อมใช้ (${caps.vocabSize} คำ/วลี · ออฟไลน์บนเครื่อง)`;
-    btnModelInfo.textContent = `โมเดล · ${caps.vocabSize} คำ`;
+    syncDualOperationUI();
   } else {
     const err = tsl51Onnx.getLastError();
     onnxModelStatusEl.textContent = err

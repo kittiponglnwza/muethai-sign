@@ -195,9 +195,16 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
       : body.mode === 'compose'
         ? 'compose'
         : 'translate';
-  const frames = Array.isArray(body.frames) ? body.frames.slice(0, 12) : [];
+  const MAX_SINGLE_FRAME_CHARS = 512 * 1024;
+  const MAX_TOTAL_FRAME_CHARS = 4 * 1024 * 1024;
+  const frames = Array.isArray(body.frames)
+    ? body.frames.filter((f): f is string => typeof f === 'string').slice(0, 12)
+    : [];
   const recognizedSigns = Array.isArray(body.recognizedSigns)
-    ? body.recognizedSigns.filter((s): s is string => typeof s === 'string' && s.trim().length > 0).slice(0, 64)
+    ? body.recognizedSigns
+        .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+        .map((s) => s.trim().slice(0, 80))
+        .slice(0, 64)
     : undefined;
 
   if (mode !== 'compose' && frames.length === 0) {
@@ -207,6 +214,19 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
   if (mode === 'compose' && (!recognizedSigns || recognizedSigns.length === 0)) {
     res.status(400).json({ error: 'At least one recognized sign token is required' });
     return;
+  }
+
+  let totalFrameChars = 0;
+  for (const frame of frames) {
+    if (frame.length > MAX_SINGLE_FRAME_CHARS) {
+      res.status(413).json({ error: 'Single frame payload exceeds size limit' });
+      return;
+    }
+    totalFrameChars += frame.length;
+    if (totalFrameChars > MAX_TOTAL_FRAME_CHARS) {
+      res.status(413).json({ error: 'Total frames payload exceeds size limit' });
+      return;
+    }
   }
 
   const envVars = (
@@ -221,17 +241,29 @@ export default async function handler(req: VercelReqLike, res: VercelResLike): P
     return;
   }
 
-  const kinematics = Array.isArray(body.kinematics) ? body.kinematics.slice(0, 12) : undefined;
-  const recentContext = Array.isArray(body.recentContext)
-    ? body.recentContext.slice(-3)
+  const kinematics = Array.isArray(body.kinematics)
+    ? body.kinematics
+        .filter((k): k is string => typeof k === 'string')
+        .map((k) => k.slice(0, 240))
+        .slice(0, 12)
     : undefined;
+  const recentContext = Array.isArray(body.recentContext)
+    ? body.recentContext
+        .filter((c): c is string => typeof c === 'string')
+        .map((c) => c.slice(0, 200))
+        .slice(-3)
+    : undefined;
+  const targetSign =
+    typeof body.targetSign === 'string' && body.targetSign.trim()
+      ? body.targetSign.trim().slice(0, 120)
+      : undefined;
   const faceHint =
     typeof body.faceHint === 'string' && body.faceHint.trim()
       ? body.faceHint.trim().slice(0, 300)
       : undefined;
   const prompt = buildPrompt(
     mode,
-    body.targetSign,
+    targetSign,
     kinematics,
     recentContext,
     recognizedSigns,

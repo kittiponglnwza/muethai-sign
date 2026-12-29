@@ -58,6 +58,42 @@ export function decideAdaptivePause(input: AdaptivePauseInput): AdaptivePauseDec
   };
 }
 
+/**
+ * Computes a swap-invariant hand motion anchor from detected palm centers (landmark 9).
+ * Averaging all detected hands prevents phantom motion spikes when MediaPipe swaps
+ * index 0 and index 1 on two-hand frames.
+ */
+export function computeHandMotionAnchor(
+  hands: ReadonlyArray<{ landmarks: ReadonlyArray<{ x: number; y: number }> }>,
+): { x: number; y: number } | null {
+  let sx = 0;
+  let sy = 0;
+  let count = 0;
+  for (const h of hands) {
+    const p = h.landmarks[9];
+    if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
+      sx += p.x;
+      sy += p.y;
+      count++;
+    }
+  }
+  return count > 0 ? { x: sx / count, y: sy / count } : null;
+}
+
+/**
+ * Decides whether a frame with visible hands should refresh `autoLastActivityAt`.
+ * In Offline-First mode (`allowVisionCapture = false`), `capturedFrameCount` stays 0,
+ * so only genuine hand motion should reset the idle-in-frame timer.
+ */
+export function shouldRefreshAutoActivity(params: {
+  handMoved: boolean;
+  allowVisionCapture: boolean;
+  capturedFrameCount: number;
+}): boolean {
+  if (params.handMoved) return true;
+  return params.allowVisionCapture && params.capturedFrameCount < 2;
+}
+
 export type InterpreterRoute = 'compose' | 'vision' | 'none';
 
 /**

@@ -36,7 +36,8 @@ function downloadTextFile(filename: string, content: string, mime: string): void
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  // Delay revocation so Safari / iPad Safari finishes starting the download
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export interface DatasetStudioControllerDeps {

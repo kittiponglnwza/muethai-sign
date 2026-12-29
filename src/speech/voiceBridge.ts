@@ -4,6 +4,9 @@
  */
 
 let cachedThaiVoice: SpeechSynthesisVoice | null = null;
+// Retain active utterance reference to prevent Chromium/Safari GC from dropping `onend`.
+let activeUtterance: SpeechSynthesisUtterance | null = null;
+let speakSeq = 0;
 
 function pickBestVoice(lang: 'th-TH' | 'en-US'): SpeechSynthesisVoice | null {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
@@ -64,8 +67,13 @@ export function speakText(
   const lang = opts.lang ?? 'th-TH';
   const rate = opts.rate ?? 1.02;
 
+  const seq = ++speakSeq;
+
   try {
     window.speechSynthesis.cancel();
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
     const utter = new SpeechSynthesisUtterance(trimmed);
     utter.lang = lang;
     utter.rate = rate;
@@ -76,19 +84,33 @@ export function speakText(
       utter.voice = bestVoice;
     }
 
-    if (opts.onStart) utter.onstart = opts.onStart;
-    if (opts.onEnd) {
-      utter.onend = opts.onEnd;
-      utter.onerror = opts.onEnd;
-    }
+    activeUtterance = utter;
+    utter.onstart = () => {
+      if (seq !== speakSeq) return;
+      opts.onStart?.();
+    };
+    const finish = () => {
+      if (activeUtterance === utter) {
+        activeUtterance = null;
+      }
+      if (seq !== speakSeq) return;
+      opts.onEnd?.();
+    };
+    utter.onend = finish;
+    utter.onerror = finish;
 
     window.speechSynthesis.speak(utter);
   } catch {
-    opts.onEnd?.();
+    activeUtterance = null;
+    if (seq === speakSeq) {
+      opts.onEnd?.();
+    }
   }
 }
 
 export function stopSpeaking(): void {
+  speakSeq++;
+  activeUtterance = null;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();

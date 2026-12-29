@@ -36,6 +36,9 @@ export interface SignRecognizerCapabilities {
   readonly runsFullyOffline: boolean;
 }
 
+export type RecognitionOperationId = '2d' | '3d' | 'legacy-167';
+export type RecognitionModeSetting = '2d' | '3d' | 'auto' | 'legacy-167';
+
 export interface SignRecognitionPrediction {
   top1: Tsl51LabelInfo;
   confidence: number;
@@ -46,6 +49,10 @@ export interface SignRecognitionPrediction {
   latencyMs: number;
   decision: CalibratedTsl51Decision;
   committedToken: SegmentedSignToken | null;
+  /** Identifies which independent recognition operation produced this prediction. */
+  operationUsed?: RecognitionOperationId;
+  /** Fraction [0..1] of valid RGB-estimated depth frames in the window (3D / Auto telemetry). */
+  depthValidRatio?: number;
 }
 
 export interface SignRecognizerEngine {
@@ -62,9 +69,11 @@ export interface SignRecognizerEngine {
   ): void;
   predictLatest(
     nowMs?: number,
-    options?: { queueIfBusy?: boolean },
+    options?: { queueIfBusy?: boolean; commitToSegmenter?: boolean },
   ): Promise<SignRecognitionPrediction | null>;
   flushPending?(): Promise<void>;
+  getPendingCount?(): number;
+  dispose?(): Promise<void>;
   getSegmentedTokens(): readonly SegmentedSignToken[];
   removeLastSegmentedToken(): SegmentedSignToken | undefined;
   removeSegmentedTokenAt(index: number): SegmentedSignToken | undefined;

@@ -44,6 +44,8 @@ export interface Tsl51OnnxOptions {
   loadModelBytes?: () => Promise<Uint8Array>;
   /** Optional label-map loader override (enables direct filesystem loading in tests). */
   loadLabels?: () => Promise<Tsl51LabelInfo[]>;
+  /** Maximum queued inference snapshots retained when `queueIfBusy: true` (prevents unbounded OOM). */
+  maxPendingTasks?: number;
 }
 
 export const TSL51_SEQ_LEN = 24;
@@ -291,6 +293,16 @@ export function buildTsl51InputTensor(
  * Implements `SignRecognizerEngine` so future models (e.g. continuous CSLR) can
  * be swapped in without modifying application orchestration.
  */
+interface QueuedInferenceTask {
+  nowMs: number;
+  snapshotBuffer: RawFrameSnapshot[];
+  gen: number;
+  commitToSegmenter: boolean;
+  resolve: (value: Tsl51Prediction | null) => void;
+}
+
+const DEFAULT_MAX_PENDING_TASKS = 4;
+
 export class Tsl51OnnxRecognizer implements SignRecognizerEngine {
   private ort: typeof OrtNamespace | null = null;
   private session: OrtNamespace.InferenceSession | null = null;
@@ -300,11 +312,13 @@ export class Tsl51OnnxRecognizer implements SignRecognizerEngine {
   private buffer: RawFrameSnapshot[] = [];
   private readonly reusableTensorBuf = new Float32Array(TSL51_SEQ_LEN * TSL51_FEAT_DIM);
   private readonly windowMs: number;
+  private readonly maxPendingTasks: number;
   private readonly smoother: TemporalVoteSmoother;
   private readonly segmenter: ContinuousSignSegmenter;
   private readonly options: Tsl51OnnxOptions;
   private busy = false;
-  private pendingChain: Promise<void> = Promise.resolve();
+  private activeDrainPromise: Promise<void> | null = null;
+  private pendingQueue: QueuedInferenceTask[] = [];
   private resetGeneration = 0;
 
   constructor(
@@ -313,6 +327,7 @@ export class Tsl51OnnxRecognizer implements SignRecognizerEngine {
     options: Tsl51OnnxOptions = {},
   ) {
     this.windowMs = windowMs;
+    this.maxPendingTasks = Math.max(1, options.maxPendingTasks ?? DEFAULT_MAX_PENDING_TASKS);
     this.smoother = new TemporalVoteSmoother(calibration);
     this.segmenter = new ContinuousSignSegmenter();
     this.options = options;
@@ -433,6 +448,14 @@ export class Tsl51OnnxRecognizer implements SignRecognizerEngine {
     videoWidth = 640,
     videoHeight = 480,
   ): void {
+    // Handle backward seek / replay cleanly so stale future frames never poison the window
+    if (
+      this.buffer.length > 0 &&
+      timestampMs < this.buffer[this.buffer.length - 1].timestampMs
+    ) {
+      this.buffer = [];
+      this.smoother.reset();
+    }
     this.buffer.push(extractRawSnapshot(frame, timestampMs, videoWidth, videoHeight));
     const cutoff = timestampMs - this.windowMs;
     let dropIdx = 0;
@@ -447,8 +470,17 @@ export class Tsl51OnnxRecognizer implements SignRecognizerEngine {
     }
   }
 
+  private cancelPendingQueue(): void {
+    if (this.pendingQueue.length === 0) return;
+    const dropped = this.pendingQueue.splice(0, this.pendingQueue.length);
+    for (const task of dropped) {
+      task.resolve(null);
+    }
+  }
+
   clear(): void {
     this.resetGeneration++;
+    this.cancelPendingQueue();
     this.buffer = [];
     this.smoother.reset();
   }
@@ -458,20 +490,153 @@ export class Tsl51OnnxRecognizer implements SignRecognizerEngine {
     this.segmenter.reset();
   }
 
+  getPendingCount(): number {
+    return this.pendingQueue.length + (this.busy ? 1 : 0);
+  }
+
   async flushPending(): Promise<void> {
-    await this.pendingChain;
+    while (this.activeDrainPromise) {
+      await this.activeDrainPromise;
+    }
+  }
+
+  async dispose(): Promise<void> {
+    this.resetAll();
+    await this.flushPending();
+    const sess = this.session;
+    this.session = null;
+    this.initPromise = null;
+    if (sess && typeof sess.release === 'function') {
+      try {
+        await sess.release();
+      } catch {
+        // ignore release errors
+      }
+    }
+  }
+
+  private async executeTask(task: QueuedInferenceTask): Promise<Tsl51Prediction | null> {
+    if (!this.session || !this.ort || task.gen !== this.resetGeneration) {
+      return null;
+    }
+
+    const motion = computeWindowMotionEnergy(task.snapshotBuffer);
+    const recentActive = motion.recentActiveHandRatio ?? motion.handPresenceRatio;
+    if (motion.handPresenceRatio < 0.30 || recentActive < 0.25) {
+      const nullLabel = this.labels.find((l) => l.is_null) ?? this.labels[0];
+      const idleDecision: CalibratedTsl51Decision = {
+        status: 'idle',
+        confidenceTier: 'low',
+        top1: nullLabel,
+        confidence: 0,
+        margin: 0,
+        entropy: 1,
+        nullProbability: 1,
+        motionEnergy: motion.motionEnergy,
+        handPresenceRatio: motion.handPresenceRatio,
+        voteCount: 0,
+        top3: [{ label: nullLabel, confidence: 1 }],
+        isRestBoundary: true,
+        rejectReason: 'ยังไม่พบมือยกทำท่าในกรอบกล้อง',
+      };
+      this.smoother.reset();
+      if (task.commitToSegmenter) {
+        this.segmenter.push(idleDecision, task.nowMs);
+      }
+      return {
+        top1: nullLabel,
+        confidence: 0,
+        confidenceTier: 'low',
+        isNull: true,
+        isUnknown: false,
+        top3: idleDecision.top3,
+        latencyMs: 0,
+        decision: idleDecision,
+        committedToken: null,
+      };
+    }
+
+    const t0 = performance.now();
+    let inputTensor: OrtNamespace.Tensor | null = null;
+    let outputs: OrtNamespace.InferenceSession.OnnxValueMapType | null = null;
+
+    try {
+      const inputData = buildTsl51InputTensor(task.snapshotBuffer, this.reusableTensorBuf);
+      inputTensor = new this.ort.Tensor('float32', inputData, [1, TSL51_SEQ_LEN, TSL51_FEAT_DIM]);
+      outputs = await this.session.run({ landmarks: inputTensor });
+      if (task.gen !== this.resetGeneration) {
+        return null;
+      }
+      const logitsTensor = outputs.logits;
+      const logits = logitsTensor.data as Float32Array;
+      const decision = this.smoother.update(logits, this.labels, motion);
+      const committedToken = task.commitToSegmenter
+        ? this.segmenter.push(decision, task.nowMs)
+        : null;
+
+      this.lastError = null;
+      const tier: ConfidenceTier = decision.confidenceTier;
+      return {
+        top1: decision.top1,
+        confidence: decision.confidence,
+        confidenceTier: tier,
+        isNull: decision.status === 'idle' || decision.status === 'null' || decision.top1.is_null,
+        isUnknown: decision.status === 'unknown',
+        top3: decision.top3,
+        latencyMs: performance.now() - t0,
+        decision,
+        committedToken,
+      };
+    } catch (err) {
+      this.lastError = err instanceof Error ? err.message : String(err);
+      return null;
+    } finally {
+      try {
+        inputTensor?.dispose();
+        if (outputs) {
+          for (const val of Object.values(outputs)) {
+            if (val && typeof val.dispose === 'function') val.dispose();
+          }
+        }
+      } catch {
+        // ignore disposal errors
+      }
+    }
+  }
+
+  private ensureDrainLoop(): void {
+    if (this.activeDrainPromise) return;
+    this.busy = true;
+    const drain = (async () => {
+      try {
+        while (this.pendingQueue.length > 0) {
+          const nextTask = this.pendingQueue.shift()!;
+          const result = await this.executeTask(nextTask);
+          nextTask.resolve(result);
+        }
+      } finally {
+        this.busy = false;
+        this.activeDrainPromise = null;
+        if (this.pendingQueue.length > 0) {
+          this.ensureDrainLoop();
+        }
+      }
+    })();
+    this.activeDrainPromise = drain;
   }
 
   async predictLatest(
     nowMs = performance.now(),
-    options?: { queueIfBusy?: boolean },
+    options?: { queueIfBusy?: boolean; commitToSegmenter?: boolean },
   ): Promise<Tsl51Prediction | null> {
     if (!this.session || !this.ort || this.buffer.length < 10) {
       return null;
     }
 
     const queueIfBusy = Boolean(options?.queueIfBusy);
-    if (!queueIfBusy && this.busy) {
+    const commitToSegmenter = options?.commitToSegmenter ?? true;
+
+    if (!queueIfBusy && (this.busy || this.pendingQueue.length > 0)) {
       return null;
     }
 
@@ -480,105 +645,21 @@ export class Tsl51OnnxRecognizer implements SignRecognizerEngine {
     const snapshotBuffer = this.buffer.slice();
     const gen = this.resetGeneration;
 
-    const runTask = async (): Promise<Tsl51Prediction | null> => {
-      if (!this.session || !this.ort || gen !== this.resetGeneration) {
-        return null;
+    return new Promise<Tsl51Prediction | null>((resolve) => {
+      // Bound pending queue depth to prevent unbounded memory growth under slow inference
+      while (this.pendingQueue.length >= this.maxPendingTasks) {
+        const dropped = this.pendingQueue.shift();
+        dropped?.resolve(null);
       }
 
-      const motion = computeWindowMotionEnergy(snapshotBuffer);
-      const recentActive = motion.recentActiveHandRatio ?? motion.handPresenceRatio;
-      if (motion.handPresenceRatio < 0.30 || recentActive < 0.25) {
-        const nullLabel = this.labels.find((l) => l.is_null) ?? this.labels[0];
-        const idleDecision: CalibratedTsl51Decision = {
-          status: 'idle',
-          confidenceTier: 'low',
-          top1: nullLabel,
-          confidence: 0,
-          margin: 0,
-          entropy: 1,
-          nullProbability: 1,
-          motionEnergy: motion.motionEnergy,
-          handPresenceRatio: motion.handPresenceRatio,
-          voteCount: 0,
-          top3: [{ label: nullLabel, confidence: 1 }],
-          isRestBoundary: true,
-          rejectReason: 'ยังไม่พบมือยกทำท่าในกรอบกล้อง',
-        };
-        this.smoother.reset();
-        this.segmenter.push(idleDecision, nowMs);
-        return {
-          top1: nullLabel,
-          confidence: 0,
-          confidenceTier: 'low',
-          isNull: true,
-          isUnknown: false,
-          top3: idleDecision.top3,
-          latencyMs: 0,
-          decision: idleDecision,
-          committedToken: null,
-        };
-      }
-
-      this.busy = true;
-      const t0 = performance.now();
-      let inputTensor: OrtNamespace.Tensor | null = null;
-      let outputs: OrtNamespace.InferenceSession.OnnxValueMapType | null = null;
-
-      try {
-        const inputData = buildTsl51InputTensor(snapshotBuffer, this.reusableTensorBuf);
-        inputTensor = new this.ort.Tensor('float32', inputData, [1, TSL51_SEQ_LEN, TSL51_FEAT_DIM]);
-        outputs = await this.session.run({ landmarks: inputTensor });
-        if (gen !== this.resetGeneration) {
-          return null;
-        }
-        const logitsTensor = outputs.logits;
-        const logits = logitsTensor.data as Float32Array;
-        const decision = this.smoother.update(logits, this.labels, motion);
-        const committedToken = this.segmenter.push(decision, nowMs);
-
-        const tier: ConfidenceTier = decision.confidenceTier;
-        return {
-          top1: decision.top1,
-          confidence: decision.confidence,
-          confidenceTier: tier,
-          isNull: decision.status === 'idle' || decision.status === 'null' || decision.top1.is_null,
-          isUnknown: decision.status === 'unknown',
-          top3: decision.top3,
-          latencyMs: performance.now() - t0,
-          decision,
-          committedToken,
-        };
-      } catch {
-        return null;
-      } finally {
-        try {
-          inputTensor?.dispose();
-          if (outputs) {
-            for (const val of Object.values(outputs)) {
-              if (val && typeof val.dispose === 'function') val.dispose();
-            }
-          }
-        } catch {
-          // ignore disposal errors
-        }
-        this.busy = false;
-      }
-    };
-
-    if (queueIfBusy) {
-      const resultPromise = this.pendingChain.then(runTask);
-      this.pendingChain = resultPromise.then(
-        () => undefined,
-        () => undefined,
-      );
-      return resultPromise;
-    }
-
-    const resultPromise = runTask();
-    this.pendingChain = resultPromise.then(
-      () => undefined,
-      () => undefined,
-    );
-    return resultPromise;
+      this.pendingQueue.push({
+        nowMs,
+        snapshotBuffer,
+        gen,
+        commitToSegmenter,
+        resolve,
+      });
+      this.ensureDrainLoop();
+    });
   }
 }

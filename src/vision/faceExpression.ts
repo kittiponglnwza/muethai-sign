@@ -104,6 +104,12 @@ export class HeadGestureTracker {
   }
 
   push(pose: HeadPoseDegrees, timestampMs: number): HeadGesture {
+    if (
+      this.samples.length > 0 &&
+      timestampMs < this.samples[this.samples.length - 1].tsMs
+    ) {
+      this.samples = [];
+    }
     this.samples.push({ ...pose, tsMs: timestampMs });
     const cutoff = timestampMs - this.windowMs;
     while (this.samples.length > 0 && this.samples[0].tsMs < cutoff) {

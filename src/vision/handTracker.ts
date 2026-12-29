@@ -31,16 +31,41 @@ const CDN_POSE_MODEL_URL =
 const CDN_FACE_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 
-async function assetExistsLocally(url: string): Promise<boolean> {
+async function assetExistsLocally(url: string, timeoutMs = 2500): Promise<boolean> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
-    const resp = await fetch(url, { method: 'HEAD' });
+    const resp = await fetch(url, { method: 'HEAD', signal: controller?.signal });
     if (!resp.ok) return false;
     const ct = resp.headers.get('content-type') ?? '';
     // Avoid Vite SPA HTML fallback masquerading as a binary .task/.wasm asset
     return !ct.includes('text/html');
   } catch {
     return false;
+  } finally {
+    if (timer !== null) clearTimeout(timer);
   }
+}
+
+function drawRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius: number,
+): void {
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(x, y, w, h, radius);
+    return;
+  }
+  const r = Math.min(radius, w / 2, h / 2);
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
 }
 
 // Clean subset of MediaPipe 468 FaceMesh contours for NMM sign-language overlay
@@ -127,6 +152,8 @@ export class HandTracker {
   private handSamplesMs: number[] = [];
   private switchedHandToCpu = false;
   private switchingHandToCpu = false;
+  private consecutiveHandErrors = 0;
+  private lifecycleGen = 0;
   private readonly headGestureTracker = new HeadGestureTracker();
   public lastTimings = { handMs: 0, poseMs: 0, faceMs: 0, totalMs: 0, handDelegate: 'unknown', poseDelegate: 'unknown', faceDelegate: 'unknown' };
 
@@ -188,24 +215,27 @@ export class HandTracker {
     return this.auxCanvas;
   }
 
-  private maybeFallbackHandToCpu(): void {
+  private maybeFallbackHandToCpu(force = false): void {
     if (
       this.switchedHandToCpu ||
       this.switchingHandToCpu ||
       this.lastTimings.handDelegate !== 'GPU' ||
       !this.visionRuntime ||
-      this.handSamplesMs.length < 14
+      (!force && this.handSamplesMs.length < 14)
     ) {
       return;
     }
-    const avg =
-      this.handSamplesMs.reduce((a, b) => a + b, 0) / this.handSamplesMs.length;
-    // If WebGL GPU delegate stalls (>70ms/frame on software ANGLE / integrated GPU),
-    // hot-swap HandLandmarker to fast XNNPACK CPU SIMD automatically!
-    if (avg < 70) return;
+    if (!force) {
+      const avg =
+        this.handSamplesMs.reduce((a, b) => a + b, 0) / this.handSamplesMs.length;
+      // If WebGL GPU delegate stalls (>70ms/frame on software ANGLE / integrated GPU),
+      // hot-swap HandLandmarker to fast XNNPACK CPU SIMD automatically!
+      if (avg < 70) return;
+    }
 
     this.switchingHandToCpu = true;
     const vision = this.visionRuntime;
+    const gen = this.lifecycleGen;
     void HandLandmarker.createFromOptions(vision, {
       baseOptions: { modelAssetPath: this.resolvedHandModelUrl, delegate: 'CPU' },
       runningMode: 'VIDEO',
@@ -215,11 +245,20 @@ export class HandTracker {
       minTrackingConfidence: 0.3,
     })
       .then((cpuHand) => {
+        if (gen !== this.lifecycleGen) {
+          try {
+            cpuHand.close();
+          } catch {
+            // ignore close errors
+          }
+          return;
+        }
         const old = this.landmarker;
         this.landmarker = cpuHand;
         this.lastTimings.handDelegate = 'CPU (auto)';
         this.switchedHandToCpu = true;
         this.handSamplesMs = [];
+        this.consecutiveHandErrors = 0;
         try {
           old?.close();
         } catch {
@@ -227,10 +266,14 @@ export class HandTracker {
         }
       })
       .catch(() => {
-        this.switchedHandToCpu = true;
+        if (gen === this.lifecycleGen) {
+          this.switchedHandToCpu = true;
+        }
       })
       .finally(() => {
-        this.switchingHandToCpu = false;
+        if (gen === this.lifecycleGen) {
+          this.switchingHandToCpu = false;
+        }
       });
   }
 
@@ -238,6 +281,7 @@ export class HandTracker {
     if (this.landmarker) return;
     if (this.initPromise) return this.initPromise;
 
+    const initGen = this.lifecycleGen;
     this.initPromise = (async () => {
       try {
         // Local-first check: use self-hosted /models/mediapipe/* if present, else CDN fallback.
@@ -247,6 +291,7 @@ export class HandTracker {
           assetExistsLocally(LOCAL_POSE_MODEL_URL),
           assetExistsLocally(LOCAL_FACE_MODEL_URL),
         ]);
+        if (initGen !== this.lifecycleGen) return;
 
         const wasmRoot = hasLocalWasm ? LOCAL_MEDIAPIPE_WASM_ROOT : CDN_MEDIAPIPE_WASM_ROOT;
         const handModelUrl = hasLocalHand ? LOCAL_HAND_MODEL_URL : CDN_HAND_MODEL_URL;
@@ -256,6 +301,7 @@ export class HandTracker {
         this.assetSource = hasLocalWasm && hasLocalHand ? 'local' : 'cdn';
 
         const vision = await FilesetResolver.forVisionTasks(wasmRoot);
+        if (initGen !== this.lifecycleGen) return;
         this.visionRuntime = vision;
         // Lower tracking thresholds keep fast-moving signing hands locked in fast tracking mode
         // instead of dropping out and re-running the heavy full-frame palm detector!
@@ -267,19 +313,29 @@ export class HandTracker {
           minTrackingConfidence: 0.3,
         };
 
+        let createdHand: HandLandmarker;
         try {
-          this.landmarker = await HandLandmarker.createFromOptions(vision, {
+          createdHand = await HandLandmarker.createFromOptions(vision, {
             baseOptions: { modelAssetPath: handModelUrl, delegate: 'GPU' },
             ...handCommon,
           });
           this.lastTimings.handDelegate = 'GPU';
         } catch {
-          this.landmarker = await HandLandmarker.createFromOptions(vision, {
+          createdHand = await HandLandmarker.createFromOptions(vision, {
             baseOptions: { modelAssetPath: handModelUrl, delegate: 'CPU' },
             ...handCommon,
           });
           this.lastTimings.handDelegate = 'CPU';
         }
+        if (initGen !== this.lifecycleGen) {
+          try {
+            createdHand.close();
+          } catch {
+            // ignore
+          }
+          return;
+        }
+        this.landmarker = createdHand;
 
         // Run Pose & Face on CPU XNNPACK SIMD (at 256px) so HandLandmarker is the SOLE owner
         // of the WebGL2 GPU pipeline — eliminating Windows Chrome ANGLE GPU context-switch stalls!
@@ -291,10 +347,19 @@ export class HandTracker {
           minTrackingConfidence: 0.35,
         };
         try {
-          this.poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+          const createdPose = await PoseLandmarker.createFromOptions(vision, {
             baseOptions: { modelAssetPath: poseModelUrl, delegate: 'CPU' },
             ...poseCommon,
           });
+          if (initGen !== this.lifecycleGen) {
+            try {
+              createdPose.close();
+            } catch {
+              // ignore
+            }
+            return;
+          }
+          this.poseLandmarker = createdPose;
           this.lastTimings.poseDelegate = 'CPU';
         } catch {
           this.poseLandmarker = null;
@@ -310,17 +375,28 @@ export class HandTracker {
           minTrackingConfidence: 0.35,
         };
         try {
-          this.faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+          const createdFace = await FaceLandmarker.createFromOptions(vision, {
             baseOptions: { modelAssetPath: faceModelUrl, delegate: 'CPU' },
             ...faceCommon,
           });
+          if (initGen !== this.lifecycleGen) {
+            try {
+              createdFace.close();
+            } catch {
+              // ignore
+            }
+            return;
+          }
+          this.faceLandmarker = createdFace;
           this.lastTimings.faceDelegate = 'CPU';
         } catch {
           // Face is additive; never block hand/pose tracking
           this.faceLandmarker = null;
         }
       } catch (err) {
-        this.initPromise = null;
+        if (initGen === this.lifecycleGen) {
+          this.initPromise = null;
+        }
         throw err;
       }
     })();
@@ -368,10 +444,25 @@ export class HandTracker {
 
     // 2. Always prioritize real-time Hands FIRST on every frame
     const th0 = performance.now();
-    const result: HandLandmarkerResult = this.landmarker.detectForVideo(
-      handSource,
-      mpTsMs,
-    );
+    let result: HandLandmarkerResult;
+    try {
+      result = this.landmarker.detectForVideo(handSource, mpTsMs);
+      this.consecutiveHandErrors = 0;
+    } catch {
+      this.consecutiveHandErrors++;
+      if (this.consecutiveHandErrors >= 3 && this.lastTimings.handDelegate === 'GPU') {
+        this.maybeFallbackHandToCpu(true);
+      }
+      this.lastTimings.handMs = performance.now() - th0;
+      this.lastTimings.totalMs = performance.now() - tStart;
+      return {
+        hands: [],
+        pose: this.cachedPose,
+        face: this.faceEnabled ? this.cachedFace : null,
+        facialExpression: this.faceEnabled ? this.cachedFaceExp : null,
+        frameCanvas: snap,
+      };
+    }
     const handMs = performance.now() - th0;
     this.lastTimings.handMs = handMs;
     if (!this.switchedHandToCpu && this.lastTimings.handDelegate === 'GPU') {
@@ -525,9 +616,22 @@ export class HandTracker {
   }
 
   close(): void {
-    this.landmarker?.close();
-    this.poseLandmarker?.close();
-    this.faceLandmarker?.close();
+    this.lifecycleGen++;
+    try {
+      this.landmarker?.close();
+    } catch {
+      // ignore close errors
+    }
+    try {
+      this.poseLandmarker?.close();
+    } catch {
+      // ignore close errors
+    }
+    try {
+      this.faceLandmarker?.close();
+    } catch {
+      // ignore close errors
+    }
     this.landmarker = null;
     this.poseLandmarker = null;
     this.faceLandmarker = null;
@@ -535,6 +639,7 @@ export class HandTracker {
     this.resetTrackingState();
     this.lastMpTimestampMs = 0;
     this.handSamplesMs = [];
+    this.consecutiveHandErrors = 0;
     this.switchedHandToCpu = false;
     this.switchingHandToCpu = false;
     this.initPromise = null;
@@ -688,7 +793,7 @@ export function drawTrackingOverlay(
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(gx, gy, gw, gh, 14);
+    drawRoundedRectPath(ctx, gx, gy, gw, gh, 14);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.font = '700 13px "Noto Sans Thai", sans-serif';
@@ -704,7 +809,7 @@ export function drawTrackingOverlay(
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(gx, gy, gw, gh, 14);
+    drawRoundedRectPath(ctx, gx, gy, gw, gh, 14);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.font = '700 13px "Noto Sans Thai", sans-serif';
@@ -819,7 +924,7 @@ export function drawTrackingOverlay(
       const bh = 22;
       ctx.fillStyle = 'rgba(23, 22, 20, 0.86)';
       ctx.beginPath();
-      ctx.roundRect(fx - bw / 2, fy - bh / 2, bw, bh, 999);
+      drawRoundedRectPath(ctx, fx - bw / 2, fy - bh / 2, bw, bh, 999);
       ctx.fill();
       ctx.strokeStyle = browActive ? '#c8ae84' : '#72b09a';
       ctx.lineWidth = 1.2;
@@ -881,7 +986,7 @@ export function drawTrackingOverlay(
     const bh = 20;
     ctx.fillStyle = 'rgba(23, 22, 20, 0.86)';
     ctx.beginPath();
-    ctx.roundRect(wx - bw / 2, wy - bh / 2, bw, bh, 999);
+    drawRoundedRectPath(ctx, wx - bw / 2, wy - bh / 2, bw, bh, 999);
     ctx.fill();
     ctx.strokeStyle = tipCol;
     ctx.lineWidth = 1.2;

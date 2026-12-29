@@ -167,6 +167,12 @@ export class MotionSignEngine {
   }
 
   push(hands: TrackedHandFrame[], timestampMs: number, pose?: Point3D[] | null): void {
+    if (
+      this.buffer.length > 0 &&
+      timestampMs < this.buffer[this.buffer.length - 1].timestampMs
+    ) {
+      this.buffer = [];
+    }
     this.buffer.push({ timestampMs, hands, pose });
     const cutoff = timestampMs - this.windowMs;
     while (this.buffer.length > 0 && this.buffer[0].timestampMs < cutoff) {
