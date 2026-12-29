@@ -1,0 +1,42 @@
+{
+  "available": true,
+  "n_videos": 20,
+  "conditions": {
+    "original": {
+      "2d_top1": 0.95,
+      "2d_top5": 1.0,
+      "3d_top1": 1.0,
+      "3d_top5": 1.0,
+      "2d_correct": 19,
+      "3d_correct": 20,
+      "mean_hand_det_ratio": 0.6742
+    },
+    "low_light": {
+      "2d_top1": 0.85,
+      "2d_top5": 1.0,
+      "3d_top1": 0.95,
+      "3d_top5": 1.0,
+      "2d_correct": 17,
+      "3d_correct": 19,
+      "mean_hand_det_ratio": 0.6709
+    },
+    "overexposed": {
+      "2d_top1": 0.95,
+      "2d_top5": 1.0,
+      "3d_top1": 0.95,
+      "3d_top5": 1.0,
+      "2d_correct": 19,
+      "3d_correct": 19,
+      "mean_hand_det_ratio": 0.6621
+    },
+    "camera_shift_tilt": {
+      "2d_top1": 0.95,
+      "2d_top5": 1.0,
+      "3d_top1": 0.95,
+      "3d_top5": 1.0,
+      "2d_correct": 19,
+      "3d_correct": 19,
+      "mean_hand_det_ratio": 0.6737
+    }
+  }
+}

@@ -1,0 +1,253 @@
+{
+  "device": "cuda",
+  "tracks": {
+    "2d_v21_dropin": {
+      "p1_val_top1": 0.83784,
+      "p1_val_macro_f1": 0.79805,
+      "temp": 1.3,
+      "metrics_547": {
+        "n": 547,
+        "top1": 0.81536,
+        "top5": 0.97258,
+        "macro_f1": 0.79592,
+        "null_prec_raw": 0.625,
+        "null_rec_raw": 0.65217,
+        "null_rec_gated": 0.69565,
+        "null_fpr_raw": 0.34783,
+        "null_fpr_gated": 0.30435,
+        "top3": 0.9287,
+        "n_errors": 101,
+        "null_steals": 9
+      },
+      "metrics_47": {
+        "n": 497,
+        "top1": 0.83903,
+        "top5": 0.98994,
+        "macro_f1": 0.74793,
+        "null_prec_raw": 0.625,
+        "null_rec_raw": 0.65217,
+        "null_rec_gated": 0.69565,
+        "null_fpr_raw": 0.34783,
+        "null_fpr_gated": 0.30435,
+        "top3": 0.94769,
+        "n_errors": 80,
+        "null_steals": 9
+      },
+      "oov": {
+        "n_oov": 160,
+        "oov_rejection_raw": 0.5,
+        "oov_rejection_gated_050": 0.66875,
+        "oov_rejection_gated_056": 0.68125
+      },
+      "fast_sign_065x": {
+        "n": 547,
+        "top1": 0.78611,
+        "top5": 0.96527,
+        "macro_f1": 0.77918,
+        "null_prec_raw": 0.29091,
+        "null_rec_raw": 0.69565,
+        "null_rec_gated": 0.73913,
+        "null_fpr_raw": 0.30435,
+        "null_fpr_gated": 0.26087,
+        "top3": 0.91773,
+        "n_errors": 117,
+        "null_steals": 39
+      },
+      "onnx": {
+        "path": "ml/artifacts/muethai_2d_v21_candidate.onnx",
+        "size_mb": 5.3229,
+        "max_abs_diff": 4.76837158203125e-06,
+        "mean_ms": 2.1939,
+        "p50_ms": 2.0681,
+        "p95_ms": 2.4914,
+        "p99_ms": 8.3834
+      }
+    },
+    "3d_v21_dropin": {
+      "p1_val_top1": 0.81705,
+      "p1_val_macro_f1": 0.77883,
+      "temp": 1.3,
+      "metrics_547": {
+        "n": 547,
+        "top1": 0.82815,
+        "top5": 0.96709,
+        "macro_f1": 0.80378,
+        "null_prec_raw": 0.70833,
+        "null_rec_raw": 0.73913,
+        "null_rec_gated": 0.82609,
+        "null_fpr_raw": 0.26087,
+        "null_fpr_gated": 0.17391,
+        "top3": 0.93236,
+        "n_errors": 94,
+        "null_steals": 7
+      },
+      "metrics_47": {
+        "n": 497,
+        "top1": 0.86318,
+        "top5": 0.96378,
+        "macro_f1": 0.76803,
+        "null_prec_raw": 0.70833,
+        "null_rec_raw": 0.73913,
+        "null_rec_gated": 0.82609,
+        "null_fpr_raw": 0.26087,
+        "null_fpr_gated": 0.17391,
+        "top3": 0.94769,
+        "n_errors": 68,
+        "null_steals": 7
+      },
+      "oov": {
+        "n_oov": 160,
+        "oov_rejection_raw": 0.56875,
+        "oov_rejection_gated_050": 0.71875,
+        "oov_rejection_gated_056": 0.775
+      },
+      "fast_sign_065x": {
+        "n": 547,
+        "top1": 0.75137,
+        "top5": 0.96892,
+        "macro_f1": 0.75302,
+        "null_prec_raw": 0.2069,
+        "null_rec_raw": 0.78261,
+        "null_rec_gated": 0.78261,
+        "null_fpr_raw": 0.21739,
+        "null_fpr_gated": 0.21739,
+        "top3": 0.93053,
+        "n_errors": 136,
+        "null_steals": 69
+      },
+      "onnx": {
+        "path": "ml/artifacts/muethai_3d_v21_candidate.onnx",
+        "size_mb": 5.7774,
+        "max_abs_diff": 3.814697265625e-06,
+        "mean_ms": 2.4221,
+        "p50_ms": 2.1705,
+        "p95_ms": 2.9877,
+        "p99_ms": 8.9563
+      }
+    },
+    "2d_v3_fullbody": {
+      "p1_val_top1": 0.80249,
+      "p1_val_macro_f1": 0.7602,
+      "temp": 1.4,
+      "metrics_547": {
+        "n": 547,
+        "top1": 0.80622,
+        "top5": 0.96527,
+        "macro_f1": 0.78379,
+        "null_prec_raw": 0.46875,
+        "null_rec_raw": 0.65217,
+        "null_rec_gated": 0.78261,
+        "null_fpr_raw": 0.34783,
+        "null_fpr_gated": 0.21739,
+        "top3": 0.93784,
+        "n_errors": 106,
+        "null_steals": 17
+      },
+      "metrics_47": {
+        "n": 497,
+        "top1": 0.84105,
+        "top5": 0.97183,
+        "macro_f1": 0.75071,
+        "null_prec_raw": 0.46875,
+        "null_rec_raw": 0.65217,
+        "null_rec_gated": 0.78261,
+        "null_fpr_raw": 0.34783,
+        "null_fpr_gated": 0.21739,
+        "top3": 0.95171,
+        "n_errors": 79,
+        "null_steals": 17
+      },
+      "oov": {
+        "n_oov": 160,
+        "oov_rejection_raw": 0.56875,
+        "oov_rejection_gated_050": 0.70625,
+        "oov_rejection_gated_056": 0.7375
+      },
+      "fast_sign_065x": {
+        "n": 547,
+        "top1": 0.80804,
+        "top5": 0.96709,
+        "macro_f1": 0.7852,
+        "null_prec_raw": 0.42857,
+        "null_rec_raw": 0.65217,
+        "null_rec_gated": 0.73913,
+        "null_fpr_raw": 0.34783,
+        "null_fpr_gated": 0.26087,
+        "top3": 0.92322,
+        "n_errors": 105,
+        "null_steals": 20
+      },
+      "onnx": {
+        "path": "ml/artifacts/muethai_2d_v3_fullbody.onnx",
+        "size_mb": 6.7038,
+        "max_abs_diff": 3.814697265625e-06,
+        "mean_ms": 2.1657,
+        "p50_ms": 1.9909,
+        "p95_ms": 3.0498,
+        "p99_ms": 5.1229
+      }
+    },
+    "3d_v3_fullbody": {
+      "p1_val_top1": 0.83784,
+      "p1_val_macro_f1": 0.81726,
+      "temp": 1.3,
+      "metrics_547": {
+        "n": 547,
+        "top1": 0.82084,
+        "top5": 0.97623,
+        "macro_f1": 0.79053,
+        "null_prec_raw": 0.875,
+        "null_rec_raw": 0.6087,
+        "null_rec_gated": 0.73913,
+        "null_fpr_raw": 0.3913,
+        "null_fpr_gated": 0.26087,
+        "top3": 0.93053,
+        "n_errors": 98,
+        "null_steals": 2
+      },
+      "metrics_47": {
+        "n": 497,
+        "top1": 0.87123,
+        "top5": 0.97384,
+        "macro_f1": 0.77439,
+        "null_prec_raw": 0.875,
+        "null_rec_raw": 0.6087,
+        "null_rec_gated": 0.73913,
+        "null_fpr_raw": 0.3913,
+        "null_fpr_gated": 0.26087,
+        "top3": 0.94769,
+        "n_errors": 64,
+        "null_steals": 2
+      },
+      "oov": {
+        "n_oov": 160,
+        "oov_rejection_raw": 0.5125,
+        "oov_rejection_gated_050": 0.6875,
+        "oov_rejection_gated_056": 0.71875
+      },
+      "fast_sign_065x": {
+        "n": 547,
+        "top1": 0.7989,
+        "top5": 0.97623,
+        "macro_f1": 0.76973,
+        "null_prec_raw": 0.35714,
+        "null_rec_raw": 0.65217,
+        "null_rec_gated": 0.73913,
+        "null_fpr_raw": 0.34783,
+        "null_fpr_gated": 0.26087,
+        "top3": 0.93419,
+        "n_errors": 110,
+        "null_steals": 27
+      },
+      "onnx": {
+        "path": "ml/artifacts/muethai_3d_v3_fullbody.onnx",
+        "size_mb": 7.0677,
+        "max_abs_diff": 3.814697265625e-06,
+        "mean_ms": 5.2631,
+        "p50_ms": 5.2992,
+        "p95_ms": 6.2021,
+        "p99_ms": 6.6222
+      }
+    }
+  }
+}

@@ -1,0 +1,1329 @@
+{
+  "patiphantps_mit": {
+    "n_in_vocab": 10,
+    "n_oov": 5,
+    "summary": {
+      "2D v1 (Prod)": {
+        "top1": 0.8,
+        "top1_cnt": "8/10",
+        "top3": 0.8,
+        "top3_cnt": "8/10",
+        "oov_rej_056": 0.6,
+        "oov_cnt": "3/5"
+      },
+      "3D v1 (Prod)": {
+        "top1": 0.8,
+        "top1_cnt": "8/10",
+        "top3": 0.8,
+        "top3_cnt": "8/10",
+        "oov_rej_056": 0.8,
+        "oov_cnt": "4/5"
+      },
+      "2D v2 (Staged)": {
+        "top1": 0.8,
+        "top1_cnt": "8/10",
+        "top3": 0.8,
+        "top3_cnt": "8/10",
+        "oov_rej_056": 0.4,
+        "oov_cnt": "2/5"
+      },
+      "3D v2 (Staged)": {
+        "top1": 0.8,
+        "top1_cnt": "8/10",
+        "top3": 0.8,
+        "top3_cnt": "8/10",
+        "oov_rej_056": 0.0,
+        "oov_cnt": "0/5"
+      },
+      "2D v2.1 (Drop-In Fix)": {
+        "top1": 0.8,
+        "top1_cnt": "8/10",
+        "top3": 0.8,
+        "top3_cnt": "8/10",
+        "oov_rej_056": 0.2,
+        "oov_cnt": "1/5"
+      },
+      "3D v2.1 (Drop-In Fix)": {
+        "top1": 0.8,
+        "top1_cnt": "8/10",
+        "top3": 0.8,
+        "top3_cnt": "8/10",
+        "oov_rej_056": 0.2,
+        "oov_cnt": "1/5"
+      },
+      "2D v3 (Body+Face)": {
+        "top1": 0.8,
+        "top1_cnt": "8/10",
+        "top3": 0.8,
+        "top3_cnt": "8/10",
+        "oov_rej_056": 0.4,
+        "oov_cnt": "2/5"
+      },
+      "3D v3 (Body+Face)": {
+        "top1": 0.8,
+        "top1_cnt": "8/10",
+        "top3": 0.8,
+        "top3_cnt": "8/10",
+        "oov_rej_056": 0.2,
+        "oov_cnt": "1/5"
+      }
+    },
+    "per_video": [
+      {
+        "file": "กลัว.mp4",
+        "is_oov": false,
+        "hand_det": 0.747,
+        "preds": {
+          "2D v1 (Prod)": {
+            "top1": "กลัว",
+            "prob": 0.987,
+            "top3": [
+              "กลัว",
+              "ทำงาน",
+              "ดี"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v1 (Prod)": {
+            "top1": "กลัว",
+            "prob": 0.995,
+            "top3": [
+              "กลัว",
+              "น้อง",
+              "เกิด"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v2 (Staged)": {
+            "top1": "กลัว",
+            "prob": 0.972,
+            "top3": [
+              "กลัว",
+              "ไม่มีท่า (พักมือ)",
+              "สบายดี"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v2 (Staged)": {
+            "top1": "กลัว",
+            "prob": 0.995,
+            "top3": [
+              "กลัว",
+              "ทำงาน",
+              "แต่งงาน"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v2.1 (Drop-In Fix)": {
+            "top1": "กลัว",
+            "prob": 0.99,
+            "top3": [
+              "กลัว",
+              "ไม่มีท่า (พักมือ)",
+              "ขอบคุณ"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v2.1 (Drop-In Fix)": {
+            "top1": "กลัว",
+            "prob": 0.983,
+            "top3": [
+              "กลัว",
+              "ไม่มีท่า (พักมือ)",
+              "ขอบคุณ"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v3 (Body+Face)": {
+            "top1": "กลัว",
+            "prob": 0.985,
+            "top3": [
+              "กลัว",
+              "ไม่มีท่า (พักมือ)",
+              "อะไร"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v3 (Body+Face)": {
+            "top1": "กลัว",
+            "prob": 0.962,
+            "top3": [
+              "กลัว",
+              "ไม่มีท่า (พักมือ)",
+              "ไข่"
+            ],
+            "hit1": true,
+            "hit3": true
+          }
+        }
+      },
+      {
+        "file": "กังวล.mp4",
+        "is_oov": true,
+        "hand_det": 0.876,
+        "preds": {
+          "2D v1 (Prod)": {
+            "top1": "เที่ยว",
+            "prob": 0.536,
+            "rejected_oov": true
+          },
+          "3D v1 (Prod)": {
+            "top1": "โสด",
+            "prob": 0.356,
+            "rejected_oov": true
+          },
+          "2D v2 (Staged)": {
+            "top1": "โสด",
+            "prob": 0.405,
+            "rejected_oov": true
+          },
+          "3D v2 (Staged)": {
+            "top1": "โสด",
+            "prob": 0.888,
+            "rejected_oov": false
+          },
+          "2D v2.1 (Drop-In Fix)": {
+            "top1": "โสด",
+            "prob": 0.786,
+            "rejected_oov": false
+          },
+          "3D v2.1 (Drop-In Fix)": {
+            "top1": "โสด",
+            "prob": 0.721,
+            "rejected_oov": false
+          },
+          "2D v3 (Body+Face)": {
+            "top1": "เที่ยว",
+            "prob": 0.855,
+            "rejected_oov": false
+          },
+          "3D v3 (Body+Face)": {
+            "top1": "เที่ยว",
+            "prob": 0.479,
+            "rejected_oov": true
+          }
+        }
+      },
+      {
+        "file": "กิน.mp4",
+        "is_oov": false,
+        "hand_det": 0.649,
+        "preds": {
+          "2D v1 (Prod)": {
+            "top1": "กิน",
+            "prob": 0.991,
+            "top3": [
+              "กิน",
+              "ด้วยกัน",
+              "เช้า"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v1 (Prod)": {
+            "top1": "กิน",
+            "prob": 0.998,
+            "top3": [
+              "กิน",
+              "ยาย",
+              "เที่ยว"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v2 (Staged)": {
+            "top1": "กิน",
+            "prob": 0.976,
+            "top3": [
+              "กิน",
+              "หูหนวก",
+              "บ้าน"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v2 (Staged)": {
+            "top1": "กิน",
+            "prob": 0.997,
+            "top3": [
+              "กิน",
+              "บ้าน",
+              "ฉัน"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v2.1 (Drop-In Fix)": {
+            "top1": "กิน",
+            "prob": 0.989,
+            "top3": [
+              "กิน",
+              "บ้าน",
+              "เที่ยว"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v2.1 (Drop-In Fix)": {
+            "top1": "กิน",
+            "prob": 0.991,
+            "top3": [
+              "กิน",
+              "สวัสดี",
+              "ด้วยกัน"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v3 (Body+Face)": {
+            "top1": "กิน",
+            "prob": 0.984,
+            "top3": [
+              "กิน",
+              "บ้าน",
+              "ไม่มีท่า (พักมือ)"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v3 (Body+Face)": {
+            "top1": "กิน",
+            "prob": 0.991,
+            "top3": [
+              "กิน",
+              "บ้าน",
+              "สวัสดี"
+            ],
+            "hit1": true,
+            "hit3": true
+          }
+        }
+      },
+      {
+        "file": "ขอบคุณ.mp4",
+        "is_oov": false,
+        "hand_det": 0.303,
+        "preds": {
+          "2D v1 (Prod)": {
+            "top1": "ขอบคุณ",
+            "prob": 0.995,
+            "top3": [
+              "ขอบคุณ",
+              "ร้อน",
+              "ไม่มีท่า (พักมือ)"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v1 (Prod)": {
+            "top1": "ขอบคุณ",
+            "prob": 1.0,
+            "top3": [
+              "ขอบคุณ",
+              "แมว",
+              "ที่ไหน"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v2 (Staged)": {
+            "top1": "ขอบคุณ",
+            "prob": 0.989,
+            "top3": [
+              "ขอบคุณ",
+              "ไม่มีท่า (พักมือ)",
+              "ร้อน"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v2 (Staged)": {
+            "top1": "ขอบคุณ",
+            "prob": 0.998,
+            "top3": [
+              "ขอบคุณ",
+              "ตลาด",
+              "วันหยุด"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v2.1 (Drop-In Fix)": {
+            "top1": "ขอบคุณ",
+            "prob": 0.996,
+            "top3": [
+              "ขอบคุณ",
+              "ไม่มีท่า (พักมือ)",
+              "ร้อน"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v2.1 (Drop-In Fix)": {
+            "top1": "ขอบคุณ",
+            "prob": 0.996,
+            "top3": [
+              "ขอบคุณ",
+              "ไม่มีท่า (พักมือ)",
+              "ร้อน"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v3 (Body+Face)": {
+            "top1": "ขอบคุณ",
+            "prob": 0.993,
+            "top3": [
+              "ขอบคุณ",
+              "เช้า",
+              "กรุงเทพฯ"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v3 (Body+Face)": {
+            "top1": "ขอบคุณ",
+            "prob": 0.998,
+            "top3": [
+              "ขอบคุณ",
+              "ที่ไหน",
+              "เช้า"
+            ],
+            "hit1": true,
+            "hit3": true
+          }
+        }
+      },
+      {
+        "file": "ง่วงนอน.mp4",
+        "is_oov": false,
+        "hand_det": 0.678,
+        "preds": {
+          "2D v1 (Prod)": {
+            "top1": "ง่วงนอน",
+            "prob": 0.978,
+            "top3": [
+              "ง่วงนอน",
+              "แม่",
+              "คุณ"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v1 (Prod)": {
+            "top1": "ง่วงนอน",
+            "prob": 0.996,
+            "top3": [
+              "ง่วงนอน",
+              "คุณ",
+              "แม่"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v2 (Staged)": {
+            "top1": "ง่วงนอน",
+            "prob": 0.978,
+            "top3": [
+              "ง่วงนอน",
+              "แม่",
+              "ไม่มีท่า (พักมือ)"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v2 (Staged)": {
+            "top1": "ง่วงนอน",
+            "prob": 0.935,
+            "top3": [
+              "ง่วงนอน",
+              "แม่",
+              "คุณ"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v2.1 (Drop-In Fix)": {
+            "top1": "ง่วงนอน",
+            "prob": 0.988,
+            "top3": [
+              "ง่วงนอน",
+              "ไม่มีท่า (พักมือ)",
+              "แม่"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v2.1 (Drop-In Fix)": {
+            "top1": "ง่วงนอน",
+            "prob": 0.866,
+            "top3": [
+              "ง่วงนอน",
+              "แม่",
+              "ไม่มีท่า (พักมือ)"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v3 (Body+Face)": {
+            "top1": "ง่วงนอน",
+            "prob": 0.982,
+            "top3": [
+              "ง่วงนอน",
+              "ไม่มีท่า (พักมือ)",
+              "แม่"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v3 (Body+Face)": {
+            "top1": "ง่วงนอน",
+            "prob": 0.951,
+            "top3": [
+              "ง่วงนอน",
+              "แม่",
+              "คุณ"
+            ],
+            "hit1": true,
+            "hit3": true
+          }
+        }
+      },
+      {
+        "file": "ทํางาน.mp4",
+        "is_oov": false,
+        "hand_det": 0.68,
+        "preds": {
+          "2D v1 (Prod)": {
+            "top1": "ทำงาน",
+            "prob": 0.99,
+            "top3": [
+              "ทำงาน",
+              "ไม่มีท่า (พักมือ)",
+              "เหนื่อย"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v1 (Prod)": {
+            "top1": "ทำงาน",
+            "prob": 0.996,
+            "top3": [
+              "ทำงาน",
+              "กิน",
+              "บ้าน"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v2 (Staged)": {
+            "top1": "ทำงาน",
+            "prob": 0.984,
+            "top3": [
+              "ทำงาน",
+              "ไม่มีท่า (พักมือ)",
+              "ชื่อ"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v2 (Staged)": {
+            "top1": "ทำงาน",
+            "prob": 0.997,
+            "top3": [
+              "ทำงาน",
+              "ไม่มีท่า (พักมือ)",
+              "ดี"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v2.1 (Drop-In Fix)": {
+            "top1": "ทำงาน",
+            "prob": 0.991,
+            "top3": [
+              "ทำงาน",
+              "ไม่มีท่า (พักมือ)",
+              "ชื่อ"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v2.1 (Drop-In Fix)": {
+            "top1": "ทำงาน",
+            "prob": 0.995,
+            "top3": [
+              "ทำงาน",
+              "ไม่มีท่า (พักมือ)",
+              "โกรธ"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v3 (Body+Face)": {
+            "top1": "ทำงาน",
+            "prob": 0.992,
+            "top3": [
+              "ทำงาน",
+              "ไม่มีท่า (พักมือ)",
+              "กิน"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v3 (Body+Face)": {
+            "top1": "ทำงาน",
+            "prob": 0.994,
+            "top3": [
+              "ทำงาน",
+              "ไม่มีท่า (พักมือ)",
+              "กลัว"
+            ],
+            "hit1": true,
+            "hit3": true
+          }
+        }
+      },
+      {
+        "file": "พี่.mp4",
+        "is_oov": false,
+        "hand_det": 0.286,
+        "preds": {
+          "2D v1 (Prod)": {
+            "top1": "พี่",
+            "prob": 0.959,
+            "top3": [
+              "พี่",
+              "โกรธ",
+              "ไม่มีท่า (พักมือ)"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v1 (Prod)": {
+            "top1": "พี่",
+            "prob": 0.95,
+            "top3": [
+              "พี่",
+              "ขนมปัง",
+              "ไม่มีท่า (พักมือ)"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v2 (Staged)": {
+            "top1": "พี่",
+            "prob": 0.96,
+            "top3": [
+              "พี่",
+              "ไม่มีท่า (พักมือ)",
+              "บ้าน"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v2 (Staged)": {
+            "top1": "พี่",
+            "prob": 0.934,
+            "top3": [
+              "พี่",
+              "ไม่มีท่า (พักมือ)",
+              "เรียน"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v2.1 (Drop-In Fix)": {
+            "top1": "พี่",
+            "prob": 0.905,
+            "top3": [
+              "พี่",
+              "ไม่มีท่า (พักมือ)",
+              "โกรธ"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v2.1 (Drop-In Fix)": {
+            "top1": "พี่",
+            "prob": 0.799,
+            "top3": [
+              "พี่",
+              "ไม่มีท่า (พักมือ)",
+              "เรียน"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v3 (Body+Face)": {
+            "top1": "พี่",
+            "prob": 0.783,
+            "top3": [
+              "พี่",
+              "ไม่มีท่า (พักมือ)",
+              "โกรธ"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v3 (Body+Face)": {
+            "top1": "พี่",
+            "prob": 0.976,
+            "top3": [
+              "พี่",
+              "ไม่มีท่า (พักมือ)",
+              "ไป"
+            ],
+            "hit1": true,
+            "hit3": true
+          }
+        }
+      },
+      {
+        "file": "พ่อ.mp4",
+        "is_oov": true,
+        "hand_det": 0.281,
+        "preds": {
+          "2D v1 (Prod)": {
+            "top1": "ดี",
+            "prob": 0.832,
+            "rejected_oov": false
+          },
+          "3D v1 (Prod)": {
+            "top1": "ดี",
+            "prob": 0.665,
+            "rejected_oov": false
+          },
+          "2D v2 (Staged)": {
+            "top1": "ดี",
+            "prob": 0.937,
+            "rejected_oov": false
+          },
+          "3D v2 (Staged)": {
+            "top1": "ดี",
+            "prob": 0.937,
+            "rejected_oov": false
+          },
+          "2D v2.1 (Drop-In Fix)": {
+            "top1": "ดี",
+            "prob": 0.883,
+            "rejected_oov": false
+          },
+          "3D v2.1 (Drop-In Fix)": {
+            "top1": "ดี",
+            "prob": 0.957,
+            "rejected_oov": false
+          },
+          "2D v3 (Body+Face)": {
+            "top1": "ดี",
+            "prob": 0.53,
+            "rejected_oov": true
+          },
+          "3D v3 (Body+Face)": {
+            "top1": "ดี",
+            "prob": 0.956,
+            "rejected_oov": false
+          }
+        }
+      },
+      {
+        "file": "รัก.mp4",
+        "is_oov": true,
+        "hand_det": 0.697,
+        "preds": {
+          "2D v1 (Prod)": {
+            "top1": "ฉัน",
+            "prob": 0.532,
+            "rejected_oov": true
+          },
+          "3D v1 (Prod)": {
+            "top1": "โสด",
+            "prob": 0.411,
+            "rejected_oov": true
+          },
+          "2D v2 (Staged)": {
+            "top1": "อย่า",
+            "prob": 0.455,
+            "rejected_oov": true
+          },
+          "3D v2 (Staged)": {
+            "top1": "ถาม",
+            "prob": 0.637,
+            "rejected_oov": false
+          },
+          "2D v2.1 (Drop-In Fix)": {
+            "top1": "โรงเรียน",
+            "prob": 0.58,
+            "rejected_oov": false
+          },
+          "3D v2.1 (Drop-In Fix)": {
+            "top1": "โรงเรียน",
+            "prob": 0.254,
+            "rejected_oov": true
+          },
+          "2D v3 (Body+Face)": {
+            "top1": "ไม่มีท่า (พักมือ)",
+            "prob": 0.327,
+            "rejected_oov": true
+          },
+          "3D v3 (Body+Face)": {
+            "top1": "เรียก",
+            "prob": 0.772,
+            "rejected_oov": false
+          }
+        }
+      },
+      {
+        "file": "ลูก.mp4",
+        "is_oov": true,
+        "hand_det": 0.292,
+        "preds": {
+          "2D v1 (Prod)": {
+            "top1": "ไม่มีท่า (พักมือ)",
+            "prob": 0.324,
+            "rejected_oov": true
+          },
+          "3D v1 (Prod)": {
+            "top1": "วันนี้",
+            "prob": 0.456,
+            "rejected_oov": true
+          },
+          "2D v2 (Staged)": {
+            "top1": "วันนี้",
+            "prob": 0.66,
+            "rejected_oov": false
+          },
+          "3D v2 (Staged)": {
+            "top1": "วันนี้",
+            "prob": 0.85,
+            "rejected_oov": false
+          },
+          "2D v2.1 (Drop-In Fix)": {
+            "top1": "วันนี้",
+            "prob": 0.631,
+            "rejected_oov": false
+          },
+          "3D v2.1 (Drop-In Fix)": {
+            "top1": "วันนี้",
+            "prob": 0.751,
+            "rejected_oov": false
+          },
+          "2D v3 (Body+Face)": {
+            "top1": "ร้อน",
+            "prob": 0.644,
+            "rejected_oov": false
+          },
+          "3D v3 (Body+Face)": {
+            "top1": "วันนี้",
+            "prob": 0.649,
+            "rejected_oov": false
+          }
+        }
+      },
+      {
+        "file": "สบายดี.mp4",
+        "is_oov": false,
+        "hand_det": 0.8,
+        "preds": {
+          "2D v1 (Prod)": {
+            "top1": "สบายดี",
+            "prob": 0.99,
+            "top3": [
+              "สบายดี",
+              "วันนี้",
+              "ไม่มีท่า (พักมือ)"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v1 (Prod)": {
+            "top1": "สบายดี",
+            "prob": 0.998,
+            "top3": [
+              "สบายดี",
+              "วันนี้",
+              "ขอบคุณ"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v2 (Staged)": {
+            "top1": "สบายดี",
+            "prob": 0.983,
+            "top3": [
+              "สบายดี",
+              "ดี",
+              "วันนี้"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v2 (Staged)": {
+            "top1": "สบายดี",
+            "prob": 0.997,
+            "top3": [
+              "สบายดี",
+              "วันนี้",
+              "เหนื่อย"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v2.1 (Drop-In Fix)": {
+            "top1": "สบายดี",
+            "prob": 0.988,
+            "top3": [
+              "สบายดี",
+              "วันนี้",
+              "ไม่มีท่า (พักมือ)"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v2.1 (Drop-In Fix)": {
+            "top1": "สบายดี",
+            "prob": 0.99,
+            "top3": [
+              "สบายดี",
+              "วันนี้",
+              "ไม่มีท่า (พักมือ)"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v3 (Body+Face)": {
+            "top1": "สบายดี",
+            "prob": 0.99,
+            "top3": [
+              "สบายดี",
+              "วันนี้",
+              "ไม่มีท่า (พักมือ)"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v3 (Body+Face)": {
+            "top1": "สบายดี",
+            "prob": 0.995,
+            "top3": [
+              "สบายดี",
+              "วันนี้",
+              "เหนื่อย"
+            ],
+            "hit1": true,
+            "hit3": true
+          }
+        }
+      },
+      {
+        "file": "สวัสดี.mp4",
+        "is_oov": false,
+        "hand_det": 0.417,
+        "preds": {
+          "2D v1 (Prod)": {
+            "top1": "ไม่มีท่า (พักมือ)",
+            "prob": 0.848,
+            "top3": [
+              "ไม่มีท่า (พักมือ)",
+              "ขนมปัง",
+              "กรุงเทพฯ"
+            ],
+            "hit1": false,
+            "hit3": false
+          },
+          "3D v1 (Prod)": {
+            "top1": "กรุงเทพฯ",
+            "prob": 0.41,
+            "top3": [
+              "กรุงเทพฯ",
+              "ไม่มีท่า (พักมือ)",
+              "อยู่บ้าน"
+            ],
+            "hit1": false,
+            "hit3": false
+          },
+          "2D v2 (Staged)": {
+            "top1": "กรุงเทพฯ",
+            "prob": 0.302,
+            "top3": [
+              "กรุงเทพฯ",
+              "ไม่มีท่า (พักมือ)",
+              "แต่งงาน"
+            ],
+            "hit1": false,
+            "hit3": false
+          },
+          "3D v2 (Staged)": {
+            "top1": "กรุงเทพฯ",
+            "prob": 0.502,
+            "top3": [
+              "กรุงเทพฯ",
+              "ไม่มีท่า (พักมือ)",
+              "อยู่บ้าน"
+            ],
+            "hit1": false,
+            "hit3": false
+          },
+          "2D v2.1 (Drop-In Fix)": {
+            "top1": "กรุงเทพฯ",
+            "prob": 0.682,
+            "top3": [
+              "กรุงเทพฯ",
+              "ไม่มีท่า (พักมือ)",
+              "ขอบคุณ"
+            ],
+            "hit1": false,
+            "hit3": false
+          },
+          "3D v2.1 (Drop-In Fix)": {
+            "top1": "ไม่มีท่า (พักมือ)",
+            "prob": 0.452,
+            "top3": [
+              "ไม่มีท่า (พักมือ)",
+              "กรุงเทพฯ",
+              "ขนมปัง"
+            ],
+            "hit1": false,
+            "hit3": false
+          },
+          "2D v3 (Body+Face)": {
+            "top1": "กรุงเทพฯ",
+            "prob": 0.497,
+            "top3": [
+              "กรุงเทพฯ",
+              "ไม่มีท่า (พักมือ)",
+              "ขนมปัง"
+            ],
+            "hit1": false,
+            "hit3": false
+          },
+          "3D v3 (Body+Face)": {
+            "top1": "ไม่มีท่า (พักมือ)",
+            "prob": 0.814,
+            "top3": [
+              "ไม่มีท่า (พักมือ)",
+              "ขนมปัง",
+              "แต่งงาน"
+            ],
+            "hit1": false,
+            "hit3": false
+          }
+        }
+      },
+      {
+        "file": "เสียใจ.mp4",
+        "is_oov": true,
+        "hand_det": 0.559,
+        "preds": {
+          "2D v1 (Prod)": {
+            "top1": "ฉัน",
+            "prob": 0.623,
+            "rejected_oov": false
+          },
+          "3D v1 (Prod)": {
+            "top1": "ฉัน",
+            "prob": 0.352,
+            "rejected_oov": true
+          },
+          "2D v2 (Staged)": {
+            "top1": "ฉัน",
+            "prob": 0.843,
+            "rejected_oov": false
+          },
+          "3D v2 (Staged)": {
+            "top1": "ฉัน",
+            "prob": 0.721,
+            "rejected_oov": false
+          },
+          "2D v2.1 (Drop-In Fix)": {
+            "top1": "ชอบ",
+            "prob": 0.431,
+            "rejected_oov": true
+          },
+          "3D v2.1 (Drop-In Fix)": {
+            "top1": "ชอบ",
+            "prob": 0.566,
+            "rejected_oov": false
+          },
+          "2D v3 (Body+Face)": {
+            "top1": "ชอบ",
+            "prob": 0.915,
+            "rejected_oov": false
+          },
+          "3D v3 (Body+Face)": {
+            "top1": "ชอบ",
+            "prob": 0.718,
+            "rejected_oov": false
+          }
+        }
+      },
+      {
+        "file": "แม่.mp4",
+        "is_oov": false,
+        "hand_det": 0.707,
+        "preds": {
+          "2D v1 (Prod)": {
+            "top1": "แม่",
+            "prob": 0.989,
+            "top3": [
+              "แม่",
+              "ง่วงนอน",
+              "เรียก"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v1 (Prod)": {
+            "top1": "แม่",
+            "prob": 0.99,
+            "top3": [
+              "แม่",
+              "ง่วงนอน",
+              "ดี"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v2 (Staged)": {
+            "top1": "แม่",
+            "prob": 0.982,
+            "top3": [
+              "แม่",
+              "เรียก",
+              "ง่วงนอน"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v2 (Staged)": {
+            "top1": "แม่",
+            "prob": 0.996,
+            "top3": [
+              "แม่",
+              "ง่วงนอน",
+              "เรียก"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v2.1 (Drop-In Fix)": {
+            "top1": "แม่",
+            "prob": 0.991,
+            "top3": [
+              "แม่",
+              "ดี",
+              "เรียก"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v2.1 (Drop-In Fix)": {
+            "top1": "แม่",
+            "prob": 0.992,
+            "top3": [
+              "แม่",
+              "ง่วงนอน",
+              "ดี"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "2D v3 (Body+Face)": {
+            "top1": "แม่",
+            "prob": 0.99,
+            "top3": [
+              "แม่",
+              "ง่วงนอน",
+              "เรียก"
+            ],
+            "hit1": true,
+            "hit3": true
+          },
+          "3D v3 (Body+Face)": {
+            "top1": "แม่",
+            "prob": 0.99,
+            "top3": [
+              "แม่",
+              "ดี",
+              "เรียก"
+            ],
+            "hit1": true,
+            "hit3": true
+          }
+        }
+      },
+      {
+        "file": "ไป.mp4",
+        "is_oov": false,
+        "hand_det": 0.754,
+        "preds": {
+          "2D v1 (Prod)": {
+            "top1": "ดี",
+            "prob": 0.365,
+            "top3": [
+              "ดี",
+              "ข้าว",
+              "คุณ"
+            ],
+            "hit1": false,
+            "hit3": false
+          },
+          "3D v1 (Prod)": {
+            "top1": "ข้าว",
+            "prob": 0.792,
+            "top3": [
+              "ข้าว",
+              "ดี",
+              "ภาษามือ"
+            ],
+            "hit1": false,
+            "hit3": false
+          },
+          "2D v2 (Staged)": {
+            "top1": "ข้าว",
+            "prob": 0.432,
+            "top3": [
+              "ข้าว",
+              "ดี",
+              "ไม่มีท่า (พักมือ)"
+            ],
+            "hit1": false,
+            "hit3": false
+          },
+          "3D v2 (Staged)": {
+            "top1": "ข้าว",
+            "prob": 0.437,
+            "top3": [
+              "ข้าว",
+              "ดี",
+              "แฟน"
+            ],
+            "hit1": false,
+            "hit3": false
+          },
+          "2D v2.1 (Drop-In Fix)": {
+            "top1": "ข้าว",
+            "prob": 0.664,
+            "top3": [
+              "ข้าว",
+              "ดี",
+              "ไม่มีท่า (พักมือ)"
+            ],
+            "hit1": false,
+            "hit3": false
+          },
+          "3D v2.1 (Drop-In Fix)": {
+            "top1": "น้อง",
+            "prob": 0.266,
+            "top3": [
+              "น้อง",
+              "ดี",
+              "แฟน"
+            ],
+            "hit1": false,
+            "hit3": false
+          },
+          "2D v3 (Body+Face)": {
+            "top1": "ข้าว",
+            "prob": 0.804,
+            "top3": [
+              "ข้าว",
+              "น้อง",
+              "ดี"
+            ],
+            "hit1": false,
+            "hit3": false
+          },
+          "3D v3 (Body+Face)": {
+            "top1": "ดี",
+            "prob": 0.347,
+            "top3": [
+              "ดี",
+              "ข้าว",
+              "น้อง"
+            ],
+            "hit1": false,
+            "hit3": false
+          }
+        }
+      }
+    ]
+  },
+  "aruchak_mit": {
+    "n_in_vocab": 34,
+    "n_oov": 150,
+    "summary": {
+      "2D v1 (Prod)": {
+        "top1": 0.0,
+        "top1_cnt": "0/34",
+        "top3": 0.4118,
+        "top3_cnt": "14/34",
+        "oov_rej_056": 0.8267,
+        "oov_cnt": "124/150"
+      },
+      "3D v1 (Prod)": {
+        "top1": 0.0,
+        "top1_cnt": "0/34",
+        "top3": 0.3235,
+        "top3_cnt": "11/34",
+        "oov_rej_056": 0.84,
+        "oov_cnt": "126/150"
+      },
+      "2D v2 (Staged)": {
+        "top1": 0.0,
+        "top1_cnt": "0/34",
+        "top3": 0.5,
+        "top3_cnt": "17/34",
+        "oov_rej_056": 0.82,
+        "oov_cnt": "123/150"
+      },
+      "3D v2 (Staged)": {
+        "top1": 0.0,
+        "top1_cnt": "0/34",
+        "top3": 0.2059,
+        "top3_cnt": "7/34",
+        "oov_rej_056": 0.7867,
+        "oov_cnt": "118/150"
+      },
+      "2D v2.1 (Drop-In Fix)": {
+        "top1": 0.2353,
+        "top1_cnt": "8/34",
+        "top3": 0.5,
+        "top3_cnt": "17/34",
+        "oov_rej_056": 0.6867,
+        "oov_cnt": "103/150"
+      },
+      "3D v2.1 (Drop-In Fix)": {
+        "top1": 0.0,
+        "top1_cnt": "0/34",
+        "top3": 0.1765,
+        "top3_cnt": "6/34",
+        "oov_rej_056": 0.6333,
+        "oov_cnt": "95/150"
+      },
+      "2D v3 (Body+Face)": {
+        "top1": 0.0882,
+        "top1_cnt": "3/34",
+        "top3": 0.3235,
+        "top3_cnt": "11/34",
+        "oov_rej_056": 0.6867,
+        "oov_cnt": "103/150"
+      },
+      "3D v3 (Body+Face)": {
+        "top1": 0.0,
+        "top1_cnt": "0/34",
+        "top3": 0.1471,
+        "top3_cnt": "5/34",
+        "oov_rej_056": 0.6933,
+        "oov_cnt": "104/150"
+      }
+    }
+  }
+}
